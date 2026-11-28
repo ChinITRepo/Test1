@@ -10,6 +10,21 @@
 // ---------- Maps ----------
 // Each layout describes YOUR side (bottom-left). The enemy's side is the same, mirrored, so both are fair.
 const MAPS = {
+  // Legion 1 "Beachhead" (v5.76, from your drawing): ONE-SIDED (solo: nothing mirrored, no river, no island). You land
+  // bottom right; a ridge above the beach leaves the way out on the left; a long ridge from the left edge, a ridge up the
+  // right and one across the top make a cup round the Ashen base, open to the west, so you wind round to reach it.
+  legion1: {
+    label: 'Legion 1', W: 1800, H: 2300, start: { x: 1560, y: 2150 }, solo: true,
+    fields: [{ x: 800, y: 1010, nodes: 8, amount: 500, spread: 85 }],
+    island: { r: 0, nodes: 0, amount: 0, spread: 0 },
+    ridges: [
+      [[[585, 1930], [1092, 1820], [1880, 1800]], 60],                                          // above the beach (the way out is on the left)
+      [[[-40, 1131], [585, 1199], [858, 1267], [1131, 1384], [1365, 1306], [1531, 1092]], 55],   // across the middle, from the left edge
+      [[[1531, 1092], [1482, 799], [1482, 487], [1521, 429]], 55],                               // up the right
+      [[[1521, 429], [1170, 390], [517, 419]], 55],                                               // across the top
+    ],
+    forests: [], plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
+  },
   classic: {
     label: 'Classic', W: 2400, H: 1500, start: { x: 230, y: 1270 },
     fields: [   // your home field, then your flank field
@@ -239,7 +254,7 @@ try {
 } catch (err) {}
 if (!mapNumber) { mapNumber = newMapNumber(); try { localStorage.setItem('mini-rts-seed', mapNumber); } catch (err) {} }
 // Campaign (v5.76): a mission is picked on the start screen and kept here; it brings its own map (the page reloads)
-const MISSION_MAPS = { legion1: 'large' };
+const MISSION_MAPS = { legion1: 'legion1' };
 let campaignId = null;
 try { const c = localStorage.getItem('mini-rts-campaign'); if (MISSION_MAPS[c]) campaignId = c; } catch (err) {}
 if (campaignId) mapChoice = MISSION_MAPS[campaignId];
@@ -473,14 +488,14 @@ const T = { GRASS: 0, ROCK: 1, WATER: 2, BRIDGE: 3, FOREST: 4, CLIFF: 5 };
 const terrain = new Uint8Array(TCOLS * TROWS);
 const elev = new Uint8Array(TCOLS * TROWS);   // 1 = high ground (plateau tops and their ramps)
 
-const mirror = ([x, y]) => [W - x, H - y];
+const mirror = ([x, y]) => MAP.solo ? [-99999, -99999] : [W - x, H - y];   // (a one-sided mission map has no mirrored half: its copy goes far off the map)
 // cliff ridges ([points], thickness) and forests ([x, y, radius]) for your side; mirrored below
 let RIDGES = MAP.ridges, FORESTS = MAP.forests;
-const riverX = y => W / 2 + MAP.river.amp * Math.sin((y - H / 2) / MAP.river.period);
+const riverX = y => MAP.solo ? -9999 : W / 2 + MAP.river.amp * Math.sin((y - H / 2) / MAP.river.period);   // (no river on a one-sided map)
 // half the width of the river's channel across the beach: it widens as it reaches the sea (the background draws the same shape)
 function seaChanW(y) { const cy = coastY(riverX(H)), k = Math.max(0, Math.min(1, (y - (H - 10)) / (cy + 20 - (H - 10)))); return MAP.river.half * 1.1 * (1 + 1.5 * k * k * (3 - 2 * k)); }
 const SEA_VIEW_ROW = Math.ceil((H + SEA * 0.47) / 50);   // the first row of fog squares that is all water (the sea is always in view from there down)
-let ISLAND = { x: W / 2, y: H / 2, r: MAP.island.r };   // the middle ore field sits on an island
+let ISLAND = { x: MAP.solo ? -9999 : W / 2, y: H / 2, r: MAP.island.r };   // the middle ore field sits on an island
 // bridges: centre x, centre y, half-width, half-height
 let BRIDGES = [
   ...MAP.bridges.map(b => ({ x: riverX(b.y), y: b.y, hw: b.hw, hh: 24 })),
@@ -572,11 +587,11 @@ function buildTerrain() {
 }
 // everything worked out from the map, then its terrain (run again for each roll of a random map)
 function buildWorld() {
-  ORE_FIELDS = [...MAP.fields.flatMap(f => [f, { ...f, x: W - f.x, y: H - f.y }]),
+  ORE_FIELDS = [...MAP.fields.flatMap(f => MAP.solo ? [f] : [f, { ...f, x: W - f.x, y: H - f.y }]),
     { x: W / 2, y: H / 2, nodes: MAP.island.nodes, amount: MAP.island.amount, spread: MAP.island.spread, ring: MAP.island.ring, inner: MAP.island.inner }];
   RIDGES = MAP.ridges; FORESTS = MAP.forests;
   START = [{ x: MAP.start.x, y: MAP.start.y }, { x: W - MAP.start.x, y: H - MAP.start.y }];
-  ISLAND = { x: W / 2, y: H / 2, r: MAP.island.r };
+  ISLAND = { x: MAP.solo ? -9999 : W / 2, y: H / 2, r: MAP.island.r };
   BRIDGES = [...MAP.bridges.map(b => ({ x: riverX(b.y), y: b.y, hw: b.hw, hh: 24 })), { x: ISLAND.x - ISLAND.r, y: H / 2, hw: (MAP.ringW || 34) + 24, hh: 24 }];
   for (const b of [...BRIDGES]) { const [x, y] = mirror([b.x, b.y]); BRIDGES.push({ ...b, x, y }); }
   terrain.fill(0); elev.fill(0);
@@ -7579,71 +7594,62 @@ function showResults() {
 const MISSIONS = {
   legion1: {
     side: 'The Legion', num: 1, title: 'Beachhead',
-    briefing: 'The Ashen hold the coast. Land with a small force, wipe out their outpost guarding the ore field to the east, ' +
-      'then bring in a Settler, build a base and destroy the Ashen Headquarters in the far north-east.<br><small>Missions are new: more to come.</small>',
+    briefing: 'The Ashen have a small base tucked behind the mountains. Five landing craft will put you ashore with ' +
+      '15 Soldiers and 2 Scout Buggies. There is no Headquarters for you on this one: find a way through the mountains and take the Ashen base.' +
+      '<br><small>Missions are new: more to come.</small>',
   },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
   { id: 'legion1', label: 'Legion 1: Beachhead' }, { label: 'Legion 2: coming soon' }, { label: 'Ashen 1: coming soon' },
 ];
-// Legion 1's opening: from the far bottom left, two boats with a Buggy each, then 4 s later two boats together with
-// 5 Soldiers each (your design)
+// Legion 1 (your design): five boats come in at the bottom right, where your drawing's arrows are: two with a Scout Buggy
+// each, then 4 s later three with 5 Soldiers each. No HQ for you. The Ashen base: HQ, 2 Power Plants, a Barracks and a
+// Refinery; they can't build anything more, only train Soldiers, and start with 2 Buggies.
 const L1_BOATS = [
-  { at: 1, units: ['buggy'], dx: -210 }, { at: 1, units: ['buggy'], dx: -130 },
-  { at: 5, units: ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], dx: -50 }, { at: 5, units: ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], dx: 30 },
+  { at: 1, units: ['buggy'], dx: -130 }, { at: 1, units: ['buggy'], dx: 50 },
+  ...[-230, -40, 140].map(dx => ({ at: 5, units: ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], dx })),
 ];
-function openSpot(x, y, size) {   // the nearest place a building of this size could stand
+const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
+function missionSpot(x, y, size) {   // the nearest place a building of this size could stand
   if (siteIsFree(x, y, size)) return { x, y };
   for (let r = 20; r < 500; r += 20) for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (siteIsFree(px, py, size)) return { x: px, y: py }; }
   return { x, y };
 }
 function missionSetup() {
-  const M = game.mission = { id: campaignId, phase: 'land', obj: [], radio: [], aiOn: false, t: 0 };
-  // no Settler at the start: troops come ashore first
-  const s0 = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s0) game.ents = game.ents.filter(e => e !== s0);
-  game.landing = null;
-  const s1 = game.ents.find(e => e.team === 1 && e.type === 'settler'); if (s1) { s1.boarded = false; deploy(s1); }   // the Ashen are already dug in
-  game.aiDeployAt = 0;
-  // the outpost: a Cannon Turret with 4 Soldiers and 2 Flamethrowers, on the ore field east of the landing
-  const o = openSpot(1150, 1900, 60); M.outpost = o;
-  const t = spawn('cannon', 1, o.x, o.y); t.built = true; t.progress = 1; t.hp = t.maxHp; t.mission = true;
-  M.guards = [t.id];
-  [['soldier', -50, 30], ['soldier', 50, 30], ['soldier', -40, -40], ['soldier', 40, -40], ['flamer', 0, 55], ['flamer', -70, 0]].forEach(([type, dx, dy]) => {
-    const u = spawn(type, 1, o.x + dx, o.y + dy); u.mission = true; u.role = 'mission'; M.guards.push(u.id);
-  });
+  const M = game.mission = { id: campaignId, phase: 'go', obj: [], radio: [], aiOn: false, t: 0 };
+  // nobody gets a Settler: you come by boat, the Ashen are already built
+  game.ents = game.ents.filter(e => e.type !== 'settler'); game.landing = null; game.aiDeployAt = 0;
+  game.credits[0] = 0; game.credits[1] = 1000;
+  const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
+  const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
+  for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
+  const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  for (const dx of [-60, 60]) { const u = spawn('buggy', 1, hq.x + dx, hq.y + 110); u.facing = Math.PI / 2; }
+  M.hq = hq.id;
   game.reinf = L1_BOATS.map(b => ({ team: 0, at: b.at, units: b.units, dx: b.dx }));
-  cam.x = START[0].x; cam.y = H - 180; clampCam();
-  setObjectives([{ id: 'outpost', text: 'Destroy the Ashen outpost to the east', at: o }]);
-  radio('Command: Boats are coming in. Clear that Ashen outpost east of the beach.', 2);
+  cam.x = START[0].x; cam.y = H - 160; clampCam();
+  setObjectives([{ id: 'hq', text: 'Take the Ashen base: capture or destroy their Headquarters', at: { x: hq.x, y: hq.y } }]);
+  missionRadio('Command: The Ashen base is behind those mountains to the north. Find a way round and take it.', 2);
 }
 function setObjectives(list) { game.mission.obj.push(...list.map(o => ({ ...o, done: false }))); showObjectives(); }
-function tick(id) { const o = game.mission.obj.find(o => o.id === id); if (o && !o.done) { o.done = true; showObjectives(); } }
-function radio(text, delay = 0) { game.mission.radio.push({ text, at: game.mission.t + delay }); }
+function objDone(id) { const o = game.mission.obj.find(o => o.id === id); if (o && !o.done) { o.done = true; showObjectives(); } }
+function missionRadio(text, delay = 0) { game.mission.radio.push({ text, at: game.mission.t + delay }); }
+function missionAshen() {   // the Ashen base: no building, only Soldiers from the Barracks (up to its limit), the Extractor kept busy
+  const mine = game.ents.filter(e => e.team === 1 && e.hp > 0);
+  const army = mine.filter(e => isCombat(e)).length + mine.filter(e => e.type === 'barracks').reduce((n, b) => n + b.queue, 0);
+  const bar = mine.find(e => e.type === 'barracks' && e.built);
+  if (bar && army < L1_ASHEN.army) produce(bar, 'soldier');
+  for (const x of mine) if (x.type === 'extractor' && !x.order) autoHarvest(x);
+}
 function missionUpdate(dt) {
   const M = game.mission; M.t += dt;
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
-  const mine = game.ents.filter(e => e.team === 0 && e.hp > 0), alive = id => { const e = byId(id); return e && e.hp > 0 && e.team === 1; };
-  if (M.phase === 'land' && M.t > 12 && !mine.some(isUnit) && !(game.boats || []).length) return missionOver(false, 'Your landing force was wiped out.');
-  if (M.phase === 'land' && !M.guards.some(alive)) {   // outpost cleared: a Settler comes in by boat, and the Ashen wake up
-    tick('outpost'); M.phase = 'base';
-    const s = spawn('settler', 0, START[0].x, START[0].y); startLanding(); game.aiDeployAt = 0;
-    M.aiOn = true; DIFFICULTY.mission.attackAfter = game.time + 360;   // (their first attack is about 6 minutes off)
-    setObjectives([{ id: 'deploy', text: 'Deploy your Settler' }, { id: 'barracks', text: 'Build a Barracks' }]);
-    radio('Command: Outpost down, good work. A Settler is on its way: deploy it and get a base up.');
-  }
-  if (M.phase === 'base') {
-    if (hqOf(0)) tick('deploy');
-    if (mine.some(e => e.type === 'barracks' && e.built)) {
-      tick('barracks'); M.phase = 'attack';
-      const hq = hqOf(0) || START[0];
-      airlift(0, ['soldier', 'soldier', 'grenadier', 'grenadier', 'engineer'], { x: 20, y: Math.max(60, hq.y - 260) }, { x: hq.x + 140, y: hq.y - 160 });
-      const e = hqOf(1); setObjectives([{ id: 'hq', text: 'Destroy the Ashen Headquarters', at: e ? { x: e.x, y: e.y } : null }]);
-      radio('Command: Skylift inbound with more troops. Build up, then take out the Ashen Headquarters in the north-east.');
-    }
-  }
-  const enemyAlive = game.ents.some(e => e.team === 1 && (e.type === 'hq' || e.type === 'settler'));
-  if (!enemyAlive) { tick('hq'); return missionOver(true, 'The Ashen Headquarters is destroyed. The coast is ours.'); }
-  if (M.phase !== 'land' && !game.landing && !mine.some(e => e.type === 'hq' || e.type === 'settler')) return missionOver(false, 'Your Headquarters was destroyed.');
+  if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
+  const mine = game.ents.filter(e => e.team === 0 && e.hp > 0);
+  if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. Hit it hard.'); }
+  const theirHq = game.ents.some(e => e.team === 1 && e.type === 'hq');
+  if (!theirHq) { objDone('hq'); return missionOver(true, game.hqCaptured || game.ents.some(e => e.id === M.hq && e.team === 0) ? 'You captured the Ashen Headquarters. The coast is ours.' : 'The Ashen Headquarters is destroyed. The coast is ours.'); }
+  if (M.t > 12 && !mine.some(isUnit) && !(game.boats || []).length && !(game.reinf || []).length) return missionOver(false, 'Your whole force was wiped out.');
 }
 function missionOver(won, text) {
   if (game.over) return;

@@ -1,7 +1,7 @@
 # v5.76: the campaign. A Campaign button lists the missions (Legion 1 playable, the rest locked); picking one reloads with
-# its briefing. Legion 1 "Beachhead": from the far bottom left two boats with a Buggy each, then 4 s later two boats with 5
-# Soldiers each; destroy the Ashen outpost; a Settler comes by boat; deploy it and build a Barracks; a Skylift brings
-# troops; destroy the Ashen HQ. Objectives tick off, radio messages show. Saves pictures if given a folder.
+# its briefing. Legion 1 "Beachhead" (the user's drawing): a one-sided map, mountains you wind round; five boats at the
+# bottom right (2 with a Buggy, then 3 with 5 Soldiers); no HQ for you; the Ashen base (HQ, 2 Power Plants, Barracks,
+# Refinery, 2 Buggies) builds nothing and only trains Soldiers; take their HQ. Saves pictures if given a folder.
 # Usage: python3 tests/test_campaign.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -30,45 +30,47 @@ with sync_playwright() as p:
     m = pg.evaluate("JSON.stringify({title:ui.ovTitle.textContent, btn:ui.ovBtn.textContent, map:mapChoice, hidden:['mapRow','diffRow','factionRow','sandboxRow'].every(id=>document.getElementById(id).style.display==='none'), leave:document.getElementById('ovLeave').style.display!=='none', diff:difficulty, sandbox})")
     m = json.loads(m); print(m)
     check('Beachhead' in m['title'] and m['btn'] == 'Start mission' and m['hidden'] and m['leave'], 'the start screen shows the briefing, Start mission and Leave campaign, not the skirmish settings')
-    check(m['map'] == 'large' and m['diff'] == 'mission' and not m['sandbox'], 'it plays on its own map (Large), on Easy, Sandbox off')
+    check(m['map'] == 'legion1' and m['diff'] == 'mission' and not m['sandbox'], 'it plays on its own map, on Easy, Sandbox off')
     if pics: pg.screenshot(path=f'{pics}/campaign_briefing.png')
     pg.click('#ovBtn')
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const out={};
-      out.start={settler:game.ents.some(e=>e.team===0&&e.type==='settler'), enemyHq:!!hqOf(1), objectives:game.mission.obj.map(o=>o.text)};
+      out.start={settlers:game.ents.filter(e=>e.type==='settler').length, myHq:!!hqOf(0), ashen:game.ents.filter(e=>e.team===1&&e.hp>0).map(e=>e.type).sort(), objectives:game.mission.obj.map(o=>o.text)};
+      // the map: one-sided, no river or island, the ridges from the drawing
+      const rock=(x,y)=>terrainAt(x,y)===T.ROCK; out.map={W, H, solo:!!MAP.solo, water:[...terrain.slice(0,(H/TC)*TCOLS)].filter(t=>t===T.WATER).length,
+        ridges:[rock(1000,1840), rock(300,1170), rock(1490,700), rock(900,400)], gaps:[!rock(250,1930), !rock(1700,800), !rock(250,700)]};
+      const hq=hqOf(1); out.hqInCup=hq.x>520 && hq.x<1480 && hq.y>440 && hq.y<1300;
       const boatLog=[]; let k=0; while(k<20*9){ U(1); k++; for(const B of game.boats||[]){ if(!B.logged){ B.logged=true; boatLog.push({t:+game.time.toFixed(1), x:Math.round(B.x), units:B.cargo.map(byId).map(u=>u.type)}); } } }
       out.boats=boatLog; out.radio=game.mission.lastRadio;
       k=0; while(k<20*30 && game.boats.length){ U(1); k++; }
       out.landed=game.ents.filter(e=>e.team===0&&isUnit(e)).map(e=>e.type).sort();
-      out.aiOnEarly=game.mission.aiOn;
-      // send everyone at the outpost
-      const o=game.mission.outpost; for(const u of game.ents.filter(e=>e.team===0&&isUnit(e))) u.order={type:'attackmove',x:o.x,y:o.y};
-      k=0; while(k<20*240 && game.mission.phase==='land' && !game.over){ U(1); k++; if(k%200===0) for(const u of game.ents.filter(e=>e.team===0&&isUnit(e)&&!e.order)) u.order={type:'attackmove',x:o.x,y:o.y}; }
-      out.outpost={phase:game.mission.phase, secs:Math.round(k/20), over:game.over, left:game.ents.filter(e=>e.team===0&&isUnit(e)).length, aiOn:game.mission.aiOn};
-      // the Settler lands; deploy it, build a Barracks
-      k=0; let s=null; while(k<20*30 && !(s=game.ents.find(e=>e.team===0&&e.type==='settler'&&!e.boarded&&!e.landing&&!e.order))){ U(1); k++; }
-      out.settler=!!s; if(s) deploy(s); U(5); out.deployTicked=game.mission.obj.find(o=>o.id==='deploy').done;
-      const h=hqOf(0); const bar=spawn('barracks',0,h.x+170,h.y-40); bar.built=true; bar.progress=1; bar.hp=bar.maxHp; const before=game.ents.filter(e=>e.team===0&&isInfantry(e)).length; const shown0=game.reinfShown||0;
-      k=0; while(k<20*40 && !(game.reinfShown>shown0)){ U(1); k++; } U(40);
-      out.skylift={arrived:game.reinfShown>shown0, added:game.ents.filter(e=>e.team===0&&isInfantry(e)).length-before, phase:game.mission.phase, objectives:game.mission.obj.map(o=>(o.done?'x ':'- ')+o.text)};
+      // a path to the Ashen base exists, and it winds: send a Soldier and time it
+      const sol=game.ents.find(e=>e.team===0&&e.type==='soldier'); const x0=sol.x, y0=sol.y; const tgt={x:300,y:800}; sol.order={type:'move',x:tgt.x,y:tgt.y}; let walked=0, px=sol.x, py=sol.y;
+      k=0; while(k<20*240 && sol.order){ U(1); k++; walked+=Math.hypot(sol.x-px,sol.y-py); px=sol.x; py=sol.y; }
+      out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
+      out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)).length;
+      out.ashenMade=game.track.made[1];
       return JSON.stringify(out); })()"""))
-    print(json.dumps(r, indent=1))
+    print(json.dumps(r))
     st = r['start']
-    check(not st['settler'] and st['enemyHq'] and st['objectives'] == ['Destroy the Ashen outpost to the east'], 'no Settler at the start, the Ashen are dug in, first objective: the outpost')
+    check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
+    check(st['ashen'] == ['barracks', 'buggy', 'buggy', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor) and 2 Buggies: %s' % st['ashen'])
+    check(st['objectives'] == ['Take the Ashen base: capture or destroy their Headquarters'], 'the objective: take the Ashen base')
+    mp = r['map']
+    check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)
     bt = r['boats']
     bug = [x for x in bt if x['units'] == ['buggy']]; inf = [x for x in bt if x['units'] == ['soldier'] * 5]
-    check(len(bug) == 2 and len(inf) == 2 and len({x['t'] for x in bug}) == 1 and len({x['t'] for x in inf}) == 1 and abs(inf[0]['t'] - bug[0]['t'] - 4) < 0.2, 'two boats with a Buggy each, then 4 s later two boats with 5 Soldiers each: %s' % [(x['t'], x['x'], x['units'][0]) for x in bt])
-    check(all(x['x'] < 400 for x in bt), 'all four come in at the far bottom left (x %s)' % [x['x'] for x in bt])
-    check(r['landed'] == ['buggy'] * 2 + ['soldier'] * 10 and not r['aiOnEarly'], 'they land: 2 Buggies and 10 Soldiers; the Ashen base sleeps meanwhile')
-    check(r['radio'] and 'outpost' in r['radio'], 'a radio message gives the order (%s)' % r['radio'])
-    op = r['outpost']
-    check(op['phase'] == 'base' and not op['over'] and op['aiOn'], 'the outpost falls (%d s, %d of yours left) and the Ashen wake up' % (op['secs'], op['left']))
-    check(r['settler'] and r['deployTicked'], 'a Settler comes ashore; deploying it ticks the objective')
-    sk = r['skylift']
-    check(sk['arrived'] and sk['added'] == 5 and sk['phase'] == 'attack', 'a Barracks brings a Skylift with 5 troops ("Reinforcements have arrived")')
+    check(len(bug) == 2 and len(inf) == 3 and abs(inf[0]['t'] - bug[0]['t'] - 4) < 0.2 and all(x['x'] > 1250 for x in bt), '5 boats at the bottom right: 2 with a Buggy, then 4 s later 3 with 5 Soldiers: %s' % [(x['t'], x['x'], x['units'][0]) for x in bt])
+    check(r['landed'] == ['buggy'] * 2 + ['soldier'] * 15, 'they land: 2 Buggies and 15 Soldiers')
+    check(r['radio'] and 'mountains' in r['radio'], 'a radio message gives the order (%s)' % r['radio'])
+    pa = r['path']
+    check(pa['arrived'] and pa['walked'] > pa['straight'] * 1.8, 'there is a way to the entrance of the Ashen cup, and it winds round the mountains: walked %d vs %d straight (%d s)' % (pa['walked'], pa['straight'], pa['secs']))
+    check(r['ashenBuilt'] == 5 and set(r['ashenMade']) <= {'soldier', 'extractor'} and r['ashenMade'].get('soldier', 0) >= 5, 'the Ashen build nothing new and only train Soldiers: %s, army %s' % (r['ashenMade'], r['ashenArmy']))
     if pics:
-        pg.evaluate("(()=>{ const h=hqOf(0); cam.x=h.x+120; cam.y=h.y-60; setZoom(1.3); clampCam(); game.paused=true; })()")
-        pg.wait_for_timeout(300); showr = pg.evaluate("showRadio('Command: Skylift inbound with more troops. Build up, then take out the Ashen Headquarters in the north-east.')"); pg.wait_for_timeout(400)
-        pg.screenshot(path=f'{pics}/campaign_play.png')
+        pg.evaluate("(()=>{ const h=hqOf(1); game.sandbox=true; for(let i=0;i<3;i++) update(0.05); cam.x=h.x; cam.y=h.y+60; setZoom(1.1); clampCam(); game.paused=true; })()")
+        pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/campaign_ashen.png')
+        pg.evaluate("(()=>{ cam.x=W/2; cam.y=HT/2; setZoom(0.1); clampCam(); })()")
+        pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/campaign_map.png')
+        pg.evaluate("(()=>{ game.sandbox=false; game.paused=false; })()")
     # winning: the Ashen HQ goes
     w = json.loads(pg.evaluate("""(()=>{ game.paused=false; for(const e of game.ents) if(e.team===1&&(e.type==='hq'||e.type==='settler')) e.hp=0; update(0.05); update(0.05);
       let done=[]; try{ done=JSON.parse(localStorage.getItem('mini-rts-campaign-done')||'[]'); }catch(e){}
@@ -78,7 +80,7 @@ with sync_playwright() as p:
     # losing the landing force fails it
     pg.click('#ovBtn')
     l = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0; while(k<20*30 && (game.boats||[]).length+ (game.reinf||[]).length){ U(1); k++; } U(20*4);
-      for(const e of game.ents) if(e.team===0&&isUnit(e)) e.hp=0; U(20*13); return JSON.stringify({over:game.over, title:ui.ovTitle.textContent}); })()"""))
+      for(const e of game.ents) if(e.team===0&&isUnit(e)) e.hp=0; U(20*3); return JSON.stringify({over:game.over, title:ui.ovTitle.textContent}); })()"""))
     check(l['over'] == 'lose' and l['title'] == 'Mission failed', 'losing the whole landing force fails the mission (%s)' % l)
     with pg.expect_navigation(): pg.click('#ovLeave')
     pg.wait_for_timeout(1000)
