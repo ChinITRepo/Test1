@@ -52,6 +52,7 @@ with sync_playwright() as p:
       k=0; while(k<20*240 && sol.order){ U(1); k++; walked+=Math.hypot(sol.x-px,sol.y-py); px=sol.x; py=sol.y; }
       out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
       k=0; while(game.time<75){ U(1); } out.engineers=game.ents.filter(e=>e.team===0&&e.type==='engineer').length; out.engRadio=game.mission.radio.some(r=>r.shown&&/Engineers/.test(r.text));
+      updateHUD(); out.money={mine:game.credits[0], chipHidden:ui.credits.style.display==='none'};
       out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)).length;
       out.ashenMade=game.track.made[1];
       return JSON.stringify(out); })()"""))
@@ -72,6 +73,7 @@ with sync_playwright() as p:
     pa = r['path']
     check(pa['arrived'] and pa['walked'] > pa['straight'] * 1.8, 'there is a way to the entrance of the Ashen cup, and it winds round the mountains: walked %d vs %d straight (%d s)' % (pa['walked'], pa['straight'], pa['secs']))
     check(r['engineers'] == 2 and r['engRadio'], 'a minute in, a boat brings 2 Engineers, with a radio message to capture the HQ')
+    check(r['money']['mine'] == 0 and r['money']['chipHidden'], 'no income in the mission, and no money counter (%s)' % r['money'])
     check(r['ashenBuilt'] == 5 and set(r['ashenMade']) <= {'soldier', 'extractor'} and r['ashenMade'].get('soldier', 0) >= 5, 'the Ashen build nothing new and only train Soldiers: %s, army %s' % (r['ashenMade'], r['ashenArmy']))
     if pics:
         pg.evaluate("(()=>{ const h=hqOf(1); game.sandbox=true; for(let i=0;i<3;i++) update(0.05); cam.x=h.x; cam.y=h.y+60; setZoom(1.1); clampCam(); game.paused=true; })()")

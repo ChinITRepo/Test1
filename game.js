@@ -1982,9 +1982,9 @@ function update(dt) {
 
   game.time += dt;
   if (game.track && game.time >= game.track.nextSample) { game.track.timeline.push(reportSnapshot()); game.track.nextSample += 30; }
-  game.credits[0] += INCOME * dt;
+  if (!game.mission) game.credits[0] += INCOME * dt;   // (no trickle in a mission, v5.76: your call)
   if (game.sandbox) game.credits[0] = Math.max(game.credits[0], SANDBOX_MONEY);   // Sandbox: money never runs out (v5.72)
-  game.credits[1] += INCOME * dt;
+  if (!game.mission) game.credits[1] += INCOME * dt;
   updateLanding(dt);
   updateReinforcements(dt);
   for (const e of game.ents) if (e.unfold !== undefined && e.unfold < 1) e.unfold = Math.min(1, e.unfold + dt / HQ_UNFOLD);
@@ -7375,6 +7375,7 @@ function updateHUD() {
   checkNewOptions();
   const cash = game.sandbox ? '$∞' : '$' + Math.floor(game.credits[0]);
   if (ui.credits.textContent !== cash) ui.credits.textContent = cash;
+  { const hide = !!(game.mission && game.credits[0] < 1 && !hqOf(0)); if (ui.credits.style.display !== (hide ? 'none' : '')) ui.credits.style.display = hide ? 'none' : ''; }   // (nothing to buy in a mission with no HQ and no money: no money counter)
   const secs = Math.floor(game.time), hh = Math.floor(secs / 3600), mm = Math.floor(secs / 60) % 60, ss = secs % 60;
   const clock = (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0');
   if (ui.clock.textContent !== clock) ui.clock.textContent = clock;
@@ -7514,7 +7515,7 @@ function updateHUD() {
     const plural = { soldier: 'soldiers', buggy: 'buggies', extractor: 'extractors', grenadier: 'grenadiers', rocket: 'rocket soldiers', sniper: 'snipers', light: 'light tanks', heavy: 'heavy tanks', artillery: 'artillery', flamer: 'flamethrowers', flametank: 'flame tanks', mrl: 'rocket launchers', engineer: 'engineers', settler: 'settlers', civilian: 'civilians', heli: 'helicopters', bike: 'rocket bikes', bulwark: 'bulwarks', stalker: 'stalkers', veil: 'veils', airlift: 'skylifts' };
     const parts = Object.entries(counts).map(([t, n]) => `${n} ${n > 1 ? plural[t] || t + 's' : (SHORT[t] || NAMES[t]).toLowerCase()}`);
     text = parts.join(', ') + (sel.some(e => e.team === 0 && STATS[e.type] && STATS[e.type].flame) ? ' — tap to move, or tap trees to burn them' : ' — tap to move');
-  } else text = hqOf(0) ? 'Drag to scroll, pinch to zoom' : game.landing && game.landing.phase !== 'leave' ? 'Your Settler is coming ashore…' : 'Tap your settler to begin';
+  } else text = hqOf(0) || (game.mission && !game.ents.some(e => e.team === 0 && e.type === 'settler')) ? 'Drag to scroll, pinch to zoom' : game.landing && game.landing.phase !== 'leave' ? 'Your Settler is coming ashore…' : 'Tap your settler to begin';
   ui.info.textContent = text;
 }
 
