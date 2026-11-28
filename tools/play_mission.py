@@ -51,10 +51,10 @@ with sync_playwright() as p:
         pg.evaluate('advance()'); shot()
         if n % 75 == 0 and (pg.evaluate("!!game.over") or pg.evaluate("game.time") > 900): break
     for _ in range(60): shot()   # the results screen, 4 s
-    res = json.loads(pg.evaluate("""JSON.stringify({over:game.over, title:ui.ovTitle.textContent, text:ui.ovText.textContent, time:Math.round(game.time), you:game.stats[0], enemy:game.stats[1], lost:game.track.lost[0], made1:game.track.made[1], waypoints:bot.log, left:game.ents.filter(e=>e.team===0&&isUnit(e)).map(e=>e.type)})"""))
+    res = json.loads(pg.evaluate("""JSON.stringify({over:game.over, title:ui.ovTitle.textContent, text:ui.ovText.textContent, time:Math.round(game.time), you:game.stats[0], enemy:game.stats[1], lost:game.track.lost[0], made1:game.track.made[1], waypoints:bot.log, left:game.ents.filter(e=>e.team===0&&isUnit(e)).map(e=>e.type), cannons:game.ents.filter(e=>e.type==='cannon').map(e=>[Math.round(e.x),Math.round(e.y),e.team])})"""))
     pg.evaluate("localStorage.removeItem('mini-rts-campaign')")
     b.close()
-json.dump(res, open(os.path.join(out, 'result.json'), 'w'), indent=1); print(json.dumps({k: res[k] for k in ('over', 'title', 'text', 'time', 'lost', 'made1', 'left')})); print('errors', errs[:3])
+json.dump(res, open(os.path.join(out, 'result.json'), 'w'), indent=1); print(json.dumps({k: res[k] for k in ('over', 'title', 'text', 'time', 'lost', 'made1', 'left', 'cannons')})); print('errors', errs[:3])
 mp4 = os.path.join(out, 'legion1_playthrough.mp4')
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '15', '-i', os.path.join(frames, '%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-preset', 'veryfast', mp4], check=True)
 print('video', mp4, os.path.getsize(mp4) // 1024, 'KB', n, 'frames')

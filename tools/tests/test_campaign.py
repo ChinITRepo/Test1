@@ -53,7 +53,7 @@ with sync_playwright() as p:
       out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
       k=0; while(game.time<75){ U(1); } out.engineers=game.ents.filter(e=>e.team===0&&e.type==='engineer').length; out.engRadio=game.mission.radio.some(r=>r.shown&&/Engineers/.test(r.text));
       updateHUD(); out.money={mine:game.credits[0], chipHidden:ui.credits.style.display==='none'};
-      out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)).length;
+      out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)&&!isTurretType(e.type)).length; out.cannons=game.ents.filter(e=>e.type==='cannon').map(e=>[Math.round(e.x),Math.round(e.y)]);
       out.ashenMade=game.track.made[1];
       return JSON.stringify(out); })()"""))
     print(json.dumps(r))
@@ -61,7 +61,7 @@ with sync_playwright() as p:
     check(len(r['posted']) == 9, '9 Ashen Soldiers are posted at the start (your red dots): %s' % r['posted'])
     check(r['raid']['closer'] and r['raid']['orders'] == 3 and r['postsStill'], 'the 3 on the western beach head for your landing within seconds; the other 6 stay at their posts')
     check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
-    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor) and 2 Buggies: %s' % st['ashen'])
+    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 2 Buggies, and 2 Cannon Turrets out on the way: %s' % st['ashen'])
     check(st['objectives'] == ['Take the Ashen base: capture or destroy their Headquarters'], 'the objective: take the Ashen base')
     mp = r['map']
     check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)
