@@ -7595,7 +7595,7 @@ const MISSIONS = {
   legion1: {
     side: 'The Legion', num: 1, title: 'Beachhead',
     briefing: 'The Ashen have a small base tucked behind the mountains. Five landing craft will put you ashore with ' +
-      '15 Soldiers and 2 Scout Buggies. There is no Headquarters for you on this one: find a way through the mountains and take the Ashen base.' +
+      '15 Soldiers and 2 Scout Buggies, and two Engineers follow a minute later. There is no Headquarters for you on this one: find a way through the mountains and capture the Ashen Headquarters.' +
       '<br><small>Missions are new: more to come.</small>',
   },
 };
@@ -7608,6 +7608,7 @@ const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
 const L1_BOATS = [
   { at: 1, units: ['buggy'], dx: -130 }, { at: 1, units: ['buggy'], dx: 50 },
   ...[-230, -40, 140].map(dx => ({ at: 5, units: ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], dx })),
+  { at: 60, units: ['engineer', 'engineer'], dx: -40, engineers: true },   // a minute in: 2 Engineers to capture the Ashen HQ (your call)
 ];
 const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
 function missionSpot(x, y, size) {   // the nearest place a building of this size could stand
@@ -7645,6 +7646,7 @@ function missionUpdate(dt) {
   const M = game.mission; M.t += dt;
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
   if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
+  if (!M.engRadio && game.time >= 58) { M.engRadio = true; missionRadio('Command: Two Engineers are coming ashore. Get them to the Ashen Headquarters and capture it.'); }
   const mine = game.ents.filter(e => e.team === 0 && e.hp > 0);
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. Hit it hard.'); }
   const theirHq = game.ents.some(e => e.team === 1 && e.type === 'hq');

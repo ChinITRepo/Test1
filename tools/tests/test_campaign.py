@@ -47,6 +47,7 @@ with sync_playwright() as p:
       const sol=game.ents.find(e=>e.team===0&&e.type==='soldier'); const x0=sol.x, y0=sol.y; const tgt={x:300,y:800}; sol.order={type:'move',x:tgt.x,y:tgt.y}; let walked=0, px=sol.x, py=sol.y;
       k=0; while(k<20*240 && sol.order){ U(1); k++; walked+=Math.hypot(sol.x-px,sol.y-py); px=sol.x; py=sol.y; }
       out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
+      k=0; while(game.time<75){ U(1); } out.engineers=game.ents.filter(e=>e.team===0&&e.type==='engineer').length; out.engRadio=game.mission.radio.some(r=>r.shown&&/Engineers/.test(r.text));
       out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)).length;
       out.ashenMade=game.track.made[1];
       return JSON.stringify(out); })()"""))
@@ -64,6 +65,7 @@ with sync_playwright() as p:
     check(r['radio'] and 'mountains' in r['radio'], 'a radio message gives the order (%s)' % r['radio'])
     pa = r['path']
     check(pa['arrived'] and pa['walked'] > pa['straight'] * 1.8, 'there is a way to the entrance of the Ashen cup, and it winds round the mountains: walked %d vs %d straight (%d s)' % (pa['walked'], pa['straight'], pa['secs']))
+    check(r['engineers'] == 2 and r['engRadio'], 'a minute in, a boat brings 2 Engineers, with a radio message to capture the HQ')
     check(r['ashenBuilt'] == 5 and set(r['ashenMade']) <= {'soldier', 'extractor'} and r['ashenMade'].get('soldier', 0) >= 5, 'the Ashen build nothing new and only train Soldiers: %s, army %s' % (r['ashenMade'], r['ashenArmy']))
     if pics:
         pg.evaluate("(()=>{ const h=hqOf(1); game.sandbox=true; for(let i=0;i<3;i++) update(0.05); cam.x=h.x; cam.y=h.y+60; setZoom(1.1); clampCam(); game.paused=true; })()")
@@ -71,6 +73,11 @@ with sync_playwright() as p:
         pg.evaluate("(()=>{ cam.x=W/2; cam.y=HT/2; setZoom(0.1); clampCam(); })()")
         pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/campaign_map.png')
         pg.evaluate("(()=>{ game.sandbox=false; game.paused=false; })()")
+    cap = json.loads(pg.evaluate("""(()=>{ game.paused=false; const h=hqOf(1); const en=game.ents.find(e=>e.team===0&&e.type==='engineer'); for(const e of game.ents) if(e.team===1&&isCombat(e)) e.hp=0;
+      en.x=h.x-h.size/2-30; en.y=h.y; en.order={type:'capture',target:h.id}; let k=0; while(k<20*30&&!game.over){ update(0.05); k++; } return JSON.stringify({over:game.over, text:ui.ovText.textContent, mine:h.team===0}); })()"""))
+    print(cap)
+    check(cap['over'] == 'win' and cap['mine'] and 'captured' in cap['text'], 'an Engineer capturing the Ashen HQ wins the mission (%s)' % cap['text'])
+    pg.click('#ovBtn')
     # winning: the Ashen HQ goes
     w = json.loads(pg.evaluate("""(()=>{ game.paused=false; for(const e of game.ents) if(e.team===1&&(e.type==='hq'||e.type==='settler')) e.hp=0; update(0.05); update(0.05);
       let done=[]; try{ done=JSON.parse(localStorage.getItem('mini-rts-campaign-done')||'[]'); }catch(e){}
@@ -79,7 +86,7 @@ with sync_playwright() as p:
     check(w['over'] == 'win' and w['title'] == 'Mission complete' and 'legion1' in w['done'], 'destroying the Ashen HQ completes the mission (marked done)')
     # losing the landing force fails it
     pg.click('#ovBtn')
-    l = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0; while(k<20*30 && (game.boats||[]).length+ (game.reinf||[]).length){ U(1); k++; } U(20*4);
+    l = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0; while(k<20*90 && (game.boats||[]).length+ (game.reinf||[]).length){ U(1); k++; } U(20*4);
       for(const e of game.ents) if(e.team===0&&isUnit(e)) e.hp=0; U(20*3); return JSON.stringify({over:game.over, title:ui.ovTitle.textContent}); })()"""))
     check(l['over'] == 'lose' and l['title'] == 'Mission failed', 'losing the whole landing force fails the mission (%s)' % l)
     with pg.expect_navigation(): pg.click('#ovLeave')
