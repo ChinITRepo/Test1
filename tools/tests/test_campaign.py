@@ -39,6 +39,7 @@ with sync_playwright() as p:
       const rock=(x,y)=>terrainAt(x,y)===T.ROCK; out.map={W, H, solo:!!MAP.solo, water:[...terrain.slice(0,(H/TC)*TCOLS)].filter(t=>t===T.WATER).length,
         ridges:[rock(1000,1840), rock(300,1170), rock(1490,700), rock(900,400)], gaps:[!rock(250,1930), !rock(1700,800), !rock(250,700)]};
       const hq=hqOf(1); out.hqInCup=hq.x>520 && hq.x<1480 && hq.y>440 && hq.y<1300;
+      out.buggies=game.ents.filter(e=>e.team===1&&e.type==='buggy').map(e=>[Math.round(e.x),Math.round(e.y)]);
       out.posted=game.ents.filter(e=>e.team===1&&e.mission&&e.type==='soldier').map(e=>[Math.round(e.x),Math.round(e.y)]);
       const raiders=game.mission.raiders.map(byId); const r0=raiders.map(u=>Math.hypot(u.x-START[0].x,u.y-START[0].y)); const boatLog=[]; const logB=()=>{ for(const B of game.boats||[]){ if(!B.logged){ B.logged=true; boatLog.push({t:+game.time.toFixed(1), x:Math.round(B.x), units:B.cargo.map(byId).map(u=>u.type)}); } } };
       while(game.time<6){ U(1); logB(); } out.raid={closer:raiders.every((u,i)=>u.hp<=0||Math.hypot(u.x-START[0].x,u.y-START[0].y)<r0[i]-150), orders:raiders.filter(u=>u.order&&u.order.type==='attackmove').length};
@@ -58,10 +59,12 @@ with sync_playwright() as p:
       return JSON.stringify(out); })()"""))
     print(json.dumps(r))
     st = r['start']
+    bg = r['buggies']; near = lambda p, q, d: abs(p[0] - q[0]) + abs(p[1] - q[1]) < d
+    check(len(bg) == 3 and any(near(b, (480, 1852), 150) for b in bg) and any(near(b, (1595, 1490), 120) for b in bg) and any(near(b, (1150, 660), 220) for b in bg), 'Ashen Buggies: one by the beach Cannon, one with the right-hand corridor pair, one at home: %s' % bg)
     check(len(r['posted']) == 9, '9 Ashen Soldiers are posted at the start (your red dots): %s' % r['posted'])
     check(r['raid']['closer'] and r['raid']['orders'] == 3 and r['postsStill'], 'the 3 on the western beach head for your landing within seconds; the other 6 stay at their posts')
     check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
-    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 2 Buggies, and 2 Cannon Turrets out on the way: %s' % st['ashen'])
+    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 3 Buggies, and 2 Cannon Turrets out on the way: %s' % st['ashen'])
     check(st['objectives'] == ['Take the Ashen base: capture or destroy their Headquarters'], 'the objective: take the Ashen base')
     mp = r['map']
     check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)

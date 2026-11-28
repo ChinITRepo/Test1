@@ -7615,7 +7615,9 @@ const L1_BOATS = [
 // the corridor between the mountains, and three on the beach to the west, who go for your landing almost at once
 const L1_POSTS = [[1630, 175], [1630, 306], [351, 1366], [177, 1407], [1515, 1432], [1671, 1551]];
 const L1_RAIDERS = [[474, 2019], [501, 2119], [400, 2138]];
-const L1_CANNONS = [[347, 409], [480, 1852]];   // Cannon Turrets (your turquoise marks): outside the cup's western way in, and at the gap out of the landing
+const L1_CANNONS = [[347, 409], [480, 1852]];
+// Ashen Buggies (your call): one beside the beach Cannon, one with the pair on the right of the corridor, one kept at home
+const L1_BUGGIES = [[410, 1800, true], [1595, 1490, true], [1150, 790, false]];   // Cannon Turrets (your turquoise marks): outside the cup's western way in, and at the gap out of the landing
 const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
 function missionSpot(x, y, size) {   // the nearest place a building of this size could stand
   if (siteIsFree(x, y, size)) return { x, y };
@@ -7631,7 +7633,7 @@ function missionSetup() {
   const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
-  for (const dx of [-60, 60]) { const u = spawn('buggy', 1, hq.x + dx, hq.y + 110); u.facing = Math.PI / 2; }
+  for (const [x, y, posted] of L1_BUGGIES) { const u = spawn('buggy', 1, x, y); u.facing = Math.PI / 2; if (posted) { u.mission = true; u.role = 'mission'; } }
   for (const [x, y] of L1_CANNONS) { const c = mk('cannon', x, y); c.mission = true; }
   M.raiders = [];
   for (const [x, y] of L1_POSTS) { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; }
