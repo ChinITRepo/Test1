@@ -274,7 +274,7 @@ const BUILD_RADIUS = 300;             // how far from your HQ you can place buil
 const BUILD_RADIUS_OTHER = 200;       // every other finished building (not walls) extends your build area this far
 
 // v5.74: Light Tank 850 (was 700), Bulwark 700, Heavy Tank 1100 (was 1000): your calls. v5.52 prices (your picks, with the $500 loads): Sniper 250 (was 200), Buggy 400 (250), Light Tank 700 (400), Heavy Tank 1000 (700), Extractor 300 (150); v5.56: Artillery 500 (450)
-const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 600, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 400, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 250, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
+const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 600, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 250, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
 const WALL_REACH = 150;              // walls, gates and SAM Sites can go this much further out than other buildings
 // Turrets (v5.64): an Engineer builds them anywhere you can see, but never this close to an enemy building
 const TURRET_TYPES = ['mg', 'cannon', 'missile', 'laser'], TURRET_KEEP_OUT = 300;
@@ -402,10 +402,10 @@ const SHORT = { buggy: 'Buggy', rocket: 'Rocket', sniper: 'Sniper', light: 'Ligh
 const DIFFICULTY = {
   easy:   { label: 'Easy',   think: 2.5, slow: 1.5,  income: 0.7,  attackAt: 5, attackAfter: 300, barracks: 1, maxArmy: 11, towers: 0, buggies: false, plants: 0,
             guard: 1, maxWave: 6, extractors: 2, refineries: 2, walls: false, grenadiers: false, engineers: 0, rockets: false, snipers: 0, factory: false, tanks: 0, heavyTanks: false, artillery: 0, raidEvery: 0, waveEvery: 240, minWave: 3, focus: 'nearest',
-            derricks: true, derrickAfter: 480, ruinAfter: 540, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 2, garrison: 1, hill: 0, hillSize: 0, hillAfter: 0 },
+            derricks: true, derrickAfter: 480, ruinAfter: 540, ownHalf: true, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 2, garrison: 1, hill: 0, hillSize: 0, hillAfter: 0 },
   normal: { label: 'Normal', think: 1.5, slow: 1, income: 1, attackAt: 8, attackAfter: 240, barracks: 1, maxArmy: 36, towers: 2, buggies: true, plants: 1,
             guard: 3, maxWave: 16, extractors: 6, refineries: 2, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 1, factory: true, tanks: 0.25, heavyTanks: false, artillery: 1, raidEvery: 600, hqGuard: 2, helis: 1, sams: 1, heliSpare: 300, factoryAt: 150, waveEvery: 180, minWave: 8, waveGrow: 3, waveWait: 60, focus: 'economy',
-            derricks: true, derrickAfter: 360, ruinAfter: 420, settlers: true, behaviours: true, techUnits: 1, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 3, garrison: 2, hill: 1, hillSize: 3, hillAfter: 420 },
+            derricks: true, derrickAfter: 360, ruinAfter: 420, ownHalf: true, settlers: true, behaviours: true, techUnits: 1, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 3, garrison: 2, hill: 1, hillSize: 3, hillAfter: 420 },
   hard:   { label: 'Hard',   think: 1,   slow: 0.9,  income: 1.0,     attackAt: 10, attackAfter: 180, barracks: 3, factories: 2, maxArmy: Infinity, towers: 3, buggies: true, plants: 2,
             guard: 4, maxWave: 36, extractors: 7, refineries: 3, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 2, factory: true, tanks: 0.35, heavyTanks: true, artillery: 2, raidEvery: 480, hqGuard: 3, helis: 2, sams: 2, heliSpare: 0, heliSave: true, earlyRefinery: true, expandAt: 1500, antiArmor: 12, reactor: true, waveEvery: 120, minWave: 10, waveGrow: 2, waveWait: 60, focus: 'defences',
             derricks: true, derrickAfter: 300, ruinAfter: 360, settlers: true, behaviours: true, techUnits: 2, turrets: 1, turretsTotal: 2, engineerCap: 3, escort: 3, garrison: 3, hill: 2, hillSize: 3, hillAfter: 360 },
@@ -2545,9 +2545,12 @@ function updateDerrick(e, dt) {
   if (e.team === 0) game.effects.push({ kind: 'text', x: e.x, y: e.y - 30, text: '+$' + s.pay, t: 0 });
 }
 
+const VILLAGERS = 4;
 function villagersJoin(derrick, team) {
-  for (const h of game.ents.filter(h => h.type === 'house' && Math.hypot(h.x - derrick.x, h.y - derrick.y) < 250)) {
-    for (let i = 0; i < 2; i++) {
+  const houses = game.ents.filter(h => h.type === 'house' && Math.hypot(h.x - derrick.x, h.y - derrick.y) < 250);
+  for (let n = 0; n < VILLAGERS && houses.length; n++) {   // 4 per village (v5.76, your call; it was 2 from each house, 4-6 a village), taking turns from each house
+    const h = houses[n % houses.length], i = Math.floor(n / houses.length) % 2;
+    {
       const c = spawn('civilian', team, h.x + (i ? 9 : -9), h.y + h.size / 2 + 12);
       c.facing = Math.PI / 2;
       c.order = { type: 'move', x: h.x + (i ? 22 : -22) + (derrick.x - h.x) * 0.3, y: h.y + h.size / 2 + 34 + (derrick.y - h.y) * 0.3 };
@@ -3117,6 +3120,7 @@ function aiRaidPlan(en) {
     if (!b || b.team !== 0 || !canCapture(b) || b.type === 'hq') continue;   // HQs can be captured, but raids don't set out to steal one
     const hqA = hqOf(1);
     if (b.ruin && hqA && (b.x - W / 2) * (hqA.x - W / 2) < 0) continue;   // your ruined base is yours to keep: it only fights over its own
+    if (b.type === 'derrick' && diff().ownHalf && hqA && (b.x - W / 2) * (hqA.x - W / 2) < 0) continue;   // (Easy/Normal: villages on your half are yours, v5.76)
     if (b.type === 'derrick' && game.time - ((game.ai.derrickLostAt || {})[b.id] || -999) < 60) continue;   // a Derrick it just lost: leave it for now
     const sc = (prize[b.type] || 1) + Math.random() * 2;
     if (sc > bestS) { bestS = sc; best = b; }
@@ -3363,7 +3367,9 @@ function runAI(dt) {
   const raidDue = D.raidEvery && game.time > 360 && game.time - (ai.lastRaid || 0) > D.raidEvery && !ai.raidPending && [...ai.known.keys()].some(id => { const b = byId(id); return b && b.team === 0 && b.type !== 'hq' && canCapture(b); });
   // win back buildings your engineers took: send an engineer with an escort (try again if it's killed)
   const retake = D.engineers > 0 ? game.lost[1].map(byId).filter(b => b && b.team === 0 && canCapture(b)) : [];
-  if (D.derricks && game.time > D.derrickAfter) for (const d of game.ents) if (d.type === 'derrick' && d.team !== 1 && !retake.includes(d)) retake.push(d);
+  const onMySide = b => (b.x - W / 2) * (hq.x - W / 2) > 0;   // (Easy and Normal only go for villages and ruins on their own half, v5.76: your call)
+  if (D.ownHalf) for (let i = retake.length - 1; i >= 0; i--) if ((retake[i].type === 'derrick' || retake[i].ruin) && !onMySide(retake[i])) retake.splice(i, 1);
+  if (D.derricks && game.time > D.derrickAfter) for (const d of game.ents) if (d.type === 'derrick' && d.team !== 1 && !retake.includes(d) && (!D.ownHalf || onMySide(d))) retake.push(d);
   if (game.time > (D.ruinAfter || Infinity)) for (const r of game.ents) if (r.ruin && r.team !== 1 && (r.x - W / 2) * (hq.x - W / 2) > 0 && canCapture(r) && !retake.includes(r)) retake.push(r);   // the old ruined base on its own half (yours it leaves alone), one building at a time, without rushing
   // an Oil Derrick it held and lost: leave it for a minute before going back for it (a longer wait cost it too much income)
   ai.heldDerricks = ai.heldDerricks || {};

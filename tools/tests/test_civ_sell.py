@@ -45,7 +45,7 @@ with sync_playwright() as p:
       game.selected = new Set([hq.id]); updateHUD(); out.hqSellShown = btn.style.display !== 'none';
       return out; })()""")
     print(json.dumps(r, indent=1)); print('errors', errs[:3])
-    ok = (r['civiliansAfterCapture'] == [0] * 6 and r['derrickTeam'] == 1 and r['civiliansAfterRecapture'] <= 6 and r['duel']['civilianHp'] == 0 and r['duel']['soldierHp'] > 0
+    ok = (r['civiliansAfterCapture'] == [0] * 4 and r['derrickTeam'] == 1 and r['civiliansAfterRecapture'] <= 4 and r['duel']['civilianHp'] == 0 and r['duel']['soldierHp'] > 0
           and r['clock'] == '12:34' and r['stillThereAfterOneTap'] and r['soldGone'] and abs(r['refund'] - r['expected']) <= 1 and not r['hqSellShown'] and not errs)
     print('PASS' if ok else 'FAIL')
     b.close()
