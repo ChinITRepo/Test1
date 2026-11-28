@@ -2275,6 +2275,27 @@ function unloadCarrier(c, hurtBy) {
   });
   return out.length;
 }
+// The Stalker's knife (v5.76, your call): an enemy foot soldier within arm's reach gets stabbed instead of shot, for more
+// than a rifle round (45, against 22 from the rifle; 1.5x in a forest like its rifle): a Soldier goes down in two
+const KNIFE = { dmg: 45, cooldown: 0.9, reach: 12 };
+function stalkerKnife(e, dt) {
+  e.knifeCd = Math.max(0, (e.knifeCd || 0) - dt); e.stabT = Math.max(0, (e.stabT || 0) - dt);
+  let foe = null, best = Infinity;
+  for (const o of game.ents) {
+    if (o.team === e.team || o.team === NEUTRAL && o.type !== 'civilian' || !isInfantry(o) || o.hp <= 0 || o.boarded) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y) - e.r - o.r;
+    if (d < KNIFE.reach && d < best) { best = d; foe = o; }
+  }
+  if (!foe) return false;
+  e.facing = Math.atan2(foe.y - e.y, foe.x - e.x);
+  if (e.knifeCd <= 0) {
+    e.knifeCd = KNIFE.cooldown; e.stabT = 0.25;
+    hurt(foe, KNIFE.dmg * (terrainAt(e.x, e.y) === T.FOREST ? 1.5 : 1), 'stalker', e.team);
+    foe.hitBy = e.id; foe.hitAt = game.time;
+    if (e.team === 0 || visibleAt(e.x, e.y)) game.effects.push({ kind: 'spark', x: (e.x + foe.x) / 2, y: (e.y + foe.y) / 2, t: 0 });
+  }
+  return true;
+}
 function updateSoldier(e, dt) {   // soldiers and buggies
   if (e.type === 'veil') { const mv = e.sx !== undefined && Math.hypot(e.x - e.sx, e.y - e.sy) > 0.3; e.stillT = mv ? 0 : (e.stillT || 0) + dt; e.sx = e.x; e.sy = e.y; }   // (how long it has stood still, for its camouflage)
   if (boardStep(e)) return;
@@ -2286,6 +2307,7 @@ function updateSoldier(e, dt) {   // soldiers and buggies
     if (s.tank && aiRunOver(e, dt)) return;
     if (isInfantry(e) && aiDodge(e, dt)) return;
   }
+  if (e.type === 'stalker' && stalkerKnife(e, dt)) return;   // an enemy foot soldier right beside it: the knife (v5.76)
   let o = e.order;
 
   // snipers would rather shoot infantry: swap to some in range if they're plinking at a vehicle or building
@@ -4900,7 +4922,7 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
   const hidden = e.team === 0 && hiddenFrom(e, 1);   // your infantry is hidden in a forest
   const moving = e.lx !== undefined && Math.hypot(e.x - e.lx, e.y - e.ly) > 0.05;
   e.lx = e.x; e.ly = e.y;
-  if (hidden) ctx.globalAlpha = 0.55;
+  if (hidden && e.type !== 'stalker') ctx.globalAlpha = 0.55;   // (a Stalker is drawn as usual: the forest is its home, v5.76)
   const kind = e.type;
   e.throwT = Math.max(0, (e.throwT || 0) - 1 / 60);
 
@@ -4961,6 +4983,11 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
     ctx.strokeStyle = '#151515'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(13, 3); ctx.stroke();
     ctx.fillStyle = '#2a2a2a'; ctx.fillRect(12, 1.6, 6, 2.8);   // suppressor
     ctx.fillStyle = '#c8a07a'; ctx.beginPath(); ctx.arc(2, 4.4, 1.9, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(8, 3.4, 1.9, 0, Math.PI * 2); ctx.fill();
+    // the knife (v5.76): in its sheath on the left hip, or out in the left hand, thrust forward, mid-stab
+    if (e.stabT > 0) { const k = Math.sin(e.stabT / 0.25 * Math.PI) * 5;
+      ctx.fillStyle = '#c8a07a'; ctx.beginPath(); ctx.arc(5 + k, -4.5, 1.9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2a1a'; ctx.fillRect(6 + k, -5.6, 3, 2.2); ctx.fillStyle = '#eef2f5'; ctx.strokeStyle = '#6b7178'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(9 + k, -6.1); ctx.lineTo(18.5 + k, -4.5); ctx.lineTo(9 + k, -2.9); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else { ctx.fillStyle = '#5a4630'; ctx.fillRect(-7.5, -7.6, 3.4, 2.2); ctx.fillStyle = '#9aa0a6'; ctx.fillRect(-4.3, -7.9, 1.2, 2.8); ctx.fillStyle = '#2b2118'; ctx.fillRect(-3.2, -7.7, 8, 2.4); ctx.fillStyle = '#c9ced3'; ctx.fillRect(4.4, -7.2, 1.2, 1.4); }   // sheathed: handle, guard, sheath
   } else if (kind === 'sniper') {
     // long rifle with a scope, held well forward
     ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2.2;

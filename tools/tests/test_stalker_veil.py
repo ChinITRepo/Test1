@@ -58,8 +58,17 @@ with sync_playwright() as p:
       const tank=spawn('light',1,s2.x+150,s2.y+30); tank.passive=true; tank.cooldown=1e9; v.passive=false; v.order={type:'attack',target:tank.id}; const hp0=tank.hp; let j=0; while(j<20*4 && tank.hp===hp0){ tank.order=null; sight(); U(1); j++; }
       U(4); out.veilAfterFiring=hiddenFrom(v,1); out.volley=Math.round(hp0-tank.hp); v.order=null; v.passive=true; tank.hp=0; U(20*3); out.veilLater=hiddenFrom(v,1);
       watcher.x=v.x+50; watcher.y=v.y; U(1); out.veilClose=hiddenFrom(v,1);
+      // the knife (v5.76): an enemy Soldier right beside it, out in the open, dies to two stabs, well before the rifle would kill it
+      const s3=open(140); const kn=spawn('stalker',0,s3.x,s3.y); kn.hp=kn.maxHp=1e9; const vic=spawn('soldier',1,s3.x+18,s3.y); vic.passive=true; vic.cooldown=1e9; let kk=0, stabs=0, prev=0;
+      while(kk<20*6 && vic.hp>0){ vic.order=null; vic.x=s3.x+18; vic.y=s3.y; U(1); kk++; if(kn.stabT>prev) stabs++; prev=kn.stabT; }
+      out.knife={secs:+(kk/20).toFixed(2), dead:vic.hp<=0, stabT:kn.stabT}; kn.hp=0; U(2);
+      // it sees normally in a forest
+      const look=t=>{ const u=spawn(t,0,fp.x,fp.y); for(const f of fog){ f.vis.fill(0); } updateFog(); let seen=0; for(let a=0;a<16;a++){ const d=150; if(visibleAt(fp.x+Math.cos(a/16*6.283)*d, fp.y+Math.sin(a/16*6.283)*d, 0)) seen++; } u.hp=0; U(1); return seen; };
+      out.forestSight={stalker:look('stalker'), soldier:look('soldier')};
       return JSON.stringify(out); })()"""))
     print(r)
+    check(r['knife']['dead'] and r['knife']['secs'] <= 1.2, 'up close it uses its knife: an enemy Soldier beside it dies in %s s (two stabs; the rifle takes about 2.9 s)' % r['knife']['secs'])
+    check(r['forestSight']['stalker'] > r['forestSight']['soldier'] and r['forestSight']['stalker'] >= 10, 'in a forest it sees normally: %d of 16 points 150 away, where a Soldier in the same trees sees %d' % (r['forestSight']['stalker'], r['forestSight']['soldier']))
     check(r['forest']['hiddenAfter'] is True and r['open']['hiddenAfter'] is False, 'a Stalker in a forest stays hidden after firing (out in the open it is seen)')
     check(r['forest']['secs'] < r['open']['secs'], 'and kills faster from the trees: %s s vs %s s in the open' % (r['forest']['secs'], r['open']['secs']))
     check(r['stalkerForest'] > r['soldierForest'] * 1.4, 'it moves at full speed in a forest (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
