@@ -7610,6 +7610,10 @@ const L1_BOATS = [
   ...[-230, -40, 140].map(dx => ({ at: 5, units: ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], dx })),
   { at: 60, units: ['engineer', 'engineer'], dx: -40, engineers: true },   // a minute in: 2 Engineers to capture the Ashen HQ (your call)
 ];
+// Ashen Soldiers already posted when it starts (your red dots): two at the top of the right-hand passage, two each side of
+// the corridor between the mountains, and three on the beach to the west, who go for your landing almost at once
+const L1_POSTS = [[1630, 175], [1630, 306], [351, 1366], [177, 1407], [1515, 1432], [1671, 1551]];
+const L1_RAIDERS = [[474, 2019], [501, 2119], [400, 2138]];
 const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
 function missionSpot(x, y, size) {   // the nearest place a building of this size could stand
   if (siteIsFree(x, y, size)) return { x, y };
@@ -7626,6 +7630,9 @@ function missionSetup() {
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
   for (const dx of [-60, 60]) { const u = spawn('buggy', 1, hq.x + dx, hq.y + 110); u.facing = Math.PI / 2; }
+  M.raiders = [];
+  for (const [x, y] of L1_POSTS) { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; }
+  for (const [x, y] of L1_RAIDERS) { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.raiders.push(u.id); }
   M.hq = hq.id;
   game.reinf = L1_BOATS.map(b => ({ team: 0, at: b.at, units: b.units, dx: b.dx }));
   cam.x = START[0].x; cam.y = H - 160; clampCam();
@@ -7637,7 +7644,7 @@ function objDone(id) { const o = game.mission.obj.find(o => o.id === id); if (o 
 function missionRadio(text, delay = 0) { game.mission.radio.push({ text, at: game.mission.t + delay }); }
 function missionAshen() {   // the Ashen base: no building, only Soldiers from the Barracks (up to its limit), the Extractor kept busy
   const mine = game.ents.filter(e => e.team === 1 && e.hp > 0);
-  const army = mine.filter(e => isCombat(e)).length + mine.filter(e => e.type === 'barracks').reduce((n, b) => n + b.queue, 0);
+  const army = mine.filter(e => isCombat(e) && !e.mission).length + mine.filter(e => e.type === 'barracks').reduce((n, b) => n + b.queue, 0);   // (the posted Soldiers don't count)
   const bar = mine.find(e => e.type === 'barracks' && e.built);
   if (bar && army < L1_ASHEN.army) produce(bar, 'soldier');
   for (const x of mine) if (x.type === 'extractor' && !x.order) autoHarvest(x);
@@ -7646,6 +7653,7 @@ function missionUpdate(dt) {
   const M = game.mission; M.t += dt;
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
   if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
+  if (!M.raided && M.t >= 3) { M.raided = true; for (const id of M.raiders) { const u = byId(id); if (u && u.hp > 0) u.order = { type: 'attackmove', x: START[0].x, y: START[0].y }; } }   // the beach three go for your landing
   if (!M.engRadio && game.time >= 58) { M.engRadio = true; missionRadio('Command: Two Engineers are coming ashore. Get them to the Ashen Headquarters and capture it.'); }
   const mine = game.ents.filter(e => e.team === 0 && e.hp > 0);
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. Hit it hard.'); }

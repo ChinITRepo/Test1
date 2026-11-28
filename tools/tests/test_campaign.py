@@ -39,12 +39,16 @@ with sync_playwright() as p:
       const rock=(x,y)=>terrainAt(x,y)===T.ROCK; out.map={W, H, solo:!!MAP.solo, water:[...terrain.slice(0,(H/TC)*TCOLS)].filter(t=>t===T.WATER).length,
         ridges:[rock(1000,1840), rock(300,1170), rock(1490,700), rock(900,400)], gaps:[!rock(250,1930), !rock(1700,800), !rock(250,700)]};
       const hq=hqOf(1); out.hqInCup=hq.x>520 && hq.x<1480 && hq.y>440 && hq.y<1300;
-      const boatLog=[]; let k=0; while(k<20*9){ U(1); k++; for(const B of game.boats||[]){ if(!B.logged){ B.logged=true; boatLog.push({t:+game.time.toFixed(1), x:Math.round(B.x), units:B.cargo.map(byId).map(u=>u.type)}); } } }
+      out.posted=game.ents.filter(e=>e.team===1&&e.mission&&e.type==='soldier').map(e=>[Math.round(e.x),Math.round(e.y)]);
+      const raiders=game.mission.raiders.map(byId); const r0=raiders.map(u=>Math.hypot(u.x-START[0].x,u.y-START[0].y)); const boatLog=[]; const logB=()=>{ for(const B of game.boats||[]){ if(!B.logged){ B.logged=true; boatLog.push({t:+game.time.toFixed(1), x:Math.round(B.x), units:B.cargo.map(byId).map(u=>u.type)}); } } };
+      while(game.time<6){ U(1); logB(); } out.raid={closer:raiders.every((u,i)=>u.hp<=0||Math.hypot(u.x-START[0].x,u.y-START[0].y)<r0[i]-150), orders:raiders.filter(u=>u.order&&u.order.type==='attackmove').length};
+      out.postsStill=game.ents.filter(e=>e.team===1&&e.mission&&!game.mission.raiders.includes(e.id)).every(e=>!e.order);
+      let k=0; while(game.time<9.5){ U(1); k++; logB(); }
       out.boats=boatLog; out.radio=game.mission.lastRadio;
       k=0; while(k<20*30 && game.boats.length){ U(1); k++; }
       out.landed=game.ents.filter(e=>e.team===0&&isUnit(e)).map(e=>e.type).sort();
       // a path to the Ashen base exists, and it winds: send a Soldier and time it
-      const sol=game.ents.find(e=>e.team===0&&e.type==='soldier'); const x0=sol.x, y0=sol.y; const tgt={x:300,y:800}; sol.order={type:'move',x:tgt.x,y:tgt.y}; let walked=0, px=sol.x, py=sol.y;
+      const sol=game.ents.find(e=>e.team===0&&e.type==='soldier'); const x0=sol.x, y0=sol.y; const tgt={x:300,y:800}; sol.hp=sol.maxHp=1e9; sol.passive=true; sol.order={type:'move',x:tgt.x,y:tgt.y}; let walked=0, px=sol.x, py=sol.y;
       k=0; while(k<20*240 && sol.order){ U(1); k++; walked+=Math.hypot(sol.x-px,sol.y-py); px=sol.x; py=sol.y; }
       out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
       k=0; while(game.time<75){ U(1); } out.engineers=game.ents.filter(e=>e.team===0&&e.type==='engineer').length; out.engRadio=game.mission.radio.some(r=>r.shown&&/Engineers/.test(r.text));
@@ -53,15 +57,17 @@ with sync_playwright() as p:
       return JSON.stringify(out); })()"""))
     print(json.dumps(r))
     st = r['start']
+    check(len(r['posted']) == 9, '9 Ashen Soldiers are posted at the start (your red dots): %s' % r['posted'])
+    check(r['raid']['closer'] and r['raid']['orders'] == 3 and r['postsStill'], 'the 3 on the western beach head for your landing within seconds; the other 6 stay at their posts')
     check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
-    check(st['ashen'] == ['barracks', 'buggy', 'buggy', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor) and 2 Buggies: %s' % st['ashen'])
+    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor) and 2 Buggies: %s' % st['ashen'])
     check(st['objectives'] == ['Take the Ashen base: capture or destroy their Headquarters'], 'the objective: take the Ashen base')
     mp = r['map']
     check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)
     bt = r['boats']
     bug = [x for x in bt if x['units'] == ['buggy']]; inf = [x for x in bt if x['units'] == ['soldier'] * 5]
     check(len(bug) == 2 and len(inf) == 3 and abs(inf[0]['t'] - bug[0]['t'] - 4) < 0.2 and all(x['x'] > 1250 for x in bt), '5 boats at the bottom right: 2 with a Buggy, then 4 s later 3 with 5 Soldiers: %s' % [(x['t'], x['x'], x['units'][0]) for x in bt])
-    check(r['landed'] == ['buggy'] * 2 + ['soldier'] * 15, 'they land: 2 Buggies and 15 Soldiers')
+    check(r['landed'][:2] == ['buggy'] * 2 and 12 <= r['landed'].count('soldier') <= 15, 'they land: 2 Buggies and 15 Soldiers (some may already be fighting the beach raiders): %s' % r['landed'])
     check(r['radio'] and 'mountains' in r['radio'], 'a radio message gives the order (%s)' % r['radio'])
     pa = r['path']
     check(pa['arrived'] and pa['walked'] > pa['straight'] * 1.8, 'there is a way to the entrance of the Ashen cup, and it winds round the mountains: walked %d vs %d straight (%d s)' % (pa['walked'], pa['straight'], pa['secs']))
