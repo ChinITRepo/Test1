@@ -1334,7 +1334,7 @@ function edgeDist(x, y, t) {
 
 function moveToward(e, tx, ty, dt) {
   const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
-  const step = STATS[e.type].speed * dt * (terrainAt(e.x, e.y) === T.FOREST && e.type !== 'stalker' ? 0.55 : 1);   // (the Stalker moves at full speed in forests, v5.75)
+  const step = Math.min(STATS[e.type].speed, e.marchSpeed || Infinity) * dt * (terrainAt(e.x, e.y) === T.FOREST && e.type !== 'stalker' ? 0.55 : 1);   // (the Stalker moves at full speed in forests, v5.75)
   e.movedAt = game.time;
   if (d <= step || d < 0.5) { e.x = tx; e.y = ty; return true; }
   let ux = dx / d, uy = dy / d;
@@ -1978,6 +1978,7 @@ function sendReinforcement(r) {
   for (const t of r.units) {
     const key = isInfantry({ type: t }) ? 'soldier' : 'buggy', k = slots[key] = (slots[key] || 0), off = DECK[key][k % DECK[key].length]; slots[key]++;   // (all infantry share the soldiers' spots; a vehicle rides where the Buggy does)
     const u = spawn(t, r.team, x + off[0] * BOAT_K, y + off[1] * BOAT_K);   // (r.team: a mission can land the Ashen this way too, v5.79)
+    if (r.group !== undefined) u.group = r.group;   // (which mission wave it came with, v5.80)
     u.boarded = true; u.onBoat = true; u.facing = -Math.PI / 2; u.offX = off[0]; u.offY = off[1];
     cargo.push(u.id);
   }
@@ -2142,6 +2143,7 @@ function update(dt) {
   updateFog();
 
   // a side is beaten once its HQ is gone (before it has deployed, its Settler)
+  for (const id of game.selected) { const e = byId(id); if (e && e.auto) game.selected.delete(id); }   // (a mission's Skylift can't be selected, v5.80)
   if (game.mission) { missionUpdate(dt); return; }   // (a mission has its own objectives, and its own way to win or lose)
   const alive = [0, 1].map(t => game.ents.some(e => e.team === t && (e.type === 'hq' || e.type === 'settler')));
   if (!alive[1]) endGame(true);
@@ -2348,7 +2350,7 @@ function updateSoldier(e, dt) {   // soldiers and buggies
   if (s.tank) crush(e);
   e.cooldown -= dt;
   e.revealT = (e.revealT || 0) - dt;
-  if (aiSide(e.team) && diff().behaviours) {   // the computer's tanks go out of their way to run over infantry; its infantry jump out of the way of tanks (v5.66)
+  if (aiSide(e.team) && (diff().behaviours || e.mission)) {   // (a mission's attackers too, v5.80: missions run on Easy, and your report's Light Tank drove past a bunch of infantry)   // the computer's tanks go out of their way to run over infantry; its infantry jump out of the way of tanks (v5.66)
     if (s.tank && aiRunOver(e, dt)) return;
     if (isInfantry(e) && aiDodge(e, dt)) return;
   }
@@ -2703,7 +2705,7 @@ function padOf(e) {   // its own pad, or (if that's gone) any free one of its si
 // scout: false = it won't fly into land its side has never seen (black fog); it stops at the edge and returns 'edge'.
 // Only an attack takes a helicopter into the unknown (v5.49.4); flying home is always allowed.
 function flyToward(e, x, y, dt, scout = true) {
-  const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy), step = STATS[e.type].speed * dt;
+  const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy), step = Math.min(STATS[e.type].speed, e.marchSpeed || Infinity) * dt;   // (marchSpeed: a mission wave keeping together, v5.80)
   e.movedAt = game.time;
   e.facing = d > 0.01 ? Math.atan2(dy, dx) : e.facing;
   const nx = d <= step ? x : e.x + dx / d * step, ny = d <= step ? y : e.y + dy / d * step;
@@ -2833,6 +2835,7 @@ function airlift(team, units, from, to, opts = {}) {
   const a = spawn('airlift', team, from.x, from.y); a.landed = false; a.alt = 1; a.facing = Math.atan2(to.y - from.y, to.x - from.x);
   a.cargo = units.slice(0, BULWARK_CAP).map(u => { const p = typeof u === 'string' ? spawn(u, team, from.x, from.y) : u; game.ents = game.ents.filter(q => q !== p); p.order = null; p.gone = false; game.selected.delete(p.id); return p; });
   a.order = { type: 'move', x: to.x, y: to.y, unload: true, reinf: true, started: true, then: opts.stay ? null : { type: 'leave', x: (opts.leaveTo || from).x, y: (opts.leaveTo || from).y } };
+  if (opts.auto) a.auto = true;   // (a mission's delivery flight: it can't be selected or boarded, so nothing interrupts it dropping its troops off and leaving, v5.80)
   return a;
 }
 
@@ -7207,7 +7210,7 @@ function handleTap(x, y) {
     }
     // infantry selected + your Bulwark tapped = climb in (v5.74)
     const riders = myUnits.filter(u => isInfantry(u));
-    if ((hit.type === 'bulwark' || hit.type === 'airlift') && riders.length) {
+    if ((hit.type === 'bulwark' || (hit.type === 'airlift' && !hit.auto)) && riders.length) {
       const room = BULWARK_CAP - (hit.cargo || []).length;
       riders.slice(0, Math.max(0, room)).forEach(u => { u.order = { type: 'move', x: hit.x, y: hit.y, board: hit.id, given: game.time }; });
       if (room <= 0) flash = { text: `That ${NAMES[hit.type]} is full (5)`, t: performance.now() };
@@ -7874,18 +7877,19 @@ const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];   // the cup's western 
 const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
   { at: 6, bikes: 2 },   // (5 s later since your play test: they arrive at about 0:15)
   { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
-  { at: 42, boats: [['buggy'], ['buggy']] },
-  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test; the bikes by boat too, your call)
-  { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light']], last: true },   // (the last wave: a Light Tank and 15 Soldiers)
+  { at: 42, boats: [['buggy'], ['buggy']], joins: true },   // (joins: they march with the wave before, v5.80)
+  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy'], ['soldier', 'soldier', 'soldier']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat; 3 Soldiers with them since your game, v5.80)
+  { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light'], ['light']], last: true },   // (the last wave: 2 Light Tanks and 15 Soldiers; the 2nd tank since your game, v5.80)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
+const L2_RALLY = [520, 2080];   // where a landed wave gathers before it sets off: the beach's western end, by the way up off it (v5.80)
 function legion2Setup(M) {
   M.only = L2_ONLY; M.reveal = true; M.wave = 0; M.attackers = [];
   game.credits[0] = 1000;
   const p = missionSpot(L2_HQ[0], L2_HQ[1], STATS.hq.size), hq = spawn('hq', 0, p.x, p.y); hq.built = true; hq.progress = 1; hq.hp = hq.maxHp; hq.unfold = 1;
   game.startDeployed = [true, false];
   M.hq = hq.id;
-  airlift(0, ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], { x: W + 40, y: hq.y + 140 }, { x: hq.x + 40, y: hq.y + hq.size / 2 + 90 });
+  airlift(0, ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], { x: W + 40, y: hq.y + 140 }, { x: hq.x + 40, y: hq.y + hq.size / 2 + 90 }, { auto: true });
   cam.x = hq.x; cam.y = hq.y + 120; clampCam();
   setObjectives([{ id: 'hold', text: 'Keep the Headquarters standing', at: { x: hq.x, y: hq.y } }, { id: 'waves', text: 'Beat every Ashen attack (0 of ' + L2_WAVES.length + ')' }]);
   missionRadio('Command: Ashen bikes coming in from the west! Soldiers are on their way by Skylift.', 1);
@@ -7897,10 +7901,10 @@ function legion2Update(M) {
     const w = L2_WAVES[M.wave++];
     for (let i = 0; i < (w.bikes || 0); i++) { const [x, y] = L2_BIKES_FROM[i % L2_BIKES_FROM.length]; const u = spawn('bike', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
     game.reinf = game.reinf || [];
-    (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true }); });
+    (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true, group: w.joins ? M.wave - 2 : M.wave - 1 }); });
     if (M.wave === 2) missionRadio('Command: Ashen boats on the beach! Soldiers coming your way.');
     if (M.wave === 4) missionRadio('Command: Bikes and Buggies landing on the beach!');
-    if (w.last) missionRadio('Command: This is their last push: fifteen men and a tank. Hold on!');
+    if (w.last) missionRadio('Command: This is their last push: fifteen men and two tanks. Hold on!');
   }
   // the Refinery's free Extractor waits for orders: a hint once it's out (your call)
   if (!M.oreTip && game.ents.some(e => e.team === 0 && e.type === 'extractor' && e.hp > 0 && !e.order)) { M.oreTip = true; missionRadio('Command: Your Refinery is up. Select the Extractor and tap the ore to start mining.'); }
@@ -7908,7 +7912,29 @@ function legion2Update(M) {
   for (const u of game.ents) {
     if (u.team !== 1 || !isUnit(u) || u.hp <= 0 || u.onBoat || u.landing || u.boarded) continue;
     if (!M.attackers.includes(u.id)) { M.attackers.push(u.id); u.mission = true; u.role = 'mission'; }
+    if (u.group !== undefined && !(M.released || {})[u.group]) continue;   // (waiting on the beach for the rest of its wave)
+    if (u.marchSpeed && Math.hypot(u.x - hq.x, u.y - hq.y) < 600) u.marchSpeed = 0;   // (close to your base: every man at his own speed)
     if (!u.order) u.order = { type: 'attackmove', x: hq.x, y: hq.y };
+  }
+  // a wave by boat waits on the beach until all of it is ashore, then sets off together at the pace of its slowest, so it all
+  // arrives at once (v5.80, your call: they came in one after another)
+  M.released = M.released || {};
+  for (let g = 0; g < M.wave; g++) {
+    if (M.released[g]) continue;
+    const mates = game.ents.filter(u => u.team === 1 && u.group === g && u.hp > 0);
+    const afloat = mates.some(u => u.onBoat || u.landing || u.boarded) || (game.reinf || []).some(r => r.team === 1 && r.group === g);
+    if (afloat || !mates.length) { if (!mates.length && !afloat && L2_WAVES[g] && L2_WAVES[g].boats) M.released[g] = true; continue; }
+    M.gather = M.gather || {};
+    if (!M.gather[g]) {   // all ashore: gather at the beach's western end
+      M.gather[g] = { since: M.t };
+      mates.forEach((u, i) => { u.order = { type: 'move', x: L2_RALLY[0] + (i % 5) * 22 - 44, y: L2_RALLY[1] + Math.floor(i / 5) * 22 - 22 }; });
+      continue;
+    }
+    const ready = mates.every(u => Math.hypot(u.x - L2_RALLY[0], u.y - L2_RALLY[1]) < 150) || M.t - M.gather[g].since > 40;
+    if (!ready) { for (const u of mates) if (!u.order) u.order = { type: 'move', x: L2_RALLY[0], y: L2_RALLY[1] }; continue; }
+    M.released[g] = true;   // then off together, at the pace of the slowest
+    const pace = Math.min(...mates.map(u => STATS[u.type].speed));
+    for (const u of mates) { u.marchSpeed = pace; u.order = { type: 'attackmove', x: hq.x, y: hq.y }; }
   }
   const beaten = L2_WAVES.filter(w => M.t >= w.at).length - (game.ents.some(u => u.team === 1 && isUnit(u) && u.hp > 0) || (game.reinf || []).some(r => r.team === 1) || (game.boats || []).some(B => B.cargo.some(id => { const u = byId(id); return u && u.team === 1 && u.hp > 0; })) ? 1 : 0);
   const o = M.obj.find(o => o.id === 'waves'), txt = 'Beat every Ashen attack (' + Math.max(0, beaten) + ' of ' + L2_WAVES.length + ')';

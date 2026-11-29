@@ -6,7 +6,9 @@ const PATCH_NOTES = [
     changes: [
       'Messages no longer pile up on top of each other: a radio message, "Reinforcements have arrived" or "New construction options" that comes up while another is still showing goes just below it.',
       'A mission\'s game report now names the mission (Legion 2 was saved as Legion 1, whose map it shares).',
-      'Legion 2: landing craft keep apart, each in its own lane, and the Ashen ones fly red. The first Rocket Bikes come 5 seconds later, and the bikes at 2:00 now come by boat with the Buggies.',
+      'Legion 2: landing craft keep apart, each in its own lane, and the Ashen ones fly red. The first Rocket Bikes come 5 seconds later, and the bikes at 2:00 now come by boat with the Buggies and 3 Soldiers. The last wave brings 2 Light Tanks.',
+      'Legion 2: each Ashen landing gathers at the west end of the beach and marches in together, so it all arrives at once. Their tanks swerve to run over your infantry.',
+      'Legion 2: the Skylift drops your Soldiers off and leaves by itself; it can\'t be selected.',
     ],
   },
   {

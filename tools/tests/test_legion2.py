@@ -1,7 +1,8 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
 # The Ashen (the user's timings): 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
-# at 0:42, 3 more bikes and 3 Buggies at 2:00, and last a Light Tank and 15 Soldiers at 4:00. Win by beating every attack; lose if the HQ falls.
+# at 0:42, 3 more bikes, 3 Buggies and 3 Soldiers at 2:00, and last 2 Light Tanks and 15 Soldiers at 4:00. Each
+# landing gathers at the beach's west end and sets off together at its slowest's pace; the Skylift can't be selected. Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -68,12 +69,21 @@ with sync_playwright() as p:
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
       return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n, closest, maxBoats, bikeBoats, reinf: game.reinfShown||0, red: (game.boats||[]).length ? game.boats.every(B=>B.team===1) : null }); })()"""))
     print(w)
-    check(w['all'].get('light') == 1 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 25 and len(w['all']) == 4, 'every wave from 0:35 on came (25 Soldiers, 5 Buggies, 3 bikes, 1 Light Tank; the first 2 bikes are gone by now): %s' % w['all'])
-    check(w['maxBoats'] >= 6 and w['closest'] >= 90, 'boats on the water at once never overlap: up to %s at a time, never closer than %s apart' % (w['maxBoats'], w['closest']))
+    check(w['all'].get('light') == 2 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 28 and len(w['all']) == 4, 'every wave from 0:35 on came (28 Soldiers, 5 Buggies, 3 bikes, 2 Light Tanks; the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['maxBoats'] >= 7 and w['closest'] >= 90, 'boats on the water at once never overlap: up to %s at a time, never closer than %s apart' % (w['maxBoats'], w['closest']))
     check(w['reinf'] == 1, '"Reinforcements have arrived" only for your Skylift, never for an Ashen landing (%s times)' % w['reinf'])
     check(w['bikeBoats'] == 3, 'the 2:00 bikes come by boat: %s boats with a bike' % w['bikeBoats'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
     check(not errs, 'no page errors %s' % errs[:3])
+    pg.close()
+    pg, errs, _ = start()
+    sel = json.loads(pg.evaluate("""(()=>{ U(20*4); const a=game.ents.find(e=>e.type==='airlift'); game.selected.add(a.id); U(1); const picked=game.selected.has(a.id);
+      U(20*12); return JSON.stringify({picked, gone: !game.ents.some(e=>e.type==='airlift'), soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length}); })()"""))
+    check(not sel['picked'] and sel['gone'] and sel['soldiers'] >= 3, "the Skylift can't be selected: it drops its Soldiers and flies off by itself (some may fall to the bikes by 0:21): %s" % sel)
+    crush = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const x=hq.x-300, y=hq.y+250; const t=spawn('light',1,x,y); t.mission=true; t.role='mission'; t.order={type:'attackmove',x:hq.x,y:hq.y};
+      const men=[0,1,2].map(k=>{ const s=spawn('soldier',0,x+70,y-15+k*15); s.passive=true; return s; }); let went=false;
+      for(let i=0;i<20*4;i++){ update(0.05); if(t.order&&t.order.type==='crush') went=true; } return JSON.stringify({went, dead: men.filter(s=>s.hp<=0).length}); })()"""))
+    check(crush['went'] and crush['dead'] >= 1, 'an Ashen tank in a mission swerves to run over infantry close by: %s' % crush)
     pg.close()
     pg, errs, _ = start()
     tip = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const before=game.mission.radio.length; let s=null;
