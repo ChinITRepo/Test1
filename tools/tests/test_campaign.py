@@ -74,11 +74,11 @@ with sync_playwright() as p:
     st = r['start']
     bg = r['buggies']; near = lambda p, q, d: abs(p[0] - q[0]) + abs(p[1] - q[1]) < d
     check(len(bg) == 3 and any(near(b, (480, 1852), 150) for b in bg) and any(near(b, (1595, 1490), 120) for b in bg) and any(near(b, (1150, 660), 220) for b in bg), 'Ashen Buggies: one by the beach Cannon, one with the right-hand corridor pair, one at home: %s' % bg)
-    check(len(r['posted']) == 9, '9 Ashen Soldiers are posted at the start (your red dots): %s' % r['posted'])
-    check(r['raid']['closer'] and r['raid']['orders'] == 3 and r['postsStill'], 'the 3 on the western beach head for your landing within seconds; the other 6 stay at their posts')
+    check(len(r['posted']) == 13, '13 Ashen Soldiers are posted at the start (your red dots, one more in each group since v5.78): %s' % r['posted'])
+    check(r['raid']['closer'] and r['raid']['orders'] == 4 and r['postsStill'], 'the 4 on the western beach head for your landing within seconds; the other 9 stay at their posts')
     check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
     check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 3 Buggies, and 2 Cannon Turrets out on the way: %s' % st['ashen'])
-    check(st['objectives'] == ['Take the Ashen base: capture or destroy their Headquarters'], 'the objective: take the Ashen base')
+    check(st['objectives'] == ["Capture the Ashen Headquarters with an Engineer (don't destroy it)"], 'the objective: capture the Ashen base')
     mp = r['map']
     check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)
     bt = r['boats']
@@ -102,12 +102,17 @@ with sync_playwright() as p:
     print(cap)
     check(cap['over'] == 'win' and cap['mine'] and 'captured' in cap['text'], 'an Engineer capturing the Ashen HQ wins the mission (%s)' % cap['text'])
     (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
-    # winning: the Ashen HQ goes
-    w = json.loads(pg.evaluate("""(()=>{ game.paused=false; for(const e of game.ents) if(e.team===1&&(e.type==='hq'||e.type==='settler')) e.hp=0; update(0.05); update(0.05);
-      let done=[]; try{ done=JSON.parse(localStorage.getItem('mini-rts-campaign-done')||'[]'); }catch(e){}
-      return JSON.stringify({over:game.over, title:ui.ovTitle.textContent, done}); })()"""))
+    # destroying the Ashen HQ fails the mission (it must be captured)
+    w = json.loads(pg.evaluate("""(()=>{ game.paused=false; const h=game.ents.find(e=>e.id===game.mission.hq); for(let i=0;i<50&&h.hp>0;i++) hurt(h, 500, 'light', 0); for(let i=0;i<4;i++) update(0.05);
+      return JSON.stringify({over:game.over, title:ui.ovTitle.textContent, text:ui.ovText.textContent}); })()"""))
     print(w)
-    check(w['over'] == 'win' and w['title'] == 'Mission complete' and 'legion1' in w['done'], 'destroying the Ashen HQ completes the mission (marked done)')
+    check(w['over'] == 'lose' and 'destroyed' in w['text'], 'destroying the Ashen HQ fails the mission: "%s"' % w['text'])
+    # losing both Engineers fails it too
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
+    w = json.loads(pg.evaluate("""(()=>{ for(const e of game.ents) if(e.team===0&&e.type==='engineer') e.hp=0; game.reinf=[]; for(let i=0;i<20*14 && !game.over;i++) update(0.05);
+      return JSON.stringify({over:game.over, text:ui.ovText.textContent}); })()"""))
+    print(w)
+    check(w['over'] == 'lose' and 'Engineers' in w['text'], 'losing both Engineers fails the mission: "%s"' % w['text'])
     # losing the landing force fails it
     (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     l = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0; while(k<20*90 && (game.boats||[]).length+ (game.reinf||[]).length){ U(1); k++; } U(20*4);
