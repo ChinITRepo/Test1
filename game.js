@@ -7873,12 +7873,13 @@ function missionSpot(x, y, size) {   // the nearest place a building of this siz
 // opening at once, then boats land on the beach where you came ashore in Legion 1. Beat every attack to win.
 const L2_HQ = [1150, 660];
 const L2_ONLY = ['power', 'barracks', 'refinery', 'soldier', 'extractor'];
-const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];   // the cup's western opening, at the map's left edge
+const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];
+const L2_FOOT_FROM = [[170, 680], [170, 710], [170, 740]];   // the opening wave's Soldiers, a little way in from the western edge   // the cup's western opening, at the map's left edge
 const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
-  { at: 6, bikes: 2 },   // (5 s later since your play test: they arrive at about 0:15)
+  { at: 0, bikes: 2, bikesAfter: 6 },   // the opening: 2 Rocket Bikes from the west, setting off at 0:06 (5 s later since your play test), at the base at about 0:15
   { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
   { at: 42, boats: [['buggy'], ['buggy']], joins: true },   // (joins: they march with the wave before, v5.80)
-  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy'], ['soldier', 'soldier', 'soldier']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat; 3 Soldiers with them since your game, v5.80)
+  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat too)
   { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light'], ['light']], last: true },   // (the last wave: 2 Light Tanks and 15 Soldiers; the 2nd tank since your game, v5.80)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
@@ -7897,8 +7898,14 @@ function legion2Setup(M) {
 function legion2Update(M) {
   const hq = byId(M.hq);
   if (!hq || hq.hp <= 0 || hq.team !== 0) return missionOver(false, 'The Ashen took back their Headquarters.');
+  for (const l of (M.later || []).filter(l => M.t >= l.at)) {   // (the opening bikes, a few seconds behind their Soldiers)
+    M.later = M.later.filter(x => x !== l);
+    for (let i = 0; i < l.bikes; i++) { const [x, y] = L2_BIKES_FROM[i % L2_BIKES_FROM.length]; const u = spawn('bike', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
+  }
   while (M.wave < L2_WAVES.length && M.t >= L2_WAVES[M.wave].at) {
     const w = L2_WAVES[M.wave++];
+    for (let i = 0; i < (w.foot || 0); i++) { const [x, y] = L2_FOOT_FROM[i % L2_FOOT_FROM.length]; const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
+    if (w.bikesAfter) { (M.later = M.later || []).push({ at: M.t + w.bikesAfter, bikes: w.bikes }); continue; }   // (the bikes follow on)
     for (let i = 0; i < (w.bikes || 0); i++) { const [x, y] = L2_BIKES_FROM[i % L2_BIKES_FROM.length]; const u = spawn('bike', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
     game.reinf = game.reinf || [];
     (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true, group: w.joins ? M.wave - 2 : M.wave - 1 }); });

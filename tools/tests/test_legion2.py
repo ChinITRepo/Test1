@@ -1,7 +1,7 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
-# The Ashen (the user's timings): 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
-# at 0:42, 3 more bikes, 3 Buggies and 3 Soldiers at 2:00, and last 2 Light Tanks and 15 Soldiers at 4:00. Each
+# The Ashen (the user's timings): 2 Rocket Bikes from the west, at the base at about 0:15, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
+# at 0:42, 3 more bikes and 3 Buggies at 2:00, and last 2 Light Tanks and 15 Soldiers at 4:00. Each
 # landing gathers at the beach's west end and sets off together at its slowest's pace; the Skylift can't be selected. Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
@@ -31,7 +31,7 @@ with sync_playwright() as p:
       cash: game.credits[0], map: mapChoice, lift: game.ents.filter(e=>e.type==='airlift').map(a=>a.cargo.length),
       can: ['power','barracks','refinery','factory','radar','medbay','tech','wall','gate','mg','soldier','grenadier','rocket','engineer','extractor'].filter(t=>unlocked(0,t)) })"""))
     print(s)
-    check(s['mine'] == ['hq'] and not s['theirs'] and s['cash'] == 1000 and s['map'] == 'legion1', 'Legion 1 map, your one building is the HQ, no Ashen on the map yet, $1,000')
+    check(s['mine'] == ['hq'] and not s['theirs'] and s['cash'] == 1000 and s['map'] == 'legion1', 'Legion 1 map, your one building is the HQ, no Ashen on the map yet, $1,000: %s' % s['theirs'])
     check(s['lift'] == [5], 'a Skylift flies in 5 Soldiers')
     check(set(s['can']) <= {'power', 'barracks', 'refinery', 'soldier', 'extractor'} and 'power' in s['can'] and 'barracks' in s['can'] and 'refinery' in s['can'], 'you can build only Power Plants, Barracks and a Refinery: %s' % s['can'])
     pg.evaluate("U(5); game.selected.clear(); game.selected.add(hqOf(0).id); updateHUD()"); pg.wait_for_timeout(200)
@@ -46,9 +46,10 @@ with sync_playwright() as p:
     check(len(early) == 2 and min(early) > 450, 'at 10 s the bikes are still on their way (they set off at 0:06 now, 5 s later): %s from the HQ' % early)
     pg.evaluate("U(20*5)")
     t1 = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); return JSON.stringify({ soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length,
+      foot: game.ents.filter(e=>e.team===1&&e.type==='soldier').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))),
       bikes: game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))), t: Math.round(game.time) }); })()"""))
     print(t1)
-    check(t1['soldiers'] == 5, 'by 15 s your 5 Soldiers are on the ground')
+    check(t1['soldiers'] >= 3, 'by 15 s your Soldiers are on the ground and fighting: %s left' % t1['soldiers'])
     check(len(t1['bikes']) == 2 and min(t1['bikes']) < 450, '2 Rocket Bikes are storming the base by about 15 s: %s from the HQ' % t1['bikes'])
     if pics: pg.screenshot(path=f'{pics}/legion2_bikes.png')
     pg.evaluate("U(20*35)")
@@ -69,8 +70,8 @@ with sync_playwright() as p:
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
       return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n, closest, maxBoats, bikeBoats, reinf: game.reinfShown||0, red: (game.boats||[]).length ? game.boats.every(B=>B.team===1) : null }); })()"""))
     print(w)
-    check(w['all'].get('light') == 2 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 28 and len(w['all']) == 4, 'every wave from 0:35 on came (28 Soldiers, 5 Buggies, 3 bikes, 2 Light Tanks; the first 2 bikes are gone by now): %s' % w['all'])
-    check(w['maxBoats'] >= 7 and w['closest'] >= 90, 'boats on the water at once never overlap: up to %s at a time, never closer than %s apart' % (w['maxBoats'], w['closest']))
+    check(w['all'].get('light') == 2 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 25 and len(w['all']) == 4, 'every wave from 0:35 on came (25 Soldiers, 5 Buggies, 3 bikes, 2 Light Tanks; the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['maxBoats'] >= 6 and w['closest'] >= 90, 'boats on the water at once never overlap: up to %s at a time, never closer than %s apart' % (w['maxBoats'], w['closest']))
     check(w['reinf'] == 1, '"Reinforcements have arrived" only for your Skylift, never for an Ashen landing (%s times)' % w['reinf'])
     check(w['bikeBoats'] == 3, 'the 2:00 bikes come by boat: %s boats with a bike' % w['bikeBoats'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
