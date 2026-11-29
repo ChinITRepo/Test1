@@ -3650,9 +3650,9 @@ function rocketMult(srcType, t) {   // how hard a rocket of this kind hits this 
     : srcType === 'heli' ? (isInfantry(t) ? S.vsInfantry : isBuilding(t) ? S.vsBuilding : S.vsVehicle)   // helicopter missiles: made for tanks and buildings
     : (t.air ? S.vsAir : isInfantry(t) ? S.vsInfantry : isBuilding(t) ? S.vsBuilding : t.type === 'heavy' ? S.vsHeavy : S.vsVehicle) || 1;   // the heavy tank's thick armour shrugs off some of it
 }
-// Fuel explosions (v5.75, your design): a Flamethrower (35% of the time) or a Flame Tank (60%) that's destroyed can go up,
+// Fuel explosions (v5.75, your design): a Flamethrower that's destroyed can go up 35% of the time (the Flame Tank could too until v5.76),
 // hurting everyone around it, friend and foe: full damage at the middle, nothing at the edge. It sets trees alight.
-const FUEL_BLAST = {};   // (v5.76, your call: fire units no longer explode; in v5.75 a Flamethrower went up 35% of the time, 60 across 50, and a Flame Tank 60%, 150 across 90)
+const FUEL_BLAST = { flamer: { chance: 0.35, dmg: 60, r: 50 } };   // (v5.76, your call: only the Flamethrower can go up now; the Flame Tank, 60% for 150 across 90 in v5.75, doesn't)
 function fuelBlast(e) {
   const b = FUEL_BLAST[e.type];
   for (const o of game.ents) {
