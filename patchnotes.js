@@ -2,6 +2,23 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.78', date: '29 Nov 2026', title: 'Smoother Spectate, smarter computer',
+    changes: [
+      'Spectator mode no longer lags: every unit was working out its route again every moment. It now runs about five times faster.',
+      'The menu sits in the middle of the screen on phones.',
+      'Rocket Launcher range cut from 300 to 200. It outranged every turret; now a Missile Turret can hit back.',
+      'Legion 1: the Ashen Headquarters must be captured, not destroyed. Destroying it fails the mission, and so does losing both Engineers. Each posted group of Ashen Soldiers has one more man.',
+      'The Ashen computer posts Stalkers in the forests on its half, and the Legion computer carries infantry in its Bulwarks and lets them out near the enemy.',
+      'Computer units nearly dead (under a third of their health) go to a nearby Medbay, even in the middle of a fight.',
+      'Units sent to defend a building fight enemies they meet on the way instead of running past them.',
+      'The computer rebuilds a knocked-out wall piece even when money is short, so infantry can\'t slip through the gap.',
+      'The computer keeps its gates clear: they need open ground on both sides, and it builds nothing in the lane through them.',
+      'Units stuck against an enemy wall or gate knock it down. A unit sent into a building stops beside it.',
+      'Vehicles meeting head-on both keep right, and one still jammed backs off to let the other through. Far fewer Extractors get stuck.',
+      'Walls no longer flicker in Spectator mode, and spectated game reports say blue and red instead of you and enemy.',
+    ],
+  },
+  {
     version: '5.77', date: '29 Nov 2026', title: 'Main menu, Spectator mode',
     changes: [
       'A new main menu: Campaign, Skirmish and Patch notes. Skirmish has all the old settings (maps, sizes, difficulty, faction, Sandbox); changing the map brings you back to it.',
