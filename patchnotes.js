@@ -2,7 +2,7 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '5.79', date: '29 Nov 2026', title: 'The computer reaches its tech',
+    version: '5.79', date: '29 Nov 2026', title: 'Legion 2, and the computer reaches its tech',
     changes: [
       'Campaign: Legion 2 "Holdout". Back on the Legion 1 map, hold the Headquarters you captured against the Ashen counter-attack: Rocket Bikes at once, then wave after wave by boat. Only Power Plants, Barracks (Soldiers) and a Refinery, and the whole map in view.',
       'The computer now builds its Nuclear Reactor and Satellite Radar, and saves up for them instead of spending everything on troops. Hard has them by about 9 and 12 minutes, Normal by about 15 and 18. Before, it almost never got there.',
