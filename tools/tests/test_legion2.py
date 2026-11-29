@@ -1,7 +1,7 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
-# The Ashen: 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:20, 2 Buggies by boat at 0:27, then waves
-# at 2:30, 4:30 and 6:30 (the last: a Light Tank and 10 Soldiers). Win by beating every attack; lose if the HQ falls.
+# The Ashen (the user's timings): 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
+# at 0:42, 2 more bikes and 2 Buggies at 2:00, and last a Light Tank and 10 Soldiers at 4:00. Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -47,22 +47,22 @@ with sync_playwright() as p:
     check(t1['soldiers'] == 5, 'by 10 s your 5 Soldiers are on the ground')
     check(len(t1['bikes']) == 2 and min(t1['bikes']) < 450, '2 Rocket Bikes are storming the base by about 10 s: %s from the HQ' % t1['bikes'])
     if pics: pg.screenshot(path=f'{pics}/legion2_bikes.png')
-    pg.evaluate("U(20*25)")
+    pg.evaluate("U(20*40)")
     t2 = json.loads(pg.evaluate("""JSON.stringify({ boats: (game.boats||[]).length, ashen: game.ents.filter(e=>e.team===1&&isUnit(e)&&e.hp>0).map(e=>e.type), t: Math.round(game.time),
       obj: game.mission.obj.map(o=>o.text) })"""))
     print(t2)
-    check(t2['ashen'].count('soldier') >= 8 and t2['ashen'].count('buggy') == 2, 'by 0:45 the boats have brought 10 Soldiers and 2 Buggies: %s' % t2['ashen'])
+    check(t2['ashen'].count('soldier') >= 8 and t2['ashen'].count('buggy') == 2, 'by 0:50 the boats have brought 10 Soldiers and 2 Buggies: %s' % t2['ashen'])
     if pics:
         pg.evaluate("cam.x=1560; cam.y=H-250; clampCam()"); pg.screenshot(path=f'{pics}/legion2_boats.png')
     # walk on in time (your side kept alive) and check the waves and the win
     w = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const seen={}; let won=null;
       for(let i=0;i<20*480 && !game.over;i++){ hq.hp=hq.maxHp; update(0.05);
         for(const e of game.ents) if(e.team===1&&isUnit(e)&&!seen[e.id]) seen[e.id]=e.type;
-        if(game.time>400 && i%20===0) for(const e of game.ents) if(e.team===1&&isUnit(e)&&!e.onBoat&&!e.boarded) e.hp=0; }
+        if(game.time>260 && i%20===0) for(const e of game.ents) if(e.team===1&&isUnit(e)&&!e.onBoat&&!e.boarded) e.hp=0; }
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
       return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n }); })()"""))
     print(w)
-    check(w['all'].get('light') == 1 and w['all'].get('bike') == 2 and w['all'].get('flamer') == 3, 'every later wave came (the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['all'].get('light') == 1 and w['all'].get('bike') == 2 and w['all'].get('buggy') == 4 and w['all'].get('soldier') == 20 and len(w['all']) == 4, 'every wave from 0:35 on came (20 Soldiers, 4 Buggies, 2 bikes, 1 Light Tank; the first 2 bikes are gone by now): %s' % w['all'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()
