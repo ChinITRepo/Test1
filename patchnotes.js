@@ -9,6 +9,7 @@ const PATCH_NOTES = [
       'Legion 2: landing craft keep apart, each in its own lane, and the Ashen ones fly red. The first Rocket Bikes come 5 seconds later, and the bikes at 2:00 now come by boat with the Buggies. The last wave brings 2 Light Tanks.',
       'Legion 2: each Ashen landing gathers at the west end of the beach and marches in together, so it all arrives at once. Their tanks swerve to run over your infantry.',
       'Legion 2: the Skylift drops your Soldiers off and leaves by itself; it can\'t be selected.',
+      'Legion 2: if the bikes are still about when your Refinery is done, the radio warns you to keep the Extractor back: they go for vehicles, and it can\'t be replaced.',
     ],
   },
   {
