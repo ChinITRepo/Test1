@@ -694,7 +694,7 @@ function rebuildBuildingGrid() {
     }
   }
   bldDirty = false;
-  for (const e of game.ents) e.nav = null;   // routes may have changed
+  if (!keepRoutes) for (const e of game.ents) e.nav = null;   // routes may have changed (not when Spectate just swapped sides and back: v5.78, that made every unit re-plan its route every tick, the lag)
 }
 
 // who is the route for? (set by findPath) — own gates are open, enemy walls can be smashed through if `breakable`
@@ -2152,11 +2152,13 @@ const canShoot = (e, t) => lobs(e) || e.air || t.air || clearShot(e.x, e.y, t.x,
 function findEnemyNear(e, radius) {
   let best = null, bestD = radius;
   for (const o of game.ents) {
-    if (o.team === e.team || o.team === NEUTRAL || hiddenFrom(o, e.team) || isWallType(o.type) || beingRetaken(o, e.team) || !canHit(e, o)) continue;
+    if (o.team === e.team || o.team === NEUTRAL || isWallType(o.type)) continue;
+    const d = edgeDist(e.x, e.y, o);
+    if (d >= bestD) continue;   // (distance first, the cheap test: the rest only for something closer than the best so far, v5.78 speed-up)
+    if (hiddenFrom(o, e.team) || beingRetaken(o, e.team) || !canHit(e, o)) continue;
     if (!visibleAt(o.x, o.y, e.team)) continue;   // can't pick a target it can't see (behind rocks or in the fog)
     if (!canShoot(e, o)) continue;   // no clear line of fire (rock in the way)
-    const d = edgeDist(e.x, e.y, o);
-    if (d < bestD) { bestD = d; best = o; }
+    bestD = d; best = o;
   }
   return best;
 }
@@ -3221,6 +3223,7 @@ function defendBuildings() {
       const d = Math.hypot(u.x - b.x, u.y - b.y);
       if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : 500)) continue;   // (was 450 / 1000: units ran too far to help)
       if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && d > 300) continue;
+      if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (off to the Medbay nearly dead: let it go, v5.78)
       if (!u.order && holdsGround(u) && d > rangeOf(u) + 60) continue;   // snipers and units on high ground stay put unless the fight is right there   // they hold their post unless the fight is right there
       const o = u.order;
       if (o && o.type === 'man') continue;   // on the way to man a Turret: that's the best help it can give
@@ -3312,7 +3315,7 @@ function runAI(dt) {
   const expanding = aiExpand(hq, refineries, sent);
 
   // wall line + gate across the approach, a few pieces at a time
-  if (D.walls && sent >= 1 && game.credits[1] >= 200) {
+  if (D.walls && sent >= 1 && game.credits[1] >= ((ai.wallPlans || []).some(pl => pl.done) ? COST.wall + 20 : 200)) {   // (a finished wall with a piece knocked out: patched even when money is short, v5.78: your report, infantry walking through a gap)
     // every way into the base gets its own wall and gate (the main entrance first)
     if (!ai.wallPlans) { ai.wallPlans = aiWallPlans(hq); ai.gateTried = []; }
     let n = 0;
@@ -3326,11 +3329,14 @@ function runAI(dt) {
         }
         break;   // never wall itself in: each gate goes up before that wall's pieces, and one entrance at a time
       }
+      let missing = 0;
       for (const t of plan.tiles) {
-        if (n >= 3 || game.credits[1] < COST.wall + 150) break;
         if (game.ents.some(w => w.type === 'wall' && w.team === 1 && Math.abs(w.x - t.x) < 1 && Math.abs(w.y - t.y) < 1)) continue;
-        if (canPlaceWallPiece(1, 'wall', t.x, t.y)) { spend(1, COST.wall); spawn('wall', 1, t.x, t.y); n++; game.stats[1].walls++; }
+        missing++;
+        if (n >= 3 || game.credits[1] < COST.wall + (plan.done ? 20 : 150)) continue;
+        if (canPlaceWallPiece(1, 'wall', t.x, t.y)) { spend(1, COST.wall); spawn('wall', 1, t.x, t.y); n++; missing--; game.stats[1].walls++; }
       }
+      if (!missing) plan.done = true;   // (built all the way across once: from now on a gap is a repair)
       if (n >= 3) break;
     }
   }
@@ -3575,6 +3581,7 @@ function runAI(dt) {
   if (intruders.length) {
     for (const u of army) {
       if (u.role === 'scout' || AI_ERRANDS.includes(u.role)) continue;   // (scouts and units on an errand, v5.66, carry on)
+      if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (nearly dead, on its way to the Medbay: let it go, v5.78)
       // posted units and waves out in the field stay put, unless the HQ itself is under threat: then waves within reach come home
       const far = Math.hypot(u.x - hq.x, u.y - hq.y);
       if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && far > 700) continue;
@@ -4106,7 +4113,8 @@ function aiHeal(army, med) {
   const now = army.filter(u => u.role === 'heal');
   const vehicleIn = now.some(u => !isInfantry(u));
   const away = u => u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'wave';   // posted out, or on a wave: only when badly hurt and not far off
-  const wounded = army.filter(u => !(u.order && u.order.type === 'attack') && (
+  const critical = u => u.hp < u.maxHp * 0.35 && Math.hypot(u.x - med.x, u.y - med.y) < 500;   // nearly dead with the Medbay close by: go now, even out of a fight (v5.78: your report, a tank dying right beside one)
+  const wounded = army.filter(u => u.role !== 'mission' && critical(u) || !(u.order && u.order.type === 'attack') && (
       ((!u.role || u.role === 'guard' || u.role === 'hqguard') && u.hp < u.maxHp * 0.55 && Math.hypot(u.x - med.x, u.y - med.y) < 900) ||
       (u.role === 'wave' && !u.order && u.hp < u.maxHp * 0.6 && !foeNear(u)) ||   // left idle after a fight, wounded: its chance to get patched up
       (away(u) && u.hp < u.maxHp * 0.4 && Math.hypot(u.x - med.x, u.y - med.y) < 700)))
@@ -7887,9 +7895,12 @@ function swapSides() {
   const a = game.ai; game.ai = game.ai0; game.ai0 = a;
   bldDirty = true;
 }
+var keepRoutes = false;
 function spectatorAI(dt) {
-  swapSides();
-  try { runAI(dt); } finally { swapSides(); rebuildBuildingGrid(); }   // (rebuild now: the wall grid made while swapped had the sides the wrong way round, so walls flickered, v5.78)
+  const sig = () => { let n = 0, s = 0; for (const e of game.ents) if (isBuilding(e)) { n++; s += e.id; } return n + ':' + s; };
+  const before = sig(), wasDirty = bldDirty;
+  keepRoutes = true; swapSides();
+  try { runAI(dt); } finally { swapSides(); keepRoutes = !wasDirty && sig() === before; rebuildBuildingGrid(); keepRoutes = false; }   // (rebuild now: the wall grid made while swapped had the sides the wrong way round, so walls flickered, v5.78)
 }
 var spectateNext = false, specSpeed = 1, spectatorFog = null;   // (spectatorFog: what you see while spectating, everything; swapped in only while drawing)
 function withSpectatorView(fn) {
