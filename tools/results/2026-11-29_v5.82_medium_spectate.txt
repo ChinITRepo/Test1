@@ -1,0 +1,72 @@
+v5.82 Medium spectated test (29 Nov 2026): 25 Legion vs Ashen computer games, Huge, Hard, random maps (seeds from random.seed(582), factions alternating, the Legion blue first), 40-minute cap. Commit 5094b6d (v5.82, with the v5.81 Ashen economy fix and tank shells 0.35 vs infantry).
+Tools: sim/spectate_batch.py, sim/spectate_analyse.py. Raw results were in the session scratchpad. Compare: 2026-11-29_v5.79_medium_spectate.txt.
+
+games 25 (errors 0), timeouts at 40 min 11
+wins: {'legion': 10, 'ashen': 4}  median length 17:06
+  legion: income per 10 min median $22887
+  ashen: income per 10 min median $23357
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   heli       2.33  made 116  lost  76 (65%)  kills 617
+   rocket     2.04  made 885  lost 750 (84%)  kills 883
+   sniper     1.42  made 295  lost 225 (76%)  kills 570
+   soldier    1.06  made 1640  lost 1260 (76%)  kills 662
+   mrl        0.88  made  74  lost  45 (60%)  kills 190
+   bulwark    0.54  made 145  lost  94 (64%)  kills 308
+   grenadier  0.53  made 779  lost 561 (72%)  kills 296
+   artillery  0.49  made  82  lost  53 (64%)  kills 70
+   heavy      0.47  made  96  lost  39 (40%)  kills 153
+   buggy      0.38  made 146  lost 141 (96%)  kills 90
+   light      0.37  made 109  lost  58 (53%)  kills 138
+ ashen:
+   veil       1.36  made 121  lost  91 (75%)  kills 468
+   rocket     1.04  made 1190  lost 1147 (96%)  kills 838
+   bike       0.89  made 462  lost 395 (85%)  kills 681
+   soldier    0.82  made 803  lost 831 (103%)  kills 360
+   stalker    0.67  made 247  lost 213 (86%)  kills 305
+   flamer     0.47  made 110  lost  94 (85%)  kills 72
+   artillery  0.40  made  99  lost  85 (85%)  kills 104
+   buggy      0.35  made 167  lost 168 (100%)  kills 129
+   light      0.32  made 244  lost 185 (75%)  kills 307
+   flametank  0.29  made  89  lost  76 (85%)  kills 104
+
+tech (games where it came / median time):
+  legion: reactor 19/25 @8:55, satellite 18/25 @12:21, missile 19/25 @7:46, heavy 17/25 @12:46; strikes per game 3.2
+  ashen: reactor 20/25 @8:29, satellite 20/25 @11:30, laser 16/25 @10:42, veil 19/25 @7:35; strikes per game 3.5
+
+games by seed (blue faction, result, length):
+  214845 blue legion  in progress              40:00  earned blue $77947 red $70267
+  239209 blue legion  in progress              40:00  earned blue $97572 red $102641
+  952088 blue legion  in progress              40:00  earned blue $99418 red $96536
+  830295 blue legion  The Legion won (blue)    15:45  earned blue $41460 red $14600
+   63211 blue legion  The Legion won (blue)    27:45  earned blue $76432 red $37167
+  186439 blue legion  in progress              40:00  earned blue $101745 red $106452
+   21510 blue legion  in progress              40:00  earned blue $56527 red $103666
+  881655 blue ashen   The Ashen won (blue)      4:16  earned blue $11075 red $6289
+  985548 blue ashen   The Ashen won (blue)     15:15  earned blue $37957 red $16461
+  121886 blue legion  The Legion won (blue)    33:15  earned blue $62437 red $42540
+  749596 blue ashen   in progress              40:00  earned blue $88204 red $78132
+   33490 blue ashen   The Legion won (red)     28:14  earned blue $60800 red $83872
+  478296 blue legion  in progress              40:00  earned blue $104334 red $54402
+  549318 blue ashen   The Legion won (red)     20:21  earned blue $35001 red $55392
+  672405 blue ashen   The Ashen won (blue)      4:33  earned blue $13053 red $6927
+  870479 blue ashen   in progress              40:00  earned blue $107222 red $35466
+  401086 blue legion  in progress              40:00  earned blue $102760 red $111385
+  147305 blue ashen   in progress              40:00  earned blue $104885 red $77640
+  185296 blue ashen   The Legion won (red)     39:42  earned blue $72067 red $97058
+  543401 blue legion  The Legion won (blue)    32:33  earned blue $86058 red $68501
+  688774 blue ashen   The Ashen won (blue)     17:42  earned blue $51314 red $24683
+  687035 blue ashen   The Legion won (red)     16:30  earned blue $41343 red $43840
+  534460 blue ashen   The Legion won (red)      7:05  earned blue $16545 red $16212
+  208059 blue legion  in progress              40:00  earned blue $67149 red $78434
+  954886 blue legion  The Legion won (blue)     8:43  earned blue $17412 red $7244
+
+Readings:
+- Wins: Legion 10, Ashen 4, 11 unfinished at 40 min (v5.79: 11 / 5 / 9). The Legion still wins more than twice as often.
+- Income is now even: median $22,900 Legion vs $23,400 Ashen per 10 min (v5.79: $22,500 vs $20,700). The v5.81 economy fix worked on average.
+- Early collapses are not gone. 5 games ended by 15:15: two HQs fell at about 4:20 (the Legion as red, 881655 and 672405), which is new (the fastest in v5.79 was about 6:40); also 7:05 (Ashen blue, 534460), 8:43 (Ashen red, 954886) and 15:15 (Legion red, 985548). In the two 4-minute games the red side (the real computer) had earned about $6,500 to blue's $11,000-13,000 and built only 1 Soldier. In 954886 the Ashen (red) earned $7,200 in 8:43 to the Legion's $17,400, like the old "economy never starts" games.
+- Blue won 9 decided games, red 5: the side-swapped copy (blue) may be the stronger one in Spectate, which muddles the faction reading.
+- Tanks moved up a little after the 0.35 shells: Legion Heavy 0.33 -> 0.47, Light 0.36 -> 0.37; Ashen Light 0.23 -> 0.32. Buggies 0.23/0.27 -> 0.38/0.35. All still under 0.5.
+- Ashen Rocket Soldier 1.33 -> 1.04 and Stalker 0.69 -> 0.67; Veil 1.21 -> 1.36. Legion helicopter 2.33 and Rocket Soldier 2.04 are still the best value in the game.
+- Tech about the same as v5.79: Reactor 19-20/25 at 8:30-9:00, Satellite 18-20/25, about 3.3 strikes a game each side.
