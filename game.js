@@ -274,7 +274,7 @@ const BUILD_RADIUS = 300;             // how far from your HQ you can place buil
 const BUILD_RADIUS_OTHER = 200;       // every other finished building (not walls) extends your build area this far
 
 // v5.74: Light Tank 850 (was 700), Bulwark 700, Heavy Tank 1100 (was 1000): your calls. v5.52 prices (your picks, with the $500 loads): Sniper 250 (was 200), Buggy 400 (250), Light Tank 700 (400), Heavy Tank 1000 (700), Extractor 300 (150); v5.56: Artillery 500 (450)
-const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 600, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 250, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
+const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 750, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 250, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
 const WALL_REACH = 150;              // walls, gates and SAM Sites can go this much further out than other buildings
 // Turrets (v5.64): an Engineer builds them anywhere you can see, but never this close to an enemy building
 const TURRET_TYPES = ['mg', 'cannon', 'missile', 'laser'], TURRET_KEEP_OUT = 300;
@@ -315,8 +315,8 @@ const STATS = {
   power:     { hp: 400, size: 60, sight: 160, buildTime: 10 },
   // Turrets (v5.64), built by Engineers: a machine gun for infantry, a cannon for vehicles, a missile tower that hits anything (aircraft best), a laser that hits anything hard but slowly
   mg:        { hp: 400, size: 40, sight: 200, buildTime: 8,  range: 160, dmg: 8,  cooldown: 0.35, vsVehicle: 0.25, vsBuilding: 0.5 },
-  cannon:    { hp: 600, size: 44, sight: 210, buildTime: 10, range: 180, dmg: 50, cooldown: 2.0, vsVehicle: 1.5, vsInfantry: 0.25 },
-  missile:   { hp: 500, size: 44, sight: 230, buildTime: 10, range: 230, dmg: 35, cooldown: 3.5, salvo: 2, hitsAir: true, vsAir: 1.5, vsVehicle: 1, vsHeavy: 1, vsBuilding: 1, vsInfantry: 0.5 },
+  cannon:    { hp: 600, size: 44, sight: 210, buildTime: 8, range: 180, dmg: 50, cooldown: 2.0, vsVehicle: 1.5, vsInfantry: 0.25 },
+  missile:   { hp: 500, size: 44, sight: 230, buildTime: 12, range: 230, dmg: 35, cooldown: 3.5, salvo: 2, hitsAir: true, vsAir: 1.5, vsVehicle: 1, vsHeavy: 1, vsBuilding: 1, vsInfantry: 1 },   // (v5.76, your calls: $750 (was 600), full damage to infantry (was half), 12 s to build (was 10); the Cannon 8 s like the Machine Gun)
   laser:     { hp: 600, size: 44, sight: 220, buildTime: 14, range: 180, dmg: 150, cooldown: 4.5, hitsAir: true },
   radar:     { hp: 400, size: 64, sight: 750, buildTime: 14, radar: true },
   reactor:   { hp: 900, size: 84, sight: 180, buildTime: 20 },    // Nuclear Reactor (v5.67): power worth 3 Power Plants; unlocks the Heavy Tank and Laser Turret
