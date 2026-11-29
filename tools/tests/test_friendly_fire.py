@@ -1,6 +1,6 @@
 # v5.75: blasts hurt your own units a little (a quarter): grenades and shells (Grenadier, Artillery, Rocket Launcher, Orbital
-# Barrage), every rocket's small blast (enemies near the target take it in full), tank shell splash. Fire units can go up when
-# destroyed (Flamethrower 35%, Flame Tank 60%), hurting everyone around (less further out) and setting trees alight.
+# Barrage), every rocket's small blast (enemies near the target take it in full), tank shell splash. Since v5.76 fire units
+# no longer explode when destroyed (in v5.75 they could).
 # Forest fires and Napalm hurt the side that started them at a quarter too (their buildings not at all).
 # Usage: python3 tests/test_friendly_fire.py <game folder> <port>
 import sys, http.server, threading, functools, json
@@ -34,17 +34,12 @@ with sync_playwright() as p:
       out.mrl=shot('mrl','light',220,30);
       out.rocket=shot('rocket','light',110,12);
       out.tank=shot('light','soldier',110,6);
-      // fuel blasts: a Flame Tank that's destroyed, with a friend and an enemy nearby (force the roll)
-      const s=open(140); const ft=spawn('flametank',0,s.x,s.y); const near=spawn('soldier',0,s.x+30,s.y); const far=spawn('soldier',1,s.x+75,s.y); const out1=spawn('soldier',1,s.x+120,s.y);
-      for(const u of [near,far,out1]){ u.hp=u.maxHp=1e6; u.passive=true; u.cooldown=1e9; }
+      // v5.76: fire units no longer explode: a Flame Tank destroyed with a friend and an enemy right beside it hurts nobody
+      const s=open(140); const ft=spawn('flametank',0,s.x,s.y); const near=spawn('soldier',0,s.x+30,s.y); const far=spawn('soldier',1,s.x+60,s.y);
+      for(const u of [near,far]){ u.hp=u.maxHp=1e6; u.passive=true; u.cooldown=1e9; }
       const rnd=Math.random; Math.random=()=>0; ft.hp=0; U(1); Math.random=rnd;
-      out.blast={near:Math.round(1e6-near.hp), far:Math.round(1e6-far.hp), outside:Math.round(1e6-out1.hp)}; for(const u of [near,far,out1]) u.hp=0; U(2);
-      // and how often each goes up: 400 deaths each
-      const rate=t=>{ let n=0; for(let i=0;i<400;i++){ const blasts=[]; if(Math.random()<FUEL_BLAST[t].chance) n++; } return n/400; };
-      out.rates={flamer:rate('flamer'), flametank:rate('flametank')};
-      // a forest catches fire from a blast at its edge
+      out.blast={near:Math.round(1e6-near.hp), far:Math.round(1e6-far.hp)}; for(const u of [near,far]) u.hp=0; U(2);
       let fp=null; for(let i=0;i<terrain.length&&!fp;i++){ if(terrain[i]!==T.FOREST) continue; const c=i%TCOLS, rr=Math.floor(i/TCOLS); if(terrain[rr*TCOLS+c-1]===T.GRASS && terrain[rr*TCOLS+c+1]===T.FOREST) fp={x:c*TC+TC/2,y:rr*TC+TC/2}; }
-      const f2=spawn('flamer',1,fp.x-10,fp.y); Math.random=()=>0; f2.hp=0; U(1); Math.random=rnd; out.fire=Object.keys(game.fires).length>0;
       // a burning forest tile: an enemy and one of the side that lit it standing in it for 2 s
       const fq=fp; const fo=spawn('soldier',0,fq.x+TC,fq.y), fe=spawn('soldier',1,fq.x+TC,fq.y), vo=spawn('flametank',1,fq.x+TC,fq.y), ve=spawn('light',0,fq.x+TC,fq.y); for(const u of [fo,fe,vo,ve]){ u.hp=u.maxHp=1e6; u.passive=true; u.cooldown=1e9; } igniteAt(fq.x+TC,fq.y,1,99);
       for(let i=0;i<40;i++){ for(const u of [fo,fe,vo,ve]){ u.order=null; u.x=fq.x+TC; u.y=fq.y; } U(1); } out.forestBurn={own:Math.round(1e6-fe.hp), enemy:Math.round(1e6-fo.hp)}; out.vehBurn={own:+(1e6-vo.hp).toFixed(1), enemy:+(1e6-ve.hp).toFixed(1)};
@@ -56,9 +51,7 @@ with sync_playwright() as p:
     t = r['tank']
     check(t['friend'] > 0 and t['friend'] <= t['enemy'] * 0.3 + 1, 'tank shell splash nicks your own infantry beside the target a little (%.1f vs %.1f)' % (t['friend'], t['enemy']))
     bl = r['blast']
-    check(bl['near'] > bl['far'] > 0 and bl['outside'] == 0, 'a Flame Tank going up hurts your own unit close by (%d) more than an enemy further out (%d), nobody beyond 90 (%d)' % (bl['near'], bl['far'], bl['outside']))
-    check(0.27 <= r['rates']['flamer'] <= 0.43 and 0.52 <= r['rates']['flametank'] <= 0.68, 'Flamethrowers go up about 35%% of the time (%.2f), Flame Tanks about 60%% (%.2f)' % (r['rates']['flamer'], r['rates']['flametank']))
-    check(r['fire'], 'a fuel blast at the edge of a forest sets it alight')
+    check(bl['near'] == 0 and bl['far'] == 0, 'fire units no longer explode: a Flame Tank destroyed beside a friend and an enemy hurts neither (since v5.76)')
     fb = r['forestBurn']
     vb = r['vehBurn']
     check(vb['own'] > 0 and vb['own'] <= vb['enemy'] * 0.12 + 0.2, "and the lighting side's vehicles only a tenth (%.1f vs the enemy's %.1f)" % (vb['own'], vb['enemy']))
