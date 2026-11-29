@@ -404,10 +404,10 @@ const DIFFICULTY = {
             guard: 1, maxWave: 6, extractors: 2, refineries: 2, walls: false, grenadiers: false, engineers: 0, rockets: false, snipers: 0, factory: false, tanks: 0, heavyTanks: false, artillery: 0, raidEvery: 0, waveEvery: 240, minWave: 3, focus: 'nearest',
             derricks: true, derrickAfter: 480, ruinAfter: 540, ownHalf: true, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 2, garrison: 1, hill: 0, hillSize: 0, hillAfter: 0 },
   normal: { label: 'Normal', think: 1.5, slow: 1, income: 1, attackAt: 8, attackAfter: 240, barracks: 1, maxArmy: 36, towers: 2, buggies: true, plants: 1,
-            guard: 3, maxWave: 16, extractors: 6, refineries: 2, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 1, factory: true, tanks: 0.25, heavyTanks: false, artillery: 1, raidEvery: 600, hqGuard: 2, helis: 1, sams: 1, heliSpare: 300, factoryAt: 150, reactor: true, reactorAt: 840, satelliteAt: 1020, waveEvery: 180, minWave: 8, waveGrow: 3, waveWait: 60, focus: 'economy',
+            guard: 3, maxWave: 16, extractors: 6, refineries: 2, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 1, factory: true, tanks: 0.25, heavyTanks: false, artillery: 1, raidEvery: 600, spread: true, hqGuard: 2, helis: 1, sams: 1, heliSpare: 300, factoryAt: 150, reactor: true, reactorAt: 840, satelliteAt: 1020, waveEvery: 180, minWave: 8, waveGrow: 3, waveWait: 60, focus: 'economy',
             derricks: true, derrickAfter: 360, ruinAfter: 420, ownHalf: true, settlers: true, behaviours: true, techUnits: 1, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 3, garrison: 2, hill: 1, hillSize: 3, hillAfter: 420 },
   hard:   { label: 'Hard',   think: 1,   slow: 0.9,  income: 1.0,     attackAt: 10, attackAfter: 180, barracks: 3, factories: 2, maxArmy: Infinity, towers: 3, buggies: true, plants: 2,
-            guard: 4, maxWave: 36, extractors: 7, refineries: 3, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 2, factory: true, tanks: 0.35, heavyTanks: true, artillery: 2, raidEvery: 480, hqGuard: 3, helis: 2, sams: 2, heliSpare: 0, heliSave: true, earlyRefinery: true, expandAt: 1500, antiArmor: 12, reactor: true, reactorAt: 480, satelliteAt: 660, waveEvery: 120, minWave: 10, waveGrow: 2, waveWait: 60, focus: 'defences',
+            guard: 4, maxWave: 36, extractors: 7, refineries: 3, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 2, factory: true, tanks: 0.35, heavyTanks: true, artillery: 2, raidEvery: 480, spread: true, hqGuard: 3, helis: 2, sams: 2, heliSpare: 0, heliSave: true, earlyRefinery: true, expandAt: 1500, antiArmor: 12, reactor: true, reactorAt: 480, satelliteAt: 660, waveEvery: 120, minWave: 10, waveGrow: 2, waveWait: 60, focus: 'defences',
             derricks: true, derrickAfter: 300, ruinAfter: 360, settlers: true, behaviours: true, techUnits: 2, turrets: 1, turretsTotal: 2, engineerCap: 3, escort: 3, garrison: 3, hill: 2, hillSize: 3, hillAfter: 360 },
 };
 let difficulty = 'normal';
@@ -3143,6 +3143,50 @@ function aiRally(hq) {
   return t ? { x: t[0] * TC + TC / 2, y: t[1] * TC + TC / 2 } : { x, y };
 }
 
+// Where the units waiting for the next wave stand (v5.83, your call: they stood in one clump at the rally point):
+// spread in small groups over every way into the base (just inside and just outside), its own side of the bridge to
+// the middle island, and up to two forests near the base (infantry only). Normal and Hard; Easy keeps the one rally point.
+function aiWaitSpots(hq) {
+  const ai = game.ai;
+  if (ai.waitSpots && ai.waitSpots.hq === hq.id && game.time - ai.waitSpots.at < 90) return ai.waitSpots.list;
+  const list = [], ents = findEntrances(1);
+  const add = (x, y, veh, kind) => {
+    if (x < 40 || y < 40 || x > W - 40 || y > H - 40) return;
+    const want = kind === 'forest' ? T.FOREST : T.GRASS;   // (vehicles can't stand in the trees: their spots are open ground)
+    if (terrainAt(x, y) !== want || (want === T.GRASS && game.ents.some(b => isBuilding(b) && Math.abs(b.x - x) < b.size / 2 + 20 && Math.abs(b.y - y) < b.size / 2 + 20))) {
+      let best = null;
+      for (let r = 12; r <= 72 && !best; r += 12) for (let a = 0; a < 6.28 && !best; a += 0.5) {
+        const nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+        if (terrainAt(nx, ny) === want && !game.ents.some(b => isBuilding(b) && Math.abs(b.x - nx) < b.size / 2 + 20 && Math.abs(b.y - ny) < b.size / 2 + 20)) best = [nx, ny];
+      }
+      if (!best) return; x = best[0]; y = best[1];
+    }
+    if (list.some(o => Math.hypot(o.x - x, o.y - y) < 110)) return;
+    list.push({ x, y, veh, kind });
+  };
+  for (const ch of ents) { add(ch.x - ch.ux * 90, ch.y - ch.uy * 90, true, 'inside'); add(ch.x + ch.ux * 130, ch.y + ch.uy * 130, true, 'outside'); }
+  if (!MAP.solo) {   // the bridge to the middle island, on its own bank (your addition)
+    const side = Math.sign(hq.x - riverX(hq.y)) || 1;
+    const b = BRIDGES.find(b => Math.abs(b.y - H / 2) < 5 && Math.sign(b.x - ISLAND.x) === side);
+    if (b) add(b.x + side * (b.hw + 80), b.y, true, 'bridge');
+  }
+  const foe = hqOf(0) || START[0], posts = ai.forestPosts || [], cands = [];
+  for (let r = 1; r < TROWS - 1; r += 2) for (let c = 1; c < TCOLS - 1; c += 2) {
+    if (terrain[r * TCOLS + c] !== T.FOREST) continue;
+    let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (terrain[(r + dr) * TCOLS + c + dc] === T.FOREST) n++;
+    if (n < 7) continue;
+    const x = c * TC + TC / 2, y = r * TC + TC / 2, dh = Math.hypot(x - hq.x, y - hq.y);
+    if (dh < 250 || dh > 900 || dh > Math.hypot(x - foe.x, y - foe.y) || posts.some(q => Math.hypot(q.x - x, q.y - y) < 200)) continue;
+    const de = ents.length ? Math.min(...ents.map(ch => Math.hypot(ch.x - x, ch.y - y))) : dh;
+    cands.push({ x, y, score: de + dh * 0.3 });   // near the ways in
+  }
+  cands.sort((a, b) => a.score - b.score);
+  let nf = 0; for (const c of cands) { if (nf >= 2) break; const before = list.length; if (list.every(o => o.kind !== 'forest' || Math.hypot(o.x - c.x, o.y - c.y) > 220)) add(c.x, c.y, false, 'forest'); if (list.length > before) nf++; }
+  ai.waitSpots = { hq: hq.id, at: game.time, list };
+  return list;
+}
+const waitSpotOf = u => { const w = game.ai.waitSpots; return w && u.wait !== undefined && w.list[u.wait] ? w.list[u.wait] : null; };
+
 // a straight wall across the approach to its base, with a gate in the middle (Normal and Hard)
 function aiWallPlan(hq) {
   const a = Math.atan2(H / 2 - hq.y, W / 2 - hq.x), R = 330;
@@ -3595,7 +3639,8 @@ function runAI(dt) {
   const spareNow = (ai.wavesSent || 0) >= 1 || army.length >= D.guard + D.minWave + 2;
   // more waiting at home than the next wave needs: the extras go out (one at a time) to hold useful ground instead of
   // crowding the base: bigger hill squads, bigger Derrick garrisons, then the middle island and the river crossings
-  const atHome = army.filter(u => !u.role && Math.hypot(u.x - rally.x, u.y - rally.y) < 300).length;
+  const homeOf = u => waitSpotOf(u) || rally;   // (its waiting spot since v5.83, else the rally point)
+  const atHome = army.filter(u => !u.role && Math.hypot(u.x - homeOf(u).x, u.y - homeOf(u).y) < 300).length;
   const surplus = spareNow && atHome > (ai.waveSize || D.minWave) + 4;
   if (spareNow && D.hill && game.time > D.hillAfter) aiHoldHills(army, spare, surplus ? 6 : D.hillSize);
   if (spareNow && D.garrison) aiGarrisonDerricks(army, spare, surplus ? 5 : D.garrison);
@@ -3635,8 +3680,29 @@ function runAI(dt) {
       const ch = ents[k % ents.length], x = ch.x - ch.ux * 35 + (Math.random() - 0.5) * 40, y = ch.y - ch.uy * 35 + (Math.random() - 0.5) * 40;
       if (Math.hypot(u.x - x, u.y - y) > 60) u.order = { type: 'move', x, y };
     });
-    for (const u of army) {
-      if (u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length || u.order) continue;
+    const spots = D.spread ? aiWaitSpots(hq) : [], vehSpots = spots.map((o, i) => i).filter(i => spots[i].veh);
+    const waiting = army.filter(u => !(u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length));
+    if (spots.length) {   // waiting units share out over the spots, a few at each (v5.83); vehicles only where there's open ground
+      const count = spots.map((o, i) => waiting.filter(u => u.wait === i).length);
+      for (const u of waiting) {
+        const veh = !isInfantry(u), ok = u.wait !== undefined && spots[u.wait] && (!veh || spots[u.wait].veh);
+        if (ok) continue;
+        const pool = veh ? vehSpots : spots.map((o, i) => i);
+        if (!pool.length) { u.wait = undefined; continue; }
+        const k = pool.reduce((b, i) => count[i] < count[b] || (count[i] === count[b] && Math.hypot(spots[i].x - u.x, spots[i].y - u.y) < Math.hypot(spots[b].x - u.x, spots[b].y - u.y)) ? i : b, pool[0]);
+        if (u.wait !== undefined && count[u.wait]) count[u.wait]--;
+        u.wait = k; count[k]++;
+      }
+    } else for (const u of waiting) u.wait = undefined;
+    for (const u of waiting) {
+      if (u.order) continue;
+      const sp = spots[u.wait];
+      if (sp) {
+        const j = waiting.filter(v => v.wait === u.wait).indexOf(u), a = j * 2.4, rr = (isInfantry(u) ? 16 : 26) * Math.sqrt(j);
+        const x = sp.x + Math.cos(a) * rr, y = sp.y + Math.sin(a) * rr;
+        if (Math.hypot(u.x - x, u.y - y) > 40) u.order = { type: 'move', x, y };
+        continue;
+      }
       if (Math.hypot(u.x - rally.x, u.y - rally.y) > 90) u.order = { type: 'move', x: rally.x + (Math.random() - .5) * 60, y: rally.y + (Math.random() - .5) * 60 };
     }
   }
@@ -3648,7 +3714,7 @@ function runAI(dt) {
   const yourArmy = game.ents.filter(e => e.team === 0 && isCombat(e) && visibleAt(e.x, e.y, 1)).length;
   const allIn = ai.known.size > 0 && ai.known.size <= 3 && army.length >= Math.max(6, yourArmy * 2);
   const keepSnipers = D.hill > 0 && game.time > D.hillAfter && (game.ai.hills || []).length;   // Snipers wait for a place on the high ground instead of joining waves
-  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - rally.x, u.y - rally.y) < 160));
+  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - homeOf(u).x, u.y - homeOf(u).y) < 160));
   const lost = !ai.known.size && game.time > D.attackAfter + 90;   // still hasn't found you: go looking in force
   const due = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
@@ -4105,12 +4171,12 @@ function aiBulwarks(army, rally) {
       for (const p of out) { p.role = c.role === 'wave' ? 'wave' : null; p.passive = false; p.order = { type: 'attackmove', x: dest.x + (Math.random() - 0.5) * 50, y: dest.y + (Math.random() - 0.5) * 50 }; }
       continue;
     }
-    const home = Math.hypot(c.x - rally.x, c.y - rally.y) < 400;
+    const home = Math.hypot(c.x - rally.x, c.y - rally.y) < 400 || (!c.role && !!waitSpotOf(c));   // (or waiting at its spot, v5.83)
     if (foe || !home || c.role === 'wave' || cargo.length >= BULWARK_CAP) continue;
     const boarding = army.filter(u => u.order && u.order.board === c.id).length;
     let room = BULWARK_CAP - cargo.length - boarding;
     if (room <= 0) continue;
-    const near = army.filter(u => BULWARK_RIDERS.includes(u.type) && !u.role && !(u.order && (u.order.board || u.order.type === 'attack')) && Math.hypot(u.x - c.x, u.y - c.y) < 350)
+    const near = army.filter(u => BULWARK_RIDERS.includes(u.type) && !u.role && !(u.order && (u.order.board || u.order.type === 'attack')) && Math.hypot(u.x - c.x, u.y - c.y) < (waitSpotOf(u) ? 1000 : 350))   /* (infantry waiting at another spot walk over, v5.83) */
       .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
     for (const u of near) { if (room-- <= 0) break; u.order = { type: 'move', x: c.x, y: c.y, board: c.id }; }
   }

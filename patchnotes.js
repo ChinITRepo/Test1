@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.83', date: '29 Nov 2026', title: 'The computer spreads out',
+    changes: [
+      'On Normal and Hard, the computer\'s troops waiting for its next attack no longer stand in one big clump. They spread out in small groups: just inside and just outside every way into its base, at its end of the bridge to the middle island, and (infantry only) in the woods near its base. When an attack goes out they set off from where they stand and meet up on the way.',
+    ],
+  },
+  {
     version: '5.82', date: '29 Nov 2026', title: 'Legion 2: four attacks',
     changes: [
       'Legion 2: the Soldiers landing at 0:35 and the Buggies landing at 0:42 now count as one attack, as they already marched in together. The Buggies\' boats still put out a few seconds later, and the attack waits for them on the beach. The mission now has 4 attacks to beat instead of 5.',
