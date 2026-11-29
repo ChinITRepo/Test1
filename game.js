@@ -1205,7 +1205,7 @@ function newGame() {
     over: null, paused: false,
     sandbox,   // (v5.72)
     ai: { timer: 0, attacking: false, known: new Map(), scout: null, exploreTarget: null },
-    track: { made: [{}, {}], lost: [{}, {}], hits: [{}, {}], whoKilled: [{}, {}], timeline: [], nextSample: 0 },   // for the game report: what each side made and lost, and a snapshot every 30 s
+    track: { made: [{}, {}], built: [{}, {}], lost: [{}, {}], hits: [{}, {}], whoKilled: [{}, {}], timeline: [], nextSample: 0 },   // for the game report: what each side made and lost, and a snapshot every 30 s
   };
   for (const f of fog) { f.vis.fill(0); f.exp.fill(0); }
   { const box = document.getElementById('results'); if (box) box.style.display = 'none'; }
@@ -1676,6 +1676,7 @@ function placeBuilding(team, type, x, y, vertical) {
   }
   if (game.credits[team] < COST[type] || (countsAsConstruction(type) && !canStartBuilding(team)) || !canPlace(team, type, x, y)) return false;
   spend(team, COST[type]); if (!isWallType(type)) game.stats[team].buildings++;
+  if (game.track && game.track.built) { const m = game.track.built[team]; m[type] = (m[type] || 0) + 1; }   // (which buildings, for the game report, v5.83)
   spawn(type, team, x, y);
   return true;
 }
@@ -2584,6 +2585,7 @@ function buildTurret(en) {   // the Engineer has arrived: pay, and the turret st
   const t = spawn(o.kind, en.team, o.x, o.y);
   t.built = false; t.progress = 0; t.hp = Math.max(1, t.maxHp * 0.1);
   if (game.stats[en.team]) game.stats[en.team].buildings++;
+  if (game.track && game.track.built) { const m = game.track.built[en.team]; m[o.kind] = (m[o.kind] || 0) + 1; }   // (v5.83)
   if (en.team === 1) game.ai.turretsBuilt = (game.ai.turretsBuilt || 0) + 1;
   game.effects.push({ kind: 'dust', x: o.x, y: o.y, t: 0 });
   en.order = null;   // (v5.68: the Engineer is no longer used up) it steps off the spot, to whichever side is clear
@@ -7895,7 +7897,7 @@ function buildReportRaw() {
     game: 'Mini RTS', version: (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0].version) || '?', saved: new Date().toISOString(),
     map: mapChoice === 'random' ? `random-${randomSize} #${mapNumber}` : mapChoice, mission: campaignId || undefined, difficulty: difficulty,   /* (mission: which campaign mission, v5.80; Legion 2 is played on Legion 1's map) */ factions: { you: factionOf(0), enemy: factionOf(1) }, sandbox: !!game.sandbox, secondsPlayed: Math.round(game.time), result: game.over || 'in progress',
     stats: { you: game.stats[0], enemy: game.stats[1] },
-    made: { you: game.track.made[0], enemy: game.track.made[1] }, lost: { you: game.track.lost[0], enemy: game.track.lost[1] },
+    made: { you: game.track.made[0], enemy: game.track.made[1] }, built: game.track.built ? { you: game.track.built[0], enemy: game.track.built[1] } : undefined, lost:   /* (built: buildings, walls and gates by type, v5.83) */ { you: game.track.lost[0], enemy: game.track.lost[1] },
     byUnit: { you: reportHits(0), enemy: reportHits(1) },
     whoKilled: { you: game.track.whoKilled[0], enemy: game.track.whoKilled[1] },   // killer type -> { victim type: count }, for each side's killers   // per unit type: kills, value of what it killed, value of the damage it did ($, from prices)
     now: reportSnapshot(),
@@ -8142,7 +8144,7 @@ function swapSides() {
   for (const k of Object.keys(game.fires)) game.fires[k].team = sw(game.fires[k].team);
   const flip = a => { if (a) { const t = a[0]; a[0] = a[1]; a[1] = t; } };
   flip(game.credits); flip(game.factions); flip(fog); flip(game.lost); flip(game.napalmAt); flip(game.stats); flip(START); flip(game.startDeployed);
-  if (game.track) for (const k of ['made', 'lost', 'hits', 'whoKilled']) flip(game.track[k]);
+  if (game.track) for (const k of ['made', 'built', 'lost', 'hits', 'whoKilled']) flip(game.track[k]);
   const a = game.ai; game.ai = game.ai0; game.ai0 = a;
   bldDirty = true;
 }
