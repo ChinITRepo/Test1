@@ -7872,6 +7872,8 @@ function legion2Update(M) {
     if (M.wave === 4) missionRadio('Command: More bikes from the west, and Buggies on the beach.');
     if (w.last) missionRadio('Command: This is their last push: ten men and a tank. Hold on!');
   }
+  // the Refinery's free Extractor waits for orders: a hint once it's out (your call)
+  if (!M.oreTip && game.ents.some(e => e.team === 0 && e.type === 'extractor' && e.hp > 0 && !e.order)) { M.oreTip = true; missionRadio('Command: Your Refinery is up. Select the Extractor and tap the ore to start mining.'); }
   // every Ashen unit goes for your base: the Headquarters, or whatever of yours is nearest on the way
   for (const u of game.ents) {
     if (u.team !== 1 || !isUnit(u) || u.hp <= 0 || u.onBoat || u.landing || u.boarded) continue;

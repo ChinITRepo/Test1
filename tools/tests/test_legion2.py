@@ -67,6 +67,12 @@ with sync_playwright() as p:
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()
     pg, errs, _ = start()
+    tip = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const before=game.mission.radio.length; let s=null;
+      for(let r=200;r<500&&!s;r+=25) for(let k=0;k<20;k++){ const a=k*Math.PI/10, x=hq.x+Math.cos(a)*r, y=hq.y+Math.sin(a)*r; if(canPlace(0,'refinery',x,y)){ placeBuilding(0,'refinery',x,y); s=1; break; } }
+      U(20*20); return JSON.stringify({placed:!!s, said: game.mission.radio.slice(before).map(r=>r.text)}); })()"""))
+    check(tip['placed'] and any('Extractor' in t and 'ore' in t for t in tip['said']), 'once the Refinery is up, the radio says to send the Extractor to the ore: %s' % tip['said'])
+    pg.close()
+    pg, errs, _ = start()
     lost = json.loads(pg.evaluate("(()=>{ U(40); hqOf(0).hp=0; U(10); return JSON.stringify({over: game.over, title: ui.ovTitle.textContent}); })()"))
     check(lost['over'] == 'lose' and lost['title'] == 'Mission failed', 'losing the HQ fails the mission: %s' % lost)
     check(not errs, 'no page errors %s' % errs[:3])
