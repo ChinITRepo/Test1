@@ -3470,9 +3470,11 @@ function runAI(dt) {
     : wantBulwark && lights + heavies >= 1 ? 'bulwark'
     : wantTank && (unlocked(1, 'light') || unlocked(1, 'heavy')) ? (unlocked(1, 'heavy') && D.heavyTanks && (heavies <= lights || !unlocked(1, 'light')) ? 'heavy' : 'light')   // (Light Tanks need a Power Plant since v5.69)
     : wantBuggy ? 'buggy' : null;
+  // (v5.79) once its Reactor or Satellite Radar is due by the clock, its War Factories wait for that money too (they never waited, and it never had it)
+  const techWait = !defended ? 0 : wantReactor && reactorDue ? COST.reactor : wantSatellite && satelliteDue ? COST.satellite : 0;
   for (const f of of('factory')) {
     if (!vehicle || !f.built || f.queue >= 1 || army.length + queued >= D.maxArmy) continue;
-    if (game.credits[1] >= COST[vehicle] + vReserve) produce(f, vehicle);
+    if (game.credits[1] >= COST[vehicle] + vReserve + techWait) produce(f, vehicle);
   }
   if (vehicle && defended && !of('factory').some(f => f.queue > 0)) reserve += COST[vehicle];
   aiHelis(D);
