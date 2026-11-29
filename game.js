@@ -826,6 +826,10 @@ function navigate(e, tx, ty, dt) {
   // just outside it on this side instead, or the unit walks into the wall for ever (v5.78: your report)
   const inB = bldList.find(b => b.hp > 0 && !isWallType(b.type) && edgeDist(tx, ty, b) < e.r + 2 && Math.hypot(b.x - e.x, b.y - e.y) > 0.1);
   if (inB) { const dx = e.x - inB.x, dy = e.y - inB.y, d = Math.hypot(dx, dy) || 1, k = Math.max(Math.abs(dx) / halfX(inB), Math.abs(dy) / halfY(inB)) || 1, ex = inB.x + dx / k, ey = inB.y + dy / k; tx = ex + dx / d * (e.r + 10); ty = ey + dy / d * (e.r + 10); }
+  if (e.backoff) {   // backing off out of a jam (above): reverse slowly, then carry on
+    if (game.time < e.backoff.until) { const st = STATS[e.type].speed * 0.6 * dt, nx = e.x + e.backoff.ux * st, ny = e.y + e.backoff.uy * st; if (walkable(terrainAt(nx, ny), true) && !wallBlocks(nx, ny, e.team) && !bldList.some(b => b.hp > 0 && edgeDist(nx, ny, b) < e.r)) { e.x = nx; e.y = ny; } e.prog = null; return false; }
+    e.backoff = null;
+  }
   const n = e.nav;
   if (!n || Math.hypot(n.tx - tx, n.ty - ty) > 30 && game.time - n.t > 0.4 || (n.fail && game.time - n.t > 2)) {
     let path = findPath(e.x, e.y, tx, ty, isVehicle(e), e.team, false, e.r), breaking = false;
@@ -842,6 +846,10 @@ function navigate(e, tx, ty, dt) {
     e.blockN = (e.blockN || 0) + 1;
     if (Math.hypot(tx - e.x, ty - e.y) < e.r + 30 && (!slot || e.blockN >= 3)) { e.nav = null; e.prog = null; e.blockN = 0; return true; }
     e.prog = { x: e.x, y: e.y, t: game.time };
+    if (isVehicle(e) && e.blockN >= 2) {   // jammed against a friendly vehicle (Extractors at a Refinery, say): the newer one backs off and lets the other through (v5.78)
+      const o = game.ents.find(o => o !== e && o.team === e.team && isVehicle(o) && !o.air && o.hp > 0 && !o.docked && Math.hypot(o.x - e.x, o.y - e.y) < e.r + o.r + 14);
+      if (o && e.id > o.id) { const d = Math.hypot(e.x - o.x, e.y - o.y) || 1; e.backoff = { until: game.time + 1.3, ux: (e.x - o.x) / d, uy: (e.y - o.y) / d }; e.nav = null; e.blockN = 0; return false; }
+    }
     if (isCombat(e) && e.blockN >= 2) {   // stuck against an enemy wall or gate it could simply knock down: knock it down, then carry on (v5.78: your report)
       let w = null, wd = e.r + 45;
       for (const b of game.ents) if (isWallType(b.type) && b.team !== e.team && b.team !== NEUTRAL && b.hp > 0 && canHit(e, b)) { const d = edgeDist(e.x, e.y, b); if (d < wd) { wd = d; w = b; } }
@@ -1356,7 +1364,8 @@ function moveToward(e, tx, ty, dt) {
                  (block.order && block.order.type === 'attack') || (e.nav && e.nav.breaking))) {
         // a friend heading the same way, or busy fighting / smashing a wall: wait behind it instead of everyone swerving about
       } else {   // swerve around it (and keep swerving the same way, so it doesn't dither left-right)
-        if (e.swerve && e.swerve.id === block.id && e.swerve.until > game.time) side = e.swerve.side;
+        if (isVehicle(e) && isVehicle(block) && block.team === e.team && game.time - (block.movedAt || -9) < 0.5 && Math.cos(block.facing) * ux + Math.sin(block.facing) * uy < -0.3) side = 1;   // head-on with a friend: both keep right, so they pass (v5.78: Extractors jammed nose to nose)
+        else if (e.swerve && e.swerve.id === block.id && e.swerve.until > game.time) side = e.swerve.side;
         e.swerve = { id: block.id, side, until: game.time + 1.5 };
         const k = 1.1 * (1 - bp / (e.r * 2 + 14)) + 0.35;
         // room to swerve? (your own gate is open, so it doesn't count as in the way; if one side is walled off, try the other)

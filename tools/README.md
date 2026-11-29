@@ -53,6 +53,7 @@ Example: `python3 rec/record.py .. 8801 large hard mixed 60`
   - `test_villages.py`: a captured village gives 4 Civilians; on Easy/Normal the computer's Engineers only take villages and ruins on their own half (Hard goes anywhere); the Extractor's $350 price.
   - `test_ai_forest_bulwark.py`: the Ashen computer posts its Stalkers in forests on its own half; the Legion computer fills its Bulwarks with infantry and lets them out by the enemy.
   - `test_defend_gates.py`: defenders fight enemies met on the way; the computer's gates have open ground both sides and a clear lane (no buildings or turrets); units stuck against an enemy wall knock it down; a destination inside a building means stopping beside it; walls drawn right in Spectator mode.
+  - `test_vehicle_jams.py`: Extractors meeting head-on, five crossing one spot, two meeting in their own gate: all through in time. `watch_jams.py` (not a test) counts Extractors stuck over 8 s in spectated Hard games.
   - `test_spectate.py`: Spectator mode (two computers fight, you watch the whole map; Speed 1x/2x/4x; neither computer sees more than usual; the winner named).
   - `test_turret_tweaks.py`: the Missile Turret's $750 price, full damage to infantry and 12 s build; the Cannon's 8 s build.
   - `test_airlift.py`: the Skylift transport (missions only, on no build list): loading 5 infantry, flying and landing on clear ground, Unload (also from the air), everyone aboard dying if it's shot down, only anti-air hitting it, and the missions' `airlift(team, units, from, to)` drop-off.
