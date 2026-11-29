@@ -7,7 +7,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}, device_scale_factor=2); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8782/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto('http://127.0.0.1:8782/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     print(json.dumps(pg.evaluate("""(()=>{
       const r={};
       const P=(a,b,v)=>{const p=findPath(a.x,a.y,b.x,b.y,v); return p?p.length:null};

@@ -28,7 +28,7 @@ with sync_playwright() as p:
     # AI sim in fresh page (runAI intact)
     pg = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']).new_page(viewport={'width': 844, 'height': 390})
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8800/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto('http://127.0.0.1:8800/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     print(json.dumps(pg.evaluate("""(()=>{ deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); hqOf(0).hp=hqOf(0).maxHp=1e9; let fb=null;
       for(let i=0;i<20*360;i++){update(0.05); if(fb===null&&game.ents.some(e=>e.team===1&&e.type==='buggy')) fb=Math.round(game.time);}
       const c={}; game.ents.filter(e=>e.team===1).forEach(e=>c[e.type]=(c[e.type]||0)+1); return {difficulty, firstBuggy:fb, ai:c};})()""")))

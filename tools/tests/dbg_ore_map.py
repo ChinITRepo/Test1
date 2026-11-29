@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1000, 'height': 640}, device_scale_factor=1)
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html')
     pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}'); localStorage.setItem('mini-rts-rsize','{rs}'); localStorage.setItem('mini-rts-seed','{seed}'); localStorage.setItem('mini-rts-difficulty','hard')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<5;i++) update(0.05);
       const hq=[hqOf(0),hqOf(1)];
       // cluster crystals within 140 of each other

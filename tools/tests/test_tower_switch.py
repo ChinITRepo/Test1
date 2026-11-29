@@ -30,7 +30,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large')"); pg.reload()
-    pg.wait_for_timeout(3000); pg.click('#ovBtn')
+    pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = pg.evaluate(JS); print(json.dumps(r), 'errors', errs[:2])
     print('PASS' if r['turretFiresAtEnemyDerrick'] and r['turretStopped'] and r['knockedToNeutral'] and r['turretLetGoOfNeutral'] and r['turretLeavesItAlone'] and r['towerFiresAtEnemyPlant'] and r['towerStopped'] else 'FAIL')
     b.close()

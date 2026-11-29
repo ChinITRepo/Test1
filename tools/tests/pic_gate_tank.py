@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1000, 'height': 700}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{mapc}'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="body > *:not(canvas){display:none !important} canvas{position:fixed;left:0;top:0}")
     pg.evaluate(bot); pg.evaluate("window.TESTUNIT='light'"); pg.evaluate("runSim('infantry', 20)")
     print(pg.evaluate("""(()=>{ for(let i=0;i<20*600 && !game.over;i++) simTick(); const ch=findChoke(0), pl=ch&&planGapWall(ch); const miss=pl?pl.tiles.filter(t=>!game.ents.some(w=>w.type==='wall'&&w.team===0&&Math.abs(w.x-t.x)<1&&Math.abs(w.y-t.y)<1)).map(t=>({x:t.x,y:t.y,area:inBuildArea(0,t.x,t.y,WALL_REACH),can:canPlaceWallPiece(0,'wall',t.x,t.y)})):null;

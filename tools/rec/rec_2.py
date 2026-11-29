@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{mapc}'); localStorage.setItem('mini-rts-difficulty','{diffc}')")
-    pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="body > *:not(canvas){display:none !important} canvas{position:fixed;left:0;top:0}")
     pg.evaluate(bot); pg.evaluate(f"window.simStrat='{strat}'"); print(pg.evaluate(f"runSim('{strat}', 20)"))
     pg.evaluate("""window.recFrame = (secs) => { for (let i = 0; i < secs * 20 && !game.over && game.time < simEnd; i++) simTick();

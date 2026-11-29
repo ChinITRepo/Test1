@@ -7,7 +7,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8869/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto('http://127.0.0.1:8869/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     print(json.dumps(pg.evaluate("""(()=>{ runAI=()=>{}; const out={};
       // a fast enemy buggy flees east across open ground; our soldier is ordered to attack it
       const me=spawn('soldier',0,500,1000), foe=spawn('buggy',1,640,1000); foe.hp=1e9; foe.passive=true;

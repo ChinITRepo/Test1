@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 420, 'height': 420}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="#top, #panel, #money, #sellBox, #mm, #hint, #bottom { display:none !important }")
     pg.evaluate("""(()=>{ runAI=()=>{}; MM.hidden=true; deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); const hq=hqOf(0);
       const ref=spawn('refinery',0,hq.x+190,hq.y-170); ref.built=true; ref.progress=1; ref.hp=ref.maxHp;

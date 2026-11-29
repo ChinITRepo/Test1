@@ -29,7 +29,7 @@ with sync_playwright() as p:
     for d in (sys.argv[3] if len(sys.argv) > 3 else 'normal,hard').split(','):
         pg = b.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}'); localStorage.setItem('mini-rts-difficulty','{d}')"); pg.reload()
-        pg.wait_for_timeout(3000); pg.click('#ovBtn')
+        pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = pg.evaluate(JS); log = r.pop('log')
         print(d, json.dumps(r)); print('  per minute:', ' '.join(f"{x['min']}:{x['pads']}p{x['helis']}h{x['flying']}f{x['sams']}s/w{x['sent']}{'F' if x['factory'] else ''}a{x['army']}/{x['atHome']}~{x['waveSize']}" for x in log)); print('  errors', errs[:2], flush=True)
         pg.close()

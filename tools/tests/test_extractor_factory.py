@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1000, 'height': 560}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ const ai=runAI; runAI=()=>{}; window.__ai=ai; game.credits[0]=5000;
       deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); const hq=hqOf(0);
       const put=(t,dx,dy)=>{ const b=spawn(t,0,hq.x+dx,hq.y+dy); b.built=true; b.progress=1; b.hp=b.maxHp; return b; };
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     check(any(x.startswith('Extractor') for x in fb), 'Extractor button on the War Factory')
     # the computer: play a few minutes on each difficulty against a base that can't be hurt
     for d in ['easy', 'normal', 'hard']:
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-difficulty','{d}')"); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-difficulty','{d}')"); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         a = json.loads(pg.evaluate(f"""(()=>{{ deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); const hq=hqOf(0); hq.maxHp=hq.hp=1e9;
           const log=[]; let facAt=null;
           for (let t=0; t<{mins}*60; t+=0.1) {{ update(0.1); hq.hp=1e9;

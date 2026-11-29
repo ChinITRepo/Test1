@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-faction','legion'); localStorage.removeItem('mini-rts-sandbox')")
     pg.goto(url); pg.wait_for_timeout(1500); pg.screenshot(path=f'{out}/factions_menu.png')
     pg.set_viewport_size({'width': 900, 'height': 560})
-    pg.click('#ovBtn')
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<5;i++) update(0.05);
       let s=null; for(let k=0;k<6000&&!s;k++){ const x=400+Math.random()*(W-800), y=400+Math.random()*(H-800); let good=true; for(let d=-30;d<=400&&good;d+=25) for(let e=-90;e<=90&&good;e+=30) if(terrainAt(x+d,y+e)!==T.GRASS||elevAt(x+d,y+e)) good=false; if(good && !game.ore.some(o=>Math.hypot(o.x-x-180,o.y-y)<260)) s={x,y}; }
       const row=(team,types,dy)=>types.forEach((t,i)=>{ const e=spawn(t,team,s.x+i*62,s.y+dy); e.passive=true; e.facing=0; e.order=null; if(STATS[t].size){ e.built=true; e.progress=1; e.hp=e.maxHp; } });

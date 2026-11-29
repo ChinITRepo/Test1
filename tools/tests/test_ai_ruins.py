@@ -22,7 +22,7 @@ with sync_playwright() as p:
     for m in sys.argv[3].split(','):
         for d in sys.argv[4].split(','):
             pg = b.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-            pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')"); pg.reload(); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+            pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')"); pg.reload(); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
             r = pg.evaluate(JS, d); print(m, d, json.dumps(r), errs[:2], flush=True); pg.close()
     b.close()
 srv.shutdown()

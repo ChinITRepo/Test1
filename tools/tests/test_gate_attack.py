@@ -29,7 +29,7 @@ with sync_playwright() as p:
     for m in (sys.argv[3] if len(sys.argv) > 3 else 'huge,large').split(','):
         pg = b.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')"); pg.reload()
-        pg.wait_for_timeout(3000); pg.click('#ovBtn')
+        pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         print(m, json.dumps(pg.evaluate(JS)), 'errors', errs[:2], flush=True)
         pg.close()
     b.close()

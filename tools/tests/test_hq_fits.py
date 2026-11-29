@@ -12,7 +12,7 @@ with sync_playwright() as p:
     for m in ('classic', 'large', 'huge'):
         pg = b.new_page(viewport={'width': 500, 'height': 400}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = pg.evaluate("""(()=>{ const out = { size: STATS.hq.size };
           for (const s of game.ents.filter(e => e.type === 'settler' && e.hp > 0)) deploy(s);   // the computer may already have deployed its own
           for (let i = 0; i < 40; i++) update(0.05);

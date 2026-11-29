@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 400, 'height': 300}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','"+(sys.argv[3] if len(sys.argv)>3 else 'huge')+"'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = pg.evaluate("""(()=>{ const out={}; const step=(s)=>{ for(let i=0;i<s*20;i++) update(0.05); };
       const realAI = runAI; runAI=()=>{}; game.paused=false;
       for (const s of game.ents.filter(e=>e.type==='settler')) deploy(s);

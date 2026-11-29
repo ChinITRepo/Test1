@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 500, 'height': 400}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = pg.evaluate("""(()=>{ const out = {}; const step = s => { for (let i = 0; i < s * 20; i++) update(0.05); };
       runAI = () => {}; game.ents = game.ents.filter(e => e.type !== 'settler' && e.type !== 'hq');
       const hq = spawn('hq', 0, 400, 1950); hq.built = true; spawn('hq', 1, 3200, 300).built = true;
@@ -39,7 +39,7 @@ with sync_playwright() as p:
       for (const s of sel) s.hp = 0; step(0.1);
       return out; })()""")
     # 5. the computer: a wounded guard at home goes to its Medbay and heals
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r['ai'] = pg.evaluate("""(()=>{ const step = s => { for (let i = 0; i < s * 20; i++) update(0.05); };
       step(3); const hq = hqOf(1); const med = spawn('medbay', 1, hq.x - 60, hq.y + 170); med.built = true; med.hp = med.maxHp; bldDirty = true;
       const hurt = []; for (let k = 0; k < 4; k++) { const s = spawn('soldier', 1, hq.x - 200 + k * 20, hq.y + 60); s.hp = 15; hurt.push(s); }

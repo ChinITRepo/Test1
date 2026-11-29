@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 900, 'height': 600}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
     pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-faction','legion'); localStorage.setItem('mini-rts-map','large'); localStorage.removeItem('mini-rts-sandbox')")
-    pg.goto(url); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(url); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ window.realAI=runAI; runAI=()=>{}; updateReinforcements=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); const U=n=>{for(let i=0;i<n;i++) update(0.05)}; U(5);
       const sight=()=>{ for(const f of fog){ f.vis.fill(1); f.exp.fill(1); } }; sight(); const hq=hqOf(0); hq.hp=hq.maxHp=1e9; hqOf(1).hp=hqOf(1).maxHp=1e9; game.credits[0]=1e5;
       const out={};

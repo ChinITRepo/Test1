@@ -21,7 +21,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn'); pg.evaluate(SETUP)
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate(SETUP)
     r = json.loads(pg.evaluate("""(()=>{ const o={};
       o.first=place('barracks'); o.second=place('power'); o.btnBusy=btn('btnPower'); o.refBusy=btn('btnRefinery');
       o.wall=false; for(let k=0;k<400&&!o.wall;k++){ const a=Math.random()*6.3, d=hq.size/2+40+Math.random()*200; o.wall=placeBuilding(0,'wall',hq.x+Math.cos(a)*d,hq.y+Math.sin(a)*d); }

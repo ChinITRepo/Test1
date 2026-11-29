@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 600, 'height': 600}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="#top, #panel, #money, #sellBox, #mm, #hint, #bottom { display:none !important }")
     # the boat on its way in, with the truck on deck
     pg.evaluate("(()=>{ MM.hidden=true; game.paused=false; let t=0; while (t<30 && game.landing.y > game.landing.stopY + 25) { update(0.02); t+=0.02; } game.paused=true; cam.x=game.landing.x; cam.y=game.landing.y-40; cam.zoom=2.6; })()")

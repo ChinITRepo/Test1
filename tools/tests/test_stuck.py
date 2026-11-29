@@ -7,7 +7,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8866/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto('http://127.0.0.1:8866/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     # try several refinery positions around the HQ, 3 extractors each, look for anyone not moving for 6s
     r = pg.evaluate("""(()=>{
       runAI=()=>{}; const results=[];

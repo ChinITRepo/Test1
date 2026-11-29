@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
     pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-faction','all'); localStorage.setItem('mini-rts-map','large')")
-    pg.goto(url); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(url); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); const U=n=>{for(let i=0;i<n;i++) update(0.05)}; U(5);
       const open=r=>{ for(let k=0;k<6000;k++){ const x=400+Math.random()*(W-800), y=400+Math.random()*(H-800); let good=true; for(let d=-r;d<=r&&good;d+=15) for(let e=-40;e<=40&&good;e+=20) if(terrainAt(x+d,y+e)!==T.GRASS||elevAt(x+d,y+e)) good=false; if(good && !game.ents.some(o=>Math.hypot(o.x-x,o.y-y)<r+80)) return {x,y}; } };
       const run=(tank, victim, vteam)=>{ const s=open(150); const t=spawn(tank,0,s.x-110,s.y); t.passive=true; t.hp=t.maxHp=1e9; const v=spawn(victim,vteam,s.x,s.y); v.passive=true; v.cooldown=1e9;

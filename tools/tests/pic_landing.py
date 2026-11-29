@@ -12,7 +12,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 800, 'height': 600}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("(()=>{ game.paused=true; window.__log=[]; })()")
     shots = [('1_sail', "L && L.phase==='sail' && L.y < L.stopY + 30"), ('2_ramp', "L && L.phase==='unload'"), ('3_ashore', "L && L.phase==='leave' && L.t < 0.3"),
              ('4_leave', "L && L.phase==='leave' && L.y > L.stopY + 40")]
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     print(r)
     if not (r['settlerAtStart'] and r['aiDeployed'] and abs(r['settlerAtStart'] - r['aiDeployed']) <= 3): ok = False; print('FAIL: timing')
     # deploying straight away (what the test tools do) skips the landing and the computer's wait
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r2 = json.loads(pg.evaluate("""(()=>{ const s=game.ents.find(e=>e.team===0&&e.type==='settler'); const okd=deploy(s); const hq=hqOf(0); for (let i=0;i<40;i++) update(0.05);
         return JSON.stringify({ deployed: okd, atStart: !!hq && Math.hypot(hq.x-START[0].x, hq.y-START[0].y) < 2, aiWait: game.aiDeployAt, aiHq: !!hqOf(1) }); })()"""))
     print(r2)

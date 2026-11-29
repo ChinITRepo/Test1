@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     for m in ['classic','large']:
         pg = b.new_page(); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         print(m, pg.evaluate("""(()=>{ newGame(); const out={fail:[], ore:game.ore.length};
           for (const t of [0,1]) { const s=START[t];
             for (const o of game.ore) if(!findPath(s.x,s.y,o.x,o.y,true)) out.fail.push('team'+t+' extractor->ore '+Math.round(o.x)+','+Math.round(o.y));

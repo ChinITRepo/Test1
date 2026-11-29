@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 500, 'height': 400}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','hard')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = {}
     # 1. your wounded idle soldiers stay where they are (only the computer's go by themselves)
     r['yours'] = pg.evaluate("""(()=>{ const step = s => { for (let i = 0; i < s * 20; i++) update(0.05); };
@@ -21,7 +21,7 @@ with sync_playwright() as p:
       const s = spawn('soldier', 0, 1300, 1500); s.hp = 15; step(12);
       return { stayed: Math.hypot(s.x - 1300, s.y - 1500) < 15, hp: Math.round(s.hp) }; })()""")
     # 2. the computer: a wounded wave unit left idle goes to its Medbay; the HQ guard stands by its HQ
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r['computer'] = pg.evaluate("""(()=>{ const step = s => { for (let i = 0; i < s * 20; i++) update(0.05); };
       step(9 * 60); const hq = hqOf(1);
       const g = game.ents.filter(e => e.team === 1 && e.role === 'hqguard');

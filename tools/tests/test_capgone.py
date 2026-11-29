@@ -7,7 +7,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     print(pg.evaluate("""(()=>{ const U=update; window.update=()=>{}; window.draw=()=>{}; const out=[];
       for (const team of [0,1]) { newGame(); game.paused=false; runAI=()=>{}; game.ents=[]; bldDirty=true;
         spawn('hq',team,team?2000:300,team?300:1200).built=true;

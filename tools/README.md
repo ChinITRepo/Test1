@@ -48,7 +48,7 @@ Example: `python3 rec/record.py .. 8801 large hard mixed 60`
   - `test_bike.py`: the Ashen Rocket Bike (buttons, two rockets, duels, speed, forests, no anti-air, the computer building them).
   - `test_barrage.py`: the Legion's Orbital Barrage (button, timer, damage to buildings and tanks, your own units take only a quarter, the computer firing it).
   - `test_stalker_veil.py`: the Sniper moved to the Legion; the Ashen Stalker (hidden while firing in forests, full speed, normal sight and +50% damage there; its knife up close); Snipers at half range in forests and Veil (invisible except for 2 s after it fires or is hit, or inside a Missile Turret's motion sensors; its rocket pair every 4 s); the computer building both. `test_heavy_crush.py`: Heavy Tanks crush enemy Buggies and Rocket Bikes.
-  - `test_campaign.py`: the campaign. The Campaign list (Legion 1 playable, the rest locked), the mission briefing screen, and Legion 1 "Beachhead" (your drawing): the one-sided map with its mountains and the long way round, the five boats (2 Buggies, then 3 x 5 Soldiers) and the Engineers a minute later, the 9 posted Ashen Soldiers (the 3 on the beach raiding your landing), no HQ for you, capturing the Ashen HQ, the Ashen base building nothing and training only Soldiers, winning, losing your force, and Leave campaign.
+  - `test_campaign.py`: the main menu (Campaign, Skirmish, Patch notes; since v5.77) and the campaign: pick a side, then a mission (Legion 1 playable, the rest locked), the mission briefing screen, and Legion 1 "Beachhead" (your drawing): the one-sided map with its mountains and the long way round, the five boats (2 Buggies, then 3 x 5 Soldiers) and the Engineers a minute later, the 9 posted Ashen Soldiers (the 3 on the beach raiding your landing), no HQ for you, capturing the Ashen HQ, the Ashen base building nothing and training only Soldiers, winning, losing your force, and Leave campaign.
   - `play_mission.py`: not a test: plays Legion 1 by itself (the army attack-moves round the mountains, the Engineers follow and capture the HQ once it's clear) and records a sped-up video (`python3 tools/play_mission.py . 8123 <folder> 3`). Needs ffmpeg.
   - `test_villages.py`: a captured village gives 4 Civilians; on Easy/Normal the computer's Engineers only take villages and ruins on their own half (Hard goes anywhere); the Extractor's $350 price.
   - `test_turret_tweaks.py`: the Missile Turret's $750 price, full damage to infantry and 12 s build; the Cannon's 8 s build.
@@ -101,3 +101,5 @@ Example: `python3 rec/record.py .. 8801 large hard mixed 60`
 - `pic_forest_sight.py <game folder> <port> <out.png>` shows a soldier's view inside a forest next to one on grass.
 
 Most take the game folder (`..`) and a port as their first two arguments.
+
+Since v5.77 the game opens on a main menu. Tests that click Start go through it with `(pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))`.

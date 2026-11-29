@@ -14,7 +14,7 @@ with sync_playwright() as p:
     seed = int(sys.argv[7]) if len(sys.argv) > 7 else 1
     pg.add_init_script(f"(()=>{{ let s={seed}*7919+13; Math.random=()=>((s=(s*16807)%2147483647)/2147483647); }})()")
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}'); localStorage.setItem('mini-rts-difficulty','{d}')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ window.__inb = []; window.__stuck = 0; const U = update; let last = new Map();
       update = function (dt) { U(dt);
         for (const e of game.ents) {

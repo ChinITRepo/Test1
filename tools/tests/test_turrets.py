@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1000, 'height': 560}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-faction','all'); localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; game.credits[0]=20000; deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); window.hq=hqOf(0);
       window.put=(t,dx,dy,team=0)=>{ const h=team?hqOf(1)||hq:hq; const b=spawn(t,team,h.x+dx,h.y+dy); b.built=true; b.progress=1; b.hp=b.maxHp; return b; };
       window.U=(n,dt=0.05)=>{ for(let i=0;i<n;i++) update(dt); }; })()""")
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     check(r['firstShot'] is not None and r['firstShot'] >= 0.9 and r['killed'], 'it takes about 1 s to come up before its first shot, and brings the helicopter down')
     # --- the computer builds turrets with its Engineers
     for d in ['normal', 'hard']:
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-difficulty','{d}')"); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-difficulty','{d}')"); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = json.loads(pg.evaluate("""(()=>{ deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); const hq=hqOf(0); hq.maxHp=hq.hp=1e9;
           for (let i=0;i<4;i++) { const v=spawn('light',0,hq.x+40*i,hq.y-150); v.passive=true; v.hp=v.maxHp=1e9; }   // it should see vehicles and answer with Cannons
           const log=[]; for (let t=0;t<9*60;t+=0.1){ update(0.1); hq.hp=1e9; }

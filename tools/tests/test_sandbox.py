@@ -19,13 +19,13 @@ with sync_playwright() as p:
     pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal'); localStorage.removeItem('mini-rts-sandbox')")
     pg.goto(url); pg.wait_for_timeout(1500)
     off = pg.evaluate("document.getElementById('sandboxBtn').textContent")
-    pg.click('#sandboxBtn'); pg.wait_for_timeout(200)
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None); pg.click('#sandboxBtn'); pg.wait_for_timeout(200)
     on = pg.evaluate("[document.getElementById('sandboxBtn').textContent, document.getElementById('sandboxInfo').textContent, localStorage.getItem('mini-rts-sandbox')]")
     if pics: pg.screenshot(path=f'{pics}/sandbox_menu.png')
     check(off == 'Sandbox: off' and on[0] == 'Sandbox: on' and on[1] and on[2] == 'on', 'the start screen has a Sandbox switch, remembered: %s' % on[:1])
     pg.reload(); pg.wait_for_timeout(1500)
     check(pg.evaluate("document.getElementById('sandboxBtn').textContent") == 'Sandbox: on', 'still on after a reload')
-    pg.click('#ovBtn')
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ window.realAI=runAI; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); window.U=n=>{for(let i=0;i<n;i++) update(0.05)}; U(20);
       const hq=hqOf(0); const before=game.credits[0]; let placed=0; for(const t of ['barracks','refinery','power']){ for(let k=0;k<3000;k++){ const a=Math.random()*6.3, d=hq.size/2+60+Math.random()*240; if(placeBuilding(0,t,hq.x+Math.cos(a)*d,hq.y+Math.sin(a)*d)){ placed++; break; } } let j=0; while(goingUp(0).length&&j<400){U(1);j++;} }
       U(2); updateHUD(); const vis=fog[0].vis.reduce((s,v)=>s+v,0)/fog[0].vis.length, enemyHQ=canSee(hqOf(1));
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     rep = pg.evaluate("buildReport().sandbox")
     check(rep is True, 'the game report says it was a sandbox game')
     # off again: a normal game
-    pg.goto(url); pg.wait_for_timeout(1500); pg.click('#sandboxBtn'); pg.click('#ovBtn')
+    pg.goto(url); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None); pg.click('#sandboxBtn'); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<20;i++) update(0.05); updateHUD();
       return JSON.stringify({sandbox:game.sandbox, money:Math.round(game.credits[0]), vis:+(fog[0].vis.reduce((s,v)=>s+v,0)/fog[0].vis.length).toFixed(3), mm:minimapOn()}); })()"""))
     print(r)

@@ -7,7 +7,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}, device_scale_factor=2); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8796/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto('http://127.0.0.1:8796/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{const _ai=runAI; runAI=()=>{}; const x=START[0].x+250,y=START[0].y-150;
       const a=spawn('buggy',0,x,y); a.facing=-0.3; const b2=spawn('buggy',0,x+40,y+30); b2.facing=0.8; b2.order={type:'move',x:x+300,y:y+30};
       const s=spawn('soldier',1,x+120,y-40); s.hp=1e9; a.order={type:'attack',target:s.id};

@@ -23,7 +23,7 @@ with sync_playwright() as p:
         print('==', mine)
         pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','hard'); localStorage.removeItem('mini-rts-sandbox')")
         pg.goto(url); pg.wait_for_timeout(1500)
-        pg.click(f'#factionRow button[data-f="{mine}"]'); pg.click('#ovBtn')
+        (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None); pg.click(f'#factionRow button[data-f="{mine}"]'); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = json.loads(pg.evaluate("""(()=>{ window.realAI=runAI; runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); window.U=n=>{for(let i=0;i<n;i++) update(0.05)}; U(5);
           const hq=hqOf(0); game.credits[0]=1e5;
           const mk=(t,dx,dy)=>{ const e=spawn(t,0,hq.x+dx,hq.y+dy); e.built=true; e.progress=1; e.hp=e.maxHp; return e; };
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         check(not bad, 'the computer (%s) made none of your faction\'s things in 8 minutes (bad: %s)' % (theirs, bad))
         check(sum(m['made'].values()) >= 20 and 'factory' in m['blds'], 'and still built up: %d units, %s' % (sum(m['made'].values()), m['blds']))
     # Random gives one or the other, enemy the other
-    pg.goto(url); pg.wait_for_timeout(1500); pg.click('#factionRow button[data-f="random"]'); pg.click('#ovBtn')
+    pg.goto(url); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None); pg.click('#factionRow button[data-f="random"]'); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     f = pg.evaluate("game.factions")
     check(f in (['legion', 'ashen'], ['ashen', 'legion']), 'Random: %s' % f)
     check(pg.evaluate("buildReport().factions.you") == f[0], 'the game report records the factions')

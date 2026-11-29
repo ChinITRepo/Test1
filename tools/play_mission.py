@@ -46,7 +46,7 @@ with sync_playwright() as p:
         global n
         pg.screenshot(path=os.path.join(frames, '%05d.jpg' % n), type='jpeg', quality=70); n += 1
     for _ in range(45): shot()   # the briefing, 3 s
-    pg.click('#ovBtn'); pg.evaluate(BOT)
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate(BOT)
     while n < 15 * 600:
         pg.evaluate('advance()'); shot()
         if n % 75 == 0 and (pg.evaluate("!!game.over") or pg.evaluate("game.time") > 900): break

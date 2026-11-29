@@ -23,7 +23,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-faction','all'); localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn'); pg.evaluate(SETUP)
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate(SETUP)
     # unlocks and prices
     r = json.loads(pg.evaluate("""(()=>{ const bar=put('barracks',-190,30), ref=put('refinery',-170,-140), f=put('factory',200,40);
       const btns=b=>{ game.selected=new Set([b.id]); updateHUD(); return [...document.querySelectorAll('#produceBtns button')].filter(x=>x.style.display!=='none').map(x=>x.textContent); };
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     check(r['restored'], 'a restart brings the burnt forest back')
     check(not errs, 'no page errors' + (': ' + errs[0] if errs else ''))
     # the computer builds and uses them (Normal)
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn'); pg.evaluate(SETUP)
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate(SETUP)
     r = json.loads(pg.evaluate("""(()=>{ runAI=realAI; const ai=game.ai; game.time=600; ai.wavesSent=2; ai.seen={infantry:12,vehicles:2,snipers:0}; game.credits[1]=1e5;
       put('barracks',-200,-60,1); put('refinery',-200,120,1); put('factory',270,130,1); put('power',0,-180,1); for(let i=0;i<10;i++) spawn('soldier',1,hqOf(1).x-260+i*10,hqOf(1).y+220);
       spawn('light',1,hqOf(1).x-300,hqOf(1).y+260);

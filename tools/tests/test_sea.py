@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1000, 'height': 600}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for m in ['classic', 'large', 'huge']:
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = json.loads(pg.evaluate("""(()=>{ runAI=()=>{};
           let seaLand = 0, beach = 0, beachWater = 0, mouthDry = 0;
           for (let x = 12; x < W; x += 25) for (let y = H + 12; y < HT; y += 25) {

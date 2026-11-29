@@ -10,7 +10,7 @@ ok = True
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 400, 'height': 820}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("for (let i = 0; i < 400; i++) update(0.05)")   # 20 seconds of play
     t0 = pg.evaluate("game.time")
     pg.click('#btnPause'); pg.wait_for_timeout(200)
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     if len(sys.argv) > 3: pg.screenshot(path=sys.argv[3])
     pg.click('#pmMenu'); pg.wait_for_timeout(300)
     back = pg.evaluate("[document.getElementById('overlay').style.display, document.getElementById('pauseMenu').style.display, document.getElementById('ovTitle').textContent, document.getElementById('ovBtn').textContent, game.time, game.paused, game.ents.filter(e=>e.type==='settler').length]")
-    pg.click('#ovBtn'); pg.wait_for_timeout(500)
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.wait_for_timeout(500)
     again = pg.evaluate("[document.getElementById('overlay').style.display, game.paused, game.time > 0]")
     r = {'timeBefore': t0, 'afterOneTap': armed, 'afterTwoTaps': back, 'afterStart': again}
     print(json.dumps(r)); print('errors', errs[:3])

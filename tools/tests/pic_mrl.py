@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 900, 'height': 560}, device_scale_factor=2)
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<5;i++) update(0.05);
       for(const t of [0,1]){ fog[t].exp.fill(1); fog[t].vis.fill(1); }
       let s=null; for(let k=0;k<5000&&!s;k++){ const x=300+Math.random()*(W-600), y=300+Math.random()*(H-600); let good=true; for(let d=-60;d<=360&&good;d+=15) for(let e=-80;e<=80&&good;e+=20) if(terrainAt(x+d,y+e)!==T.GRASS||elevAt(x+d,y+e)) good=false; if(good && !game.ore.some(o=>o.amount>0&&Math.hypot(o.x-x-150,o.y-y)<260) && [0,1].every(t=>Math.hypot(hqOf(t).x-x,hqOf(t).y-y)>1100)) s={x,y}; }

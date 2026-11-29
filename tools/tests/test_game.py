@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     pg.goto('http://127.0.0.1:8765/index.html'); pg.wait_for_timeout(500)
     pg.screenshot(path='out/s0_start.png')
-    pg.click('#ovBtn'); pg.wait_for_timeout(300)
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.wait_for_timeout(300)
     def scr(x, y): return pg.evaluate(f'[view.ox + {x}*view.scale, view.oy + {y}*view.scale]')
     sx, sy = pg.evaluate("(()=>{const s=game.ents.find(e=>e.team===0&&e.type==='settler');return [view.ox+s.x*view.scale, view.oy+s.y*view.scale]})()")
     pg.mouse.click(sx, sy); pg.wait_for_timeout(200)

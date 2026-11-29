@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 400, 'height': 300}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','"+(sys.argv[3] if len(sys.argv)>3 else 'huge')+"')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = pg.evaluate("""(()=>{ const pinned = []; const step=(s)=>{ for(let i=0;i<s*20;i++) { update(0.05); for (const [u, x, y] of pinned) { u.x = x; u.y = y; if (u.order && u.order.type !== 'attack') u.order = null; } } };   // both hold their ground
       runAI=()=>{}; game.paused=false;
       game.ents = game.ents.filter(e => e.type !== 'settler'); spawn('hq', 0, 200, H - 200); spawn('hq', 1, W - 200, 200);   // keep both sides "alive"

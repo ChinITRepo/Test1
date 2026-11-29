@@ -9,7 +9,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']); pg = b.new_page()
     url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
-    pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-faction','legion'); localStorage.setItem('mini-rts-map','large')"); pg.goto(url); pg.wait_for_timeout(1200); pg.click('#ovBtn')
+    pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-faction','legion'); localStorage.setItem('mini-rts-map','large')"); pg.goto(url); pg.wait_for_timeout(1200); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<5;i++) update(0.05);
       const h=hqOf(0); game.credits[0]=1e5; for(const [t,dx] of [['barracks',-200],['factory',220],['radar',200]]){ const e=spawn(t,0,h.x+dx,h.y+60); e.built=true; e.progress=1; e.hp=e.maxHp; }
       const en=spawn('engineer',0,h.x,h.y+150); game.selected=new Set([en.id]); updateHUD();

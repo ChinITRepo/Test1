@@ -29,7 +29,7 @@ with sync_playwright() as p:
     for diffname, pads in [('hard', 4), ('normal', 2)]:
         pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-faction','all'); localStorage.setItem('mini-rts-map','huge'); localStorage.setItem('mini-rts-difficulty','{diffname}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         pg.evaluate("runAI=()=>{}"); pg.evaluate(SETUP)
         r = json.loads(pg.evaluate("""(()=>{ const out={};
           lose(0); out.after1=game.ai.heliCheap; lose(2000); out.afterGood=game.ai.heliCheap;
@@ -66,7 +66,7 @@ with sync_playwright() as p:
         check(r['went'] and r['cheap'] == 0, f'{diffname}: a helicopter lost on defence is not a cheap loss')
         if diffname == 'hard':
             # a wave that pays for itself: back to raiding
-            pg.evaluate("location.reload()"); pg.wait_for_timeout(1500); pg.click('#ovBtn'); pg.evaluate("runAI=()=>{}"); pg.evaluate(SETUP)
+            pg.evaluate("location.reload()"); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate("runAI=()=>{}"); pg.evaluate(SETUP)
             r = json.loads(pg.evaluate("""(()=>{ for(let i=0;i<3;i++) lose(0);
               while(pads.length<aiHeliPads(D)) pads.push(mk('helipad',1,hqOf(1).x-300-pads.length*110,hqOf(1).y+300));
               for(const p of pads) releaseUnit(p,'heli'); aiHelis(D); const n=(game.ai.heliWave||{ids:[]}).ids.length; killAll(900);

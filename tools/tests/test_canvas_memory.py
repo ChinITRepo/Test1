@@ -34,7 +34,7 @@ with sync_playwright() as p:
         # then try switching map with the buttons
         target = 'classic' if m != 'classic' else 'large'
         try:
-            pg.click(f'#mapRow button[data-m="{target}"]', timeout=5000, no_wait_after=True); pg.wait_for_timeout(4000)   # the click reloads the page; don't wait on the load
+            (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None); pg.click(f'#mapRow button[data-m="{target}"]', timeout=5000, no_wait_after=True); pg.wait_for_timeout(4000)   # the click reloads the page; don't wait on the load
             got = pg.evaluate("localStorage.getItem('mini-rts-map')"); switched = got == target
             if not switched: print('   after click the map setting is', got)
         except Exception as ex:

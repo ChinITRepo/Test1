@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1000, 'height': 700})
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html')
     pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}'); localStorage.setItem('mini-rts-rsize','{rs}'); localStorage.setItem('mini-rts-seed','{seed}'); localStorage.setItem('mini-rts-difficulty','{df}'); localStorage.removeItem('mini-rts-sandbox')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     r = json.loads(pg.evaluate(f"""(()=>{{ const realIW=insideWalls; {'insideWalls=()=>true;' if rule_off else ''} for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); const h0=hqOf(0); h0.hp=h0.maxHp=1e9;
       for(let i=0;i<20*60*{mins};i++){{ update(0.05); if(game.over) break; }}
       insideWalls=realIW; const hq=hqOf(1), mine=game.ents.filter(e=>e.team===1&&isBuilding(e)&&e.hp>0);

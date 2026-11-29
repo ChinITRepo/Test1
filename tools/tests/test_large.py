@@ -19,7 +19,7 @@ with sync_playwright() as p:
       r.fieldsNodesOK = ORE_FIELDS.map(f=>game.ore.filter(o=>Math.hypot(o.x-f.x,o.y-f.y)<f.spread+5).length);
       const t0=performance.now(); for(let i=0;i<20;i++) findPath(START[0].x,START[0].y,START[1].x,START[1].y,true,0); r.msLongPath=((performance.now()-t0)/20).toFixed(2);
       return r;})()""")))
-    pg.click('#ovBtn')
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("for(let i=0;i<fog[0].exp.length;i++){fog[0].exp[i]=1;} const d=fogImg.data; for(let i=3;i<d.length;i+=4)d[i]=0; fogCtx.putImageData(fogImg,0,0); updateFog=()=>{}; game.paused=true; cam.x=W/2;cam.y=H/2;setZoom(0.1);clampCam(); MM.hidden=true;")
     pg.wait_for_timeout(300); pg.screenshot(path='out/large_map.png')
     print(errs[:3]); b.close()

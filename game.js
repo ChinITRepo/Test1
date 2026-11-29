@@ -7321,19 +7321,19 @@ for (const b of document.querySelectorAll('#mapRow button')) {
   b.addEventListener('click', () => {
     if (b.dataset.m === mapChoice) return;
     try { localStorage.setItem('mini-rts-map', b.dataset.m); } catch (err) {}
-    location.reload();
+    reloadToSkirmish(); location.reload();
   });
 }
 // a Random map: its size, its number (play it again, or send it to a friend), and a button to roll a new one
 $('randRow').style.display = mapChoice === 'random' ? '' : 'none';
 for (const b of document.querySelectorAll('#randRow button[data-s]')) {
   b.classList.toggle('on', b.dataset.s === randomSize);
-  b.addEventListener('click', () => { if (b.dataset.s === randomSize) return; try { localStorage.setItem('mini-rts-rsize', b.dataset.s); } catch (err) {} location.reload(); });
+  b.addEventListener('click', () => { if (b.dataset.s === randomSize) return; try { localStorage.setItem('mini-rts-rsize', b.dataset.s); } catch (err) {} reloadToSkirmish(); location.reload(); });
 }
-$('randNew').addEventListener('click', () => { try { localStorage.setItem('mini-rts-seed', newMapNumber()); } catch (err) {} location.reload(); });
+$('randNew').addEventListener('click', () => { try { localStorage.setItem('mini-rts-seed', newMapNumber()); } catch (err) {} reloadToSkirmish(); location.reload(); });
 $('randNum').addEventListener('click', () => {
   const v = parseInt(prompt('Map number to play (1 to 999999):', mapNumber), 10);
-  if (v >= 1 && v <= 999999 && v !== mapNumber) { try { localStorage.setItem('mini-rts-seed', v); } catch (err) {} location.reload(); }
+  if (v >= 1 && v <= 999999 && v !== mapNumber) { try { localStorage.setItem('mini-rts-seed', v); } catch (err) {} reloadToSkirmish(); location.reload(); }
 });
 $('randNum').textContent = 'Map #' + mapNumber;
 $('mapInfo').textContent = {
@@ -7578,7 +7578,7 @@ function endGame(won) {
   ui.ovText.textContent = won ? 'You ' + how + ' the enemy Headquarters.' : 'Your Headquarters was ' + how + '.';
   showResults();
   ui.ovBtn.textContent = 'Play again';
-  $('ovReport').style.display = '';   // the finished game's report can still be saved from here
+  showScreen('over');   // results, Play again, Save game report, Main menu
   ui.overlay.style.display = 'flex';
 }
 // ---------- Game report: a file you can save or share, with the whole game's numbers ----------
@@ -7652,7 +7652,7 @@ const MISSIONS = {
   },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
-  { id: 'legion1', label: 'Legion 1: Beachhead' }, { label: 'Legion 2: coming soon' }, { label: 'Ashen 1: coming soon' },
+  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { side: 'legion', label: 'Legion 2: coming soon' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
 ];
 // Legion 1 (your design): five boats come in at the bottom right, where your drawing's arrows are: two with a Scout Buggy
 // each, then 4 s later three with 5 Soldiers each. No HQ for you. The Ashen base: HQ, 2 Power Plants, a Barracks and a
@@ -7746,24 +7746,58 @@ function showRadio(text) {
   el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   if (game.mission) game.mission.lastRadio = text;
 }
-// the start screen in a mission: its briefing instead of the skirmish settings, and a way back out
+// ---------- The menu (v5.77, your design) ----------
+// Opening the game shows the main menu: Campaign, Skirmish, Patch notes. Skirmish holds the old start screen (map, size,
+// difficulty, faction, Sandbox); Campaign asks which side, then lists that side's missions. A mission shows its briefing.
+const MENU_PARTS = ['mainMenu', 'campMenu', 'ovText', 'results', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovBack', 'ovLeave', 'ovReport', 'ovMainMenu'];
+const MENU_SCREENS = {
+  main: ['mainMenu'],
+  skirmish: ['ovText', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovBack'],
+  campaign: ['campMenu', 'ovButtons', 'ovBack'],
+  briefing: ['ovText', 'ovButtons', 'ovBtn', 'ovLeave'],
+  over: ['ovText', 'results', 'ovButtons', 'ovBtn', 'ovReport', 'ovMainMenu'],
+};
+var menuScreen = 'main';
+function showScreen(name) {
+  menuScreen = name;
+  const on = new Set(MENU_SCREENS[name]);
+  if (name === 'over' && campaignId) on.add('ovLeave');
+  if (mapChoice !== 'random') on.delete('randRow');
+  if (name === 'over' && !$('results').innerHTML) on.delete('results');
+  for (const id of MENU_PARTS) { const el = $(id); if (el) el.style.display = on.has(id) ? '' : 'none'; }
+  if (name === 'main') { ui.ovTitle.textContent = 'Mini RTS'; }
+  if (name === 'skirmish') {
+    ui.ovTitle.textContent = 'Skirmish';
+    ui.ovText.innerHTML = 'Deploy your settler, build a <b>Refinery</b> for ore and a <b>Barracks</b> for soldiers, and fight for the big ore field in the middle.<br>Drag to scroll · pinch to zoom · best in landscape.';
+    ui.ovBtn.textContent = 'Start';
+  }
+  if (name === 'campaign') { ui.ovTitle.textContent = 'Campaign'; showCampaignSides(); }
+}
+let campSide = null;
+function showCampaignSides() {
+  for (const b of document.querySelectorAll('#campSides button')) {
+    if (!b.dataset.done) { b.dataset.done = 1; b.innerHTML = crestSVG(b.dataset.side, 28) + ' ' + b.textContent; b.addEventListener('click', () => { campSide = b.dataset.side; showCampaignSides(); }); }
+    b.classList.toggle('on', b.dataset.side === campSide);
+  }
+  let done = []; try { done = JSON.parse(localStorage.getItem('mini-rts-campaign-done') || '[]'); } catch (err) {}
+  const list = MISSION_LIST.filter(m => m.side === campSide);
+  $('campMissions').innerHTML = !campSide ? '<div class="sub">Choose a side.</div>' : list.map(m => m.id ? `<button class="campMission" data-id="${m.id}">${esc(m.label)}${done.includes(m.id) ? ' ✓' : ''}</button>` : `<button class="ghost campMission" disabled>${esc(m.label)}</button>`).join('');
+  for (const b of document.querySelectorAll('#campMissions button[data-id]')) b.addEventListener('click', () => { try { localStorage.setItem('mini-rts-campaign', b.dataset.id); } catch (err) {} location.reload(); });
+}
+// the start screen in a mission: its briefing, and a way back out
 function campaignMenu() {
   const M = MISSIONS[campaignId];
-  for (const id of ['mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovCampaign']) { const el = $(id); if (el) el.style.display = 'none'; }
-  $('ovLeave').style.display = '';
+  showScreen('briefing');
   ui.ovTitle.innerHTML = crestSVG('legion', 40) + ` ${esc(M.side)} — Mission ${M.num}: ${esc(M.title)}`;
   ui.ovText.innerHTML = M.briefing;
   ui.ovBtn.textContent = 'Start mission';
 }
-function showCampaignList() {
-  let done = []; try { done = JSON.parse(localStorage.getItem('mini-rts-campaign-done') || '[]'); } catch (err) {}
-  $('campBody').innerHTML = MISSION_LIST.map(m => m.id ? `<button class="campMission" data-id="${m.id}">${esc(m.label)}${done.includes(m.id) ? ' ✓' : ''}</button>` : `<button class="ghost campMission" disabled>${esc(m.label)}</button>`).join('');
-  for (const b of document.querySelectorAll('#campBody button[data-id]')) b.addEventListener('click', () => { try { localStorage.setItem('mini-rts-campaign', b.dataset.id); } catch (err) {} location.reload(); });
-  $('campaign').style.display = 'flex';
-}
-$('ovCampaign').addEventListener('click', showCampaignList);
-$('campClose').addEventListener('click', () => { $('campaign').style.display = 'none'; });
+$('menuSkirmish').addEventListener('click', () => showScreen('skirmish'));
+$('menuCampaign').addEventListener('click', () => showScreen('campaign'));
+$('ovBack').addEventListener('click', () => showScreen('main'));
+$('ovMainMenu').addEventListener('click', () => { if (campaignId) { try { localStorage.removeItem('mini-rts-campaign'); } catch (err) {} location.reload(); } else showMenu(); });
 $('ovLeave').addEventListener('click', () => { try { localStorage.removeItem('mini-rts-campaign'); } catch (err) {} location.reload(); });
+const reloadToSkirmish = () => { try { sessionStorage.setItem('mini-rts-screen', 'skirmish'); } catch (err) {} };   // (changing the map reloads the page: come back to the Skirmish screen)
 
 // ---------- Main loop ----------
 let last = performance.now();
@@ -7782,10 +7816,8 @@ resize();
 function showMenu() {
   newGame();
   game.paused = true;
-  ui.ovTitle.textContent = 'Mini RTS';
-  ui.ovText.innerHTML = 'Deploy your settler, build a <b>Refinery</b> for ore and a <b>Barracks</b> for soldiers, and fight for the big ore field in the middle.<br>Drag to scroll · pinch to zoom · best in landscape.';
-  ui.ovBtn.textContent = 'Start';
-  if (campaignId) campaignMenu();
+  let back = null; try { back = sessionStorage.getItem('mini-rts-screen'); sessionStorage.removeItem('mini-rts-screen'); } catch (err) {}
+  if (campaignId) campaignMenu(); else showScreen(back === 'skirmish' ? 'skirmish' : 'main');
   showObjectives();
   ui.overlay.style.display = 'flex';
 }

@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for m in ['classic', 'large', 'huge']:
         pg = b.new_page(viewport={'width': 400, 'height': 300}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         r = pg.evaluate("""(()=>{ runAI=()=>{}; game.paused=false; game.ents = game.ents.filter(e => e.type !== 'settler');
           spawn('hq', 0, 60, H - 60); spawn('hq', 1, W - 60, 60);
           const plats = []; for (const pl of MAP.plateaus) { plats.push(pl); const [x, y] = [W - pl.x, H - pl.y]; plats.push({ ...pl, x, y, ramps: pl.ramps.map(a => a + Math.PI) }); }

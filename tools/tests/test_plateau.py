@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     for m in ['classic','large','huge']:
         pg = b.new_page(); pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')"); pg.wait_for_timeout(800)
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html', wait_until='domcontentloaded'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html', wait_until='domcontentloaded'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         print(m, pg.evaluate("""(()=>{ const out=[];
           // for every plateau: flood-fill its raised walkable tiles; count the exits (raised walkable tile next to low walkable tile)
           const seen=new Uint8Array(elev.length);

@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1000, 'height': 700}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','large')"); pg.wait_for_timeout(800)
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html', wait_until='domcontentloaded'); pg.wait_for_timeout(3000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html', wait_until='domcontentloaded'); pg.wait_for_timeout(3000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="body > *:not(canvas){display:none !important} canvas{position:fixed;left:0;top:0}")
     spots = pg.evaluate("""(()=>{ window.update=()=>{}; window.drawMinimap=()=>{}; const pl=MAP.plateaus[0]; return pl.ramps.map(ra=>{ let d=0; while(elevAt(pl.x+Math.cos(ra)*d, pl.y+Math.sin(ra)*d)) d+=4; return {x:pl.x+Math.cos(ra)*d, y:pl.y+Math.sin(ra)*d}; }); })()""")
     for k, sp in enumerate(spots):

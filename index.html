@@ -70,13 +70,13 @@
   #reinf.on { animation: newOpts 2.6s steps(1, end) forwards; }
   @keyframes newOpts { 0% { opacity: 1 } 12% { opacity: .15 } 20% { opacity: 1 } 32% { opacity: .15 } 40% { opacity: 1 } 52% { opacity: .2 } 60% { opacity: 1 } 88% { opacity: 1 } 94% { opacity: .3 } 100% { opacity: 0 } }
   #factionRow button { display: inline-flex; align-items: center; gap: 6px; }
-  /* Campaign (v5.76): the mission list, the objectives box and radio messages */
-  #campaign { z-index: 30; position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.75); padding: 14px; }
-  .campBox { background: #141d11; border: 1px solid #5b8a45; border-radius: 14px; width: min(460px, 100%); max-height: 100%; display: flex; flex-direction: column; }
-  .campHead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.12); }
-  .campHead h2 { margin: 0; font-size: 20px; }
-  #campBody { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 18px; }
-  #campBody button { text-align: left; }
+  /* the main menu (v5.77): big stacked buttons */
+  .menuCol { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(320px, 86vw); }
+  .menuCol button.big, #campSides button.big { font-size: 20px; padding: 14px 18px; }
+  #campSides { gap: 12px; } #campSides button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  #campSides button.on { outline: 2px solid #ffd86b; }
+  #campMissions button { text-align: left; }
+  /* Campaign (v5.76): the objectives box and radio messages */
   #ovTitle .crest { vertical-align: middle; }
   #objectives { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); z-index: 6; pointer-events: none;
     background: rgba(10,16,8,.82); border: 1px solid rgba(255,214,90,.35); border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.5; max-width: min(300px, 70vw); }
@@ -169,6 +169,20 @@
   <div id="version"></div>
   <p id="ovText"></p>
   <div id="results" style="display:none"></div>
+  <!-- the main menu (v5.77): Campaign, Skirmish, Patch notes -->
+  <div id="mainMenu" class="menuCol">
+    <button id="menuCampaign" class="big">Campaign</button>
+    <button id="menuSkirmish" class="big">Skirmish</button>
+    <button id="ovNotes" class="big ghost">Patch notes</button>
+  </div>
+  <!-- Campaign: pick a side, then a mission -->
+  <div id="campMenu" class="menuCol" style="display:none">
+    <div class="row" id="campSides">
+      <button class="big ghost" data-side="legion">The Legion</button>
+      <button class="big ghost" data-side="ashen">The Ashen</button>
+    </div>
+    <div id="campMissions" class="menuCol"></div>
+  </div>
   <div id="mapRow" class="row">
     <button class="ghost" data-m="classic">Classic map</button>
     <button class="ghost" data-m="large">Large map</button>
@@ -199,12 +213,12 @@
     <button id="sandboxBtn" class="ghost">Sandbox: off</button>
   </div>
   <div id="sandboxInfo" class="sub"></div>
-  <div class="row">
+  <div class="row" id="ovButtons">
     <button id="ovBtn">Start</button>
-    <button id="ovCampaign" class="ghost">Campaign</button>
+    <button id="ovBack" class="ghost" style="display:none">Back</button>
     <button id="ovLeave" class="ghost" style="display:none">Leave campaign</button>
-    <button id="ovNotes" class="ghost">Patch notes</button>
     <button id="ovReport" class="ghost" style="display:none">Save game report</button>
+    <button id="ovMainMenu" class="ghost" style="display:none">Main menu</button>
   </div>
 </div>
 
@@ -219,12 +233,6 @@
   </div>
 </div>
 
-<div id="campaign">
-  <div class="campBox">
-    <div class="campHead"><h2>Campaign</h2><button id="campClose" class="ghost">Close</button></div>
-    <div id="campBody"></div>
-  </div>
-</div>
 <div id="notes">
   <div id="notesBox">
     <div id="notesHead"><h2>Patch notes</h2><button id="notesClose" class="ghost">Close</button></div>

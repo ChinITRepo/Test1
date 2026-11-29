@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1000, 'height': 200}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate("localStorage.setItem('mini-rts-map','huge')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="#top, #panel, #money, #sellBox, #mm, #hint { display:none !important }")
     pg.evaluate("""(()=>{ runAI=()=>{}; fog[0].vis.fill(1); fog[0].exp.fill(1); window.updateFog=()=>{ fogCtx.clearRect(0,0,COLS,ROWS); }; updateFog(); MM.hidden=true;
       let c=null; for (let y=300;y<H-300&&!c;y+=25) for (let x=300;x<W-300&&!c;x+=25){ let ok=true; for(let k=-8;k<=8&&ok;k++) for(let j=-3;j<=3;j++) if(terrainAt(x+k*25,y+j*25)!==T.GRASS||elevAt(x+k*25,y+j*25)){ok=false;break;} if(ok && !game.ore.some(o=>Math.hypot(o.x-x,o.y-y)<260) && !game.ents.some(e=>Math.hypot(e.x-x,e.y-y)<260)) c={x,y}; }

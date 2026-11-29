@@ -8,7 +8,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}, device_scale_factor=3); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(300); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(300); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; for(let i=0;i<fog[0].exp.length;i++) fog[0].exp[i]=1;
       const types=['hq','barracks','refinery','power','tower','factory','wall','gate','soldier','buggy','extractor','settler'];
       let x=300; for(const t of types){ for(const team of [0,1]){ const e=spawn(t,team,x,team?560:420); if(isBuilding(e)){e.built=true;e.progress=1;e.hp=e.maxHp;} } x+=110; }

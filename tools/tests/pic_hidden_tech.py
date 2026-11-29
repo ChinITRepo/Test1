@@ -11,7 +11,7 @@ out = sys.argv[3]; ok = True
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1100, 'height': 500}, device_scale_factor=2); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; game.credits[0]=9000; deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); window.__hq=hqOf(0);
       window.__put=(t,dx,dy)=>{ const b=spawn(t,0,__hq.x+dx,__hq.y+dy); b.built=true; b.progress=1; b.hp=b.maxHp; return b; };
       window.__sel=t=>{ const b=game.ents.find(e=>e.team===0&&e.type===t); game.selected=new Set([b.id]); cam.x=b.x; cam.y=b.y; };

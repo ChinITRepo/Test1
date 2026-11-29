@@ -33,7 +33,7 @@ with sync_playwright() as p:
         if a != pg.evaluate("JSON.stringify(MAP)"): ok = False; print('FAIL: same number gave a different map')
         if pic:
             for j, seed in enumerate([rows[1]['seed'], rows[2]['seed']]):
-                pg.evaluate(f"localStorage.setItem('mini-rts-seed','{seed}')"); pg.goto(url); pg.wait_for_timeout(2000); pg.click('#ovBtn')
+                pg.evaluate(f"localStorage.setItem('mini-rts-seed','{seed}')"); pg.goto(url); pg.wait_for_timeout(2000); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
                 pg.add_style_tag(content="body > *:not(canvas){display:none !important} canvas{position:fixed;left:0;top:0}")
                 pg.evaluate("""(()=>{ game.paused=true; for (const s of game.ents.filter(e=>e.type==='settler')) deploy(s); game.ents=game.ents.filter(e=>e.hp>0); window.drawMinimap=()=>{};
                   fog[0].vis.fill(1); fog[0].exp.fill(1); fogCanvas.getContext('2d').clearRect(0,0,fogCanvas.width,fogCanvas.height); window.updateFog=()=>{};

@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     pg.goto('http://127.0.0.1:8772/index.html'); pg.wait_for_timeout(400)
     pg.screenshot(path='out/v2_0.png')
-    pg.click('#ovBtn'); pg.wait_for_timeout(200)
+    (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.wait_for_timeout(200)
     def toScreen(x, y): return J(pg, f"(()=>{{const s=scale();return [({x}-cam.x)*s+scr.w/2, ({y}-cam.y)*s+scr.h/2]}})()")
     def ent(team, t): return J(pg, f"(()=>{{const e=game.ents.find(e=>e.team==={team}&&e.type==='{t}');return e?[e.x,e.y]:null}})()")
     pg.mouse.click(*toScreen(*ent(0,'settler'))); pg.click('#btnDeploy'); pg.wait_for_timeout(100)

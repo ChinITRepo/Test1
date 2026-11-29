@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.tap('#ovNotes'); pg.wait_for_timeout(200); pg.screenshot(path='out/n1.png')
     sh = pg.evaluate("[document.getElementById('notesBody').scrollHeight, document.getElementById('notesBody').clientHeight]")
     pg.tap('#notesClose'); pg.wait_for_timeout(100)
-    pg.tap('#ovBtn'); pg.wait_for_timeout(200)
+    pg.tap('#menuSkirmish'); pg.tap('#ovBtn'); pg.wait_for_timeout(200)
     print('scroll/visible heights', sh, 'game running:', not pg.evaluate('game.paused'), errs)
     b.close()
 srv.shutdown()

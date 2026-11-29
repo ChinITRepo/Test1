@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8785/index.html'); pg.wait_for_timeout(400)
     pg.screenshot(path='out/start.png')
     for d in ['easy','normal','hard']:
-        pg.click(f'#diffRow button[data-d="{d}"]')
+        pg.evaluate("showScreen('skirmish')"); pg.click(f'#diffRow button[data-d="{d}"]')
         r = pg.evaluate("""(()=>{ newGame(); game.paused=false;
           deploy(game.ents.find(e=>e.team===0&&e.type==='settler'));
           let at3=null, firstHit=null;

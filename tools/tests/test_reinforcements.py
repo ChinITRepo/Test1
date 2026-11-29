@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 430, 'height': 860}, device_scale_factor=2, has_touch=True); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{mp}'); localStorage.setItem('mini-rts-difficulty','normal')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ window.realAI=runAI; runAI=()=>{}; window.U=n=>{for(let i=0;i<n;i++) update(0.05)}; window.mine=t=>game.ents.filter(e=>e.team===t&&isUnit(e)&&e.hp>0&&e.type!=='settler');
       const s=game.ents.find(e=>e.team===0&&e.type==='settler'); let k=0; while(k<20*60 && (s.boarded||s.landing||s.order)){ U(1); k++; }
       // the computer deploys when it's due (its Settler waits as long as yours took)

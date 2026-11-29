@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-faction','legion'); localStorage.removeItem('mini-rts-sandbox')")
     pg.goto(url); pg.wait_for_timeout(1500)
     pg.locator('#factionRow').screenshot(path=f'{out}/crest_buttons.png')
-    pg.set_viewport_size({'width': 900, 'height': 520}); pg.click('#ovBtn')
+    pg.set_viewport_size({'width': 900, 'height': 520}); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.evaluate("""(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); for(let i=0;i<5;i++) update(0.05);
       const h0=hqOf(0), h1=hqOf(1);
       // put a copy of each HQ (and a Barracks with its banner) side by side somewhere open, just for the picture

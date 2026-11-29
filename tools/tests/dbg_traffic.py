@@ -15,7 +15,7 @@ with sync_playwright() as p:
         pg = b.new_page(viewport={'width': 400, 'height': 300})
         pg.add_init_script(f"(()=>{{ let s={k+5}*7919+13; Math.random=()=>((s=(s*16807)%2147483647)/2147483647); }})()")
         pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}'); localStorage.setItem('mini-rts-difficulty','{d}')")
-        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+        pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         pg.evaluate("""(()=>{ window.__heat = new Float32Array(COLS * ROWS); const U = update; let t = 0;
           update = function (dt) { U(dt); t += dt; if (t < 1) return; t = 0;
             for (const e of game.ents) if (isCombat(e) && (game.time - (e.movedAt || -9)) < 1) window.__heat[cellIndex(e.x, e.y)]++; }; })()""")
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     # draw it over the map
     pg = b.new_page(viewport={'width': 1600, 'height': 1000})
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','{m}')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); pg.click('#ovBtn')
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(2500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     pg.add_style_tag(content="body > *:not(canvas){display:none !important} canvas{position:fixed;left:0;top:0}")
     pg.evaluate("""(heat)=>{ game.paused=true; for (const s of game.ents.filter(e=>e.type==='settler')) deploy(s); window.drawMinimap=()=>{};
       fog[0].vis.fill(1); fog[0].exp.fill(1); fogCanvas.getContext('2d').clearRect(0,0,fogCanvas.width,fogCanvas.height);

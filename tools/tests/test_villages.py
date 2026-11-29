@@ -18,7 +18,7 @@ with sync_playwright() as p:
         pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
         pg.goto(url); pg.evaluate(f"localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','{diffc}'); localStorage.setItem('mini-rts-faction','legion'); localStorage.removeItem('mini-rts-campaign'); localStorage.removeItem('mini-rts-sandbox')")
-        pg.goto(url); pg.wait_for_timeout(1200); pg.click('#ovBtn')
+        pg.goto(url); pg.wait_for_timeout(1200); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
         res[diffc] = json.loads(pg.evaluate("""(()=>{ for(const t of [0,1]) deploy(game.ents.find(e=>e.team===t&&e.type==='settler')); const U=n=>{for(let i=0;i<n;i++) update(0.05)}; U(5);
           const h0=hqOf(0), h1=hqOf(1); h0.hp=h0.maxHp=1e9; h1.hp=h1.maxHp=1e9; game.time=600; game.credits[1]=1e5;
           for(const f of fog[1].exp.keys()) fog[1].exp[f]=1;

@@ -24,7 +24,7 @@ SETUP = """(()=>{ runAI=()=>{}; for(const t of [0,1]) deploy(game.ents.find(e=>e
 def page(b, diffname):
     pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.evaluate(f"localStorage.setItem('mini-rts-map','large'); localStorage.setItem('mini-rts-difficulty','{diffname}')")
-    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); pg.click('#ovBtn'); pg.evaluate(SETUP)
+    pg.goto(f'http://127.0.0.1:{sys.argv[2]}/index.html'); pg.wait_for_timeout(1500); (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn')); pg.evaluate(SETUP)
     return pg, errs
 CRUSH = """(()=>{ clear(); const p=open(W/2-700,H/2,500); const t=spawn('light',1,p.x,p.y); const s=spawn('soldier',0,p.x+60,p.y); s.passive=true; s.hp=s.maxHp=1e9;
   let k=0; while(k<20*4 && s.hp>0){ s.x=p.x+60; s.y=p.y; s.order=null; U(1); k++; } return JSON.stringify({crushed:s.hp<=0, secs:k/20}); })()"""
