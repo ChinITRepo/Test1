@@ -5,6 +5,7 @@ const PATCH_NOTES = [
     version: '5.80', date: '29 Nov 2026', title: 'Legion 2 tweaks, tidier banners',
     changes: [
       'Messages no longer pile up on top of each other: a radio message, "Reinforcements have arrived" or "New construction options" that comes up while another is still showing goes just below it.',
+      'A mission\'s game report now names the mission (Legion 2 was saved as Legion 1, whose map it shares).',
       'Legion 2: landing craft keep apart, each in its own lane, and the Ashen ones fly red. The first Rocket Bikes come 5 seconds later, and the bikes at 2:00 now come by boat with the Buggies.',
     ],
   },

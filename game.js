@@ -7786,7 +7786,7 @@ function buildReport() {   // (a spectated game, v5.78: 'blue' and 'red' instead
 function buildReportRaw() {
   return {
     game: 'Mini RTS', version: (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0].version) || '?', saved: new Date().toISOString(),
-    map: mapChoice === 'random' ? `random-${randomSize} #${mapNumber}` : mapChoice, difficulty: difficulty, factions: { you: factionOf(0), enemy: factionOf(1) }, sandbox: !!game.sandbox, secondsPlayed: Math.round(game.time), result: game.over || 'in progress',
+    map: mapChoice === 'random' ? `random-${randomSize} #${mapNumber}` : mapChoice, mission: campaignId || undefined, difficulty: difficulty,   /* (mission: which campaign mission, v5.80; Legion 2 is played on Legion 1's map) */ factions: { you: factionOf(0), enemy: factionOf(1) }, sandbox: !!game.sandbox, secondsPlayed: Math.round(game.time), result: game.over || 'in progress',
     stats: { you: game.stats[0], enemy: game.stats[1] },
     made: { you: game.track.made[0], enemy: game.track.made[1] }, lost: { you: game.track.lost[0], enemy: game.track.lost[1] },
     byUnit: { you: reportHits(0), enemy: reportHits(1) },
@@ -7797,7 +7797,7 @@ function buildReportRaw() {
   };
 }
 async function saveReport() {
-  const r = buildReport(), name = 'mini-rts-report-' + r.map + '-' + r.difficulty + '-' + r.saved.slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  const r = buildReport(), name = 'mini-rts-report-' + (r.mission || r.map) + '-' + r.difficulty + '-' + r.saved.slice(0, 16).replace(/[:T]/g, '-') + '.json';
   const file = new File([JSON.stringify(r, null, 1)], name, { type: 'application/json' });
   try {   // on phones: the share sheet (save it to Files, or send it straight on)
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mini RTS game report' }); return; }
