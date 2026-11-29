@@ -7879,8 +7879,7 @@ const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];
 const L2_FOOT_FROM = [[170, 680], [170, 710], [170, 740]];   // the opening wave's Soldiers, a little way in from the western edge   // the cup's western opening, at the map's left edge
 const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
   { at: 0, bikes: 2, bikesAfter: 6 },   // the opening: 2 Rocket Bikes from the west, setting off at 0:06 (5 s later since your play test), at the base at about 0:15
-  { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
-  { at: 42, boats: [['buggy'], ['buggy']], joins: true },   // (joins: they march with the wave before, v5.80)
+  { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']], later: { after: 7, boats: [['buggy'], ['buggy']] } },   // (one wave since v5.82, your call: the Buggies' boats still put out 7 s behind, at 0:42, being faster, and the wave waits for them before it marches)
   { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat too)
   { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light'], ['light']], last: true },   // (the last wave: 2 Light Tanks and 15 Soldiers; the 2nd tank since your game, v5.80)
 ];
@@ -7910,9 +7909,10 @@ function legion2Update(M) {
     if (w.bikesAfter) { (M.later = M.later || []).push({ at: M.t + w.bikesAfter, bikes: w.bikes }); continue; }   // (the bikes follow on)
     for (let i = 0; i < (w.bikes || 0); i++) { const [x, y] = L2_BIKES_FROM[i % L2_BIKES_FROM.length]; const u = spawn('bike', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
     game.reinf = game.reinf || [];
-    (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true, group: w.joins ? M.wave - 2 : M.wave - 1 }); });
-    if (M.wave === 2) missionRadio('Command: Ashen boats on the beach! Soldiers coming your way.');
-    if (M.wave === 4) missionRadio('Command: Bikes and Buggies landing on the beach!');
+    const boats = (w.boats || []).map(units => ({ units, at: game.time })).concat(w.later ? w.later.boats.map(units => ({ units, at: game.time + w.later.after })) : []);
+    boats.forEach((b, i) => { game.reinf.push({ team: 1, at: b.at, units: b.units, dx: L2_DX[i % L2_DX.length], boat: true, group: M.wave - 1 }); });
+    if (M.wave === 2) missionRadio('Command: Ashen boats on the beach! Soldiers and Buggies coming your way.');
+    if (M.wave === 3) missionRadio('Command: Bikes and Buggies landing on the beach!');
     if (w.last) missionRadio('Command: This is their last push: fifteen men and two tanks. Hold on!');
   }
   // the Refinery's free Extractor waits for orders: a hint once it's out (your call)

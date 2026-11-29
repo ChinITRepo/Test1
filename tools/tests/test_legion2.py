@@ -1,7 +1,7 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
-# The Ashen (the user's timings): 2 Rocket Bikes from the west, at the base at about 0:15, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
-# at 0:42, 3 more bikes and 3 Buggies at 2:00, and last 2 Light Tanks and 15 Soldiers at 4:00. Each
+# The Ashen (the user's timings): 2 Rocket Bikes from the west, at the base at about 0:15, 2 boats of 5 Soldiers at 0:35 and 2 Buggies by boat 7 s later (one wave since v5.82),
+# (at 0:42), 3 more bikes and 3 Buggies at 2:00, and last 2 Light Tanks and 15 Soldiers at 4:00. Each
 # landing gathers at the beach's west end and sets off together at its slowest's pace; the Skylift can't be selected. Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
@@ -57,6 +57,9 @@ with sync_playwright() as p:
       obj: game.mission.obj.map(o=>o.text) })"""))
     print(t2)
     check(t2['ashen'].count('soldier') >= 8 and t2['ashen'].count('buggy') == 2, 'by 0:50 the boats have brought 10 Soldiers and 2 Buggies: %s' % t2['ashen'])
+    g = json.loads(pg.evaluate("JSON.stringify([...new Set(game.ents.filter(e=>e.team===1&&(e.type==='soldier'||e.type==='buggy')&&e.hp>0).map(e=>e.group))])"))
+    check(len(g) == 1, 'the 0:35 Soldiers and the 0:42 Buggies are one wave (groups %s)' % g)
+    check(any('of 4)' in o for o in t2['obj']), 'the objective counts 4 attacks: %s' % t2['obj'])
     if pics:
         pg.evaluate("cam.x=1560; cam.y=H-250; clampCam()"); pg.screenshot(path=f'{pics}/legion2_boats.png')
     # walk on in time (your side kept alive) and check the waves and the win

@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.82', date: '29 Nov 2026', title: 'Legion 2: four attacks',
+    changes: [
+      'Legion 2: the Soldiers landing at 0:35 and the Buggies landing at 0:42 now count as one attack, as they already marched in together. The Buggies\' boats still put out a few seconds later, and the attack waits for them on the beach. The mission now has 4 attacks to beat instead of 5.',
+    ],
+  },
+  {
     version: '5.81', date: '29 Nov 2026', title: 'Tanks bite harder, the Ashen economy fixed',
     changes: [
       'Light and Heavy Tank shells do a bit more to infantry: a third of their damage instead of a quarter. A Light Tank kills a Soldier in 6 shots instead of 8, a Heavy Tank in 3 instead of 4.',
