@@ -9,6 +9,7 @@ const PATCH_NOTES = [
       'Normal now builds a Nuclear Reactor late in the game, so you meet its Laser Turrets and strikes too (still no Heavy Tanks on Normal).',
       'The Ashen computer adds a Laser Turret once its Reactor is up. The Legion computer builds a Missile Turret at home, and a second once it has seen a Veil: its motion sensors find them.',
       'The Ashen computer builds its first Veil as soon as it has a Tech Centre.',
+      'Rocket Soldiers do less to vehicles: 1.5x instead of 2x (60 a rocket), so a Light Tank takes 6 rockets instead of 5. Heavy Tanks, aircraft and buildings take the same as before.',
       'Bulwark: health 500 down to 400, and its machine gun now does the same damage as a Scout Buggy\'s (4 a shot, was 5).',
     ],
   },
