@@ -1,0 +1,63 @@
+v5.79 Medium spectated test (29 Nov 2026): 25 Legion vs Ashen computer games, Huge, Hard, random maps (seeds from random.seed(579)), 40-minute cap. Commit d04316b (Bulwark nerf included).
+Tools: sim/spectate_batch.py, sim/spectate_analyse.py. Raw results were in the session scratchpad.
+
+games 25 (errors 0), timeouts at 40 min 9
+wins: {'legion': 11, 'ashen': 5}  median length 24:11
+  legion: income per 10 min median $22462
+  ashen: income per 10 min median $20736
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   heli       2.11  made 135  lost  90 (66%)  kills 747
+   rocket     2.04  made 740  lost 601 (81%)  kills 829
+   sniper     1.42  made 365  lost 279 (76%)  kills 771
+   soldier    1.08  made 1476  lost 1048 (71%)  kills 728
+   mrl        0.81  made  71  lost  50 (70%)  kills 229
+   bulwark    0.70  made 154  lost 110 (71%)  kills 426
+   artillery  0.66  made 114  lost  92 (80%)  kills 169
+   grenadier  0.57  made 700  lost 418 (59%)  kills 315
+   light      0.36  made 106  lost  62 (58%)  kills 127
+   heavy      0.33  made  93  lost  37 (39%)  kills 111
+   buggy      0.23  made 156  lost 155 (99%)  kills 67
+ ashen:
+   rocket     1.33  made 1259  lost 1238 (98%)  kills 1005
+   veil       1.21  made 121  lost  75 (61%)  kills 363
+   soldier    0.82  made 1377  lost 1422 (103%)  kills 560
+   bike       0.73  made 451  lost 380 (84%)  kills 515
+   stalker    0.69  made 254  lost 122 (48%)  kills 312
+   flamer     0.51  made 274  lost 238 (86%)  kills 187
+   artillery  0.34  made  96  lost  75 (78%)  kills 88
+   buggy      0.27  made 158  lost 170 (107%)  kills 82
+   flametank  0.24  made 108  lost  87 (80%)  kills 103
+   light      0.23  made 157  lost 101 (64%)  kills 130
+
+tech (games where it came / median time):
+  legion: reactor 22/25 @9:12, satellite 20/25 @11:49, missile 20/25 @7:36, heavy 19/25 @12:29; strikes per game 3.3
+  ashen: reactor 19/25 @8:46, satellite 18/25 @11:37, laser 15/25 @10:18, veil 18/25 @7:53; strikes per game 3.0
+
+Per game (seed, who won, minutes, earned blue / red):
+520122 blue=ashen The Legion won (red) 13 25167 43067
+611752 blue=ashen The Legion won (red) 20 33601 58784
+449349 blue=ashen The Legion won (red) 10 6998 24962
+431406 blue=legion The Ashen won (red) 31 51734 65734
+204914 blue=ashen The Legion won (red) 21 30934 47733
+182137 blue=ashen The Legion won (red) 11 30500 41030
+247693 blue=ashen The Ashen won (blue) 35 82900 39967
+392663 blue=ashen The Legion won (red) 6 9787 11400
+963592 blue=legion in progress 40 95827 103947
+451628 blue=ashen The Legion won (red) 6 18591 17070
+857087 blue=legion The Legion won (blue) 27 76994 41687
+554655 blue=ashen The Ashen won (blue) 35 86849 52727
+781660 blue=legion in progress 40 55433 113817
+133711 blue=legion The Ashen won (red) 32 71933 91750
+535269 blue=ashen in progress 40 95932 97905
+845373 blue=ashen The Ashen won (blue) 33 84766 75195
+142004 blue=legion in progress 40 88633 82268
+898859 blue=legion in progress 40 87667 94227
+821580 blue=legion The Legion won (blue) 20 64436 26100
+925188 blue=ashen in progress 40 87134 21367
+812766 blue=legion in progress 40 121267 62447
+653526 blue=legion in progress 40 74667 99391
+583950 blue=legion The Legion won (blue) 31 58348 49233
+818028 blue=legion in progress 40 90850 82044
+896580 blue=legion The Legion won (blue) 35 69995 59200
