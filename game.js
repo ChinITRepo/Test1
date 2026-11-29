@@ -300,7 +300,7 @@ const STATS = {
   mrl:       { hp: 200, speed: 50, r: 15, sight: 180, range: 200, minRange: 90, dmg: 23, cooldown: 2, siege: true, salvo: 2, salvoGap: 0.12, splash: 35, flight: 0.5, arc: 22, spread: 22, vsBuilding: 1.5, vsVehicle: 0.8 },   // (range 300 until v5.78, your call) // Rocket Launcher (v5.69): fragile, long range. v5.72 (your call): 2 fast missiles every 2 s (was a salvo of 6 slow rockets every 8 s; damage per missile 30 to 23 so its damage per second stays about the same)
   artillery: { hp: 120, speed: 40, r: 13, sight: 150, range: 250, minRange: 80, dmg: 45, cooldown: 4, siege: true, splash: 40, flight: 1.3, spread: 14, vsBuilding: 3, vsVehicle: 0.6 },   // (speed 32 until v5.62, +25%) // (speed 28 until v5.56)
   sniper:    { hp: 45,  speed: 56, r: 9,  sight: 220, range: 160, dmg: 75, cooldown: 2.7, vsVehicle: 0.15, vsBuilding: 0.1, reveal: 0.5 },   // (speed 46 until v5.62; 56 since, swapped with the Rocket Soldier) // one-shots infantry from far away; useless vs vehicles
-  rocket:    { hp: 55,  speed: 58, r: 9,  sight: 170, range: 130, dmg: 40, cooldown: 2.5, rocket: true, vsVehicle: 1.5, vsHeavy: 2,   /* (vsVehicle 2 until v5.79, your call: one $200 Rocket Soldier traded evenly with an $850 Light Tank; Heavy Tanks, aircraft and buildings unchanged) */ vsBuilding: 2, vsInfantry: 0.4, vsAir: 1 },   // (vsAir 1.5 until v5.65: 8 rockets bring down a helicopter, was 5)   // (speed 45 until v5.62; 58 since, swapped with the Sniper) // (vsHeavy 1.5 until v5.50: Heavy Tanks were too hard to stop)   // (and the only soldier that can hit aircraft)
+  rocket:    { hp: 55,  speed: 58, r: 9,  sight: 170, range: 130, dmg: 40, cooldown: 2.5, rocket: true, vsVehicle: 1.5, vsHeavy: 1.5,   /* (vsVehicle and vsHeavy 2 until v5.79, your calls: one $200 Rocket Soldier traded evenly with an $850 Light Tank; Heavy Tanks the same as other vehicles; aircraft and buildings unchanged) */ vsBuilding: 2, vsInfantry: 0.4, vsAir: 1 },   // (vsAir 1.5 until v5.65: 8 rockets bring down a helicopter, was 5)   // (speed 45 until v5.62; 58 since, swapped with the Sniper) // (vsHeavy 1.5 until v5.50: Heavy Tanks were too hard to stop)   // (and the only soldier that can hit aircraft)
   // attack helicopter: flies over everything, fires 8 missiles (6 of 35 until v5.49.2), then goes home to its Helipad to reload (about 10 s) and patch up
   airlift:   { hp: 400, speed: 100, r: 21, sight: 200, air: true, carry: 5 },   // Skylift (v5.76, your design): a twin-rotor transport for 5 infantry, unarmed; nobody's (missions only, not on any build list)
   heli:      { hp: 300, speed: 112, r: 14, sight: 220, range: 140, dmg: 45, cooldown: 1.0, air: true, ammo: 8, reload: 10, repair: 3, vsVehicle: 1.5, vsBuilding: 1, vsInfantry: 0.5 },   // (speed 90 until v5.62, +25%) // anti-vehicle: double vs vehicles & buildings, weak vs infantry
@@ -3409,7 +3409,10 @@ function runAI(dt) {
     ? armour > 0 && of('rocket').length + qOf('rocket') < Math.min(D.antiArmor, Math.ceil(armour))
     : (ai.seenBuggies || 0) > 0 && of('rocket').length + qOf('rocket') < Math.min(6, ai.seenBuggies));
   const wantFlamer = D.techUnits && unlocked(1, 'flamer') && (ai.seen && ai.seen.infantry >= 6) && of('flamer').length + qOf('flamer') < D.techUnits + 1;
-  const stalkerCap = Math.min(STALKERS_BY[D.label] || 2, Math.max(2, (ai.forestPosts || aiForestPosts()).length * 2));
+  // (v5.79, your call: the forest posts wait until its first wave has gone or 6 minutes, whichever comes first; until then it keeps 2 Stalkers at home:
+  // spending $1,800 on 6 Stalkers at 3:00 and posting them away left its base empty, and the Legion's first wave killed its HQ at 5-7 minutes)
+  const forestOn = D.label === 'Mission' || (ai.wavesSent || 0) >= 1 || game.time >= 360;
+  const stalkerCap = Math.min(forestOn ? STALKERS_BY[D.label] || 2 : 2, Math.max(2, (ai.forestPosts || aiForestPosts()).length * 2));
   const wantStalker = unlocked(1, 'stalker') && game.time > 180 && of('stalker').length + qOf('stalker') < stalkerCap;   // the Ashen's Stalkers (v5.75): enough to hold its forest posts, 2 a post (v5.78)
   const wantSniper = unlocked(1, 'sniper') && game.time > 240 && (of('sniper').length + qOf('sniper') < D.snipers || (ai.harassWant && !qOf('sniper')));   // (or one to harass your base, v5.66)   // (the ones it has go up the plateaus first)
   // engineers: a repairer only when something is badly damaged, and now and then a raider sent the long way round to steal a building
@@ -3578,7 +3581,7 @@ function runAI(dt) {
   if (spareNow && D.garrison) aiGarrisonDerricks(army, spare, surplus ? 5 : D.garrison);
   if (surplus) aiManOutposts(army, spare);
   aiHeal(army, of('medbay').find(b => b.built));
-  aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78)
+  if (D.label === 'Mission' || (ai.wavesSent || 0) >= 1 || game.time >= 360) aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78; from its first wave or 6 minutes since v5.79)
   aiBulwarks(army, rally);   // the Legion carry infantry in their Bulwarks (v5.78)
 
   // defend: if your units come near its base, the guards and everyone gathering (and any wave close to home) fight back
@@ -3592,7 +3595,7 @@ function runAI(dt) {
       if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (nearly dead, on its way to the Medbay: let it go, v5.78)
       // posted units and waves out in the field stay put, unless the HQ itself is under threat: then waves within reach come home
       const far = Math.hypot(u.x - hq.x, u.y - hq.y);
-      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && far > 700) continue;
+      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost') && far > 700) continue;   // (the forest Stalkers come home from any post, v5.79: they stood in the trees while the HQ fell; back to their posts afterwards)
       if (u.role === 'wave' && far > (hqThreat ? 1600 : 700)) continue;
       if (u.order && u.order.type === 'attack' && byId(u.order.target)) continue;
       const t = nearest(u, intruders);
