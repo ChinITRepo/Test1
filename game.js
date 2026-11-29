@@ -1283,6 +1283,7 @@ const canHit = (e, t) => t.air ? !!(e.type === 'rocket' || STATS[e.type].antiAir
 // Value destroyed = the share of the target's health taken off, times its price (things with no price, like Civilians and the HQ, count as $0).
 function hurt(t, amount, srcType, srcTeam) {
   if (amount <= 0 || t.hp <= 0) return;
+  if (t.type === 'veil') t.revealT = Math.max(t.revealT || 0, 2);   // (taking a hit gives the Veil away for 2 s, v5.76)
   if (game.track && srcType && (srcTeam === 0 || srcTeam === 1) && (t.team === 0 || t.team === 1) && t.team !== srcTeam) {
     const h = game.track.hits[srcTeam], k = h[srcType] || (h[srcType] = { kills: 0, killValue: 0, damageValue: 0 });
     k.damageValue += Math.min(amount, t.hp) / t.maxHp * (COST[t.type] || 0);
@@ -1484,10 +1485,7 @@ function updateFog() {
 
 // soldiers in a forest can't be seen unless an enemy unit is close, or they've just fired
 function hiddenFrom(e, team) {
-  if (e.type === 'veil') {   // (v5.75)
-    if (e.revealT > 0 || (terrainAt(e.x, e.y) !== T.FOREST && (e.stillT || 0) < 2)) return false;
-    return !game.ents.some(o => o.team === team && isUnit(o) && Math.abs(o.x - e.x) < 80 && Math.abs(o.y - e.y) < 80 && Math.hypot(o.x - e.x, o.y - e.y) < 80);
-  }
+  if (e.type === 'veil') return !(e.revealT > 0);   // the Veil (v5.76, your call): invisible all the time, moving or not, enemies close or not, except for 2 s after it fires or is hit
   if (!isInfantry(e) || e.revealT > 0 || terrainAt(e.x, e.y) !== T.FOREST) return false;
   return !game.ents.some(o => o.team === team && isUnit(o) && Math.abs(o.x - e.x) < 90 && Math.abs(o.y - e.y) < 90 &&
     Math.hypot(o.x - e.x, o.y - e.y) < 90);
@@ -3413,6 +3411,7 @@ function runAI(dt) {
     : wantArty && (!wantTank || lights + heavies >= 1) ? 'artillery'
     : wantMrl && lights + heavies >= 1 ? 'mrl'
     : wantFlameTank && lights + heavies >= 1 ? 'flametank'
+    : wantVeil && veils < 1 && lights + heavies >= 1 ? 'veil'   // (its first Veil before more Rocket Bikes, v5.76)
     : wantBike && lights + heavies >= 1 ? 'bike'
     : wantVeil && lights + heavies >= 1 ? 'veil'
     : wantBulwark && lights + heavies >= 1 ? 'bulwark'

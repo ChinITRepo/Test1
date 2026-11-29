@@ -1,6 +1,5 @@
 # v5.75: the Sniper moves to the Legion; the Ashen get the Stalker (forest infantry: in a forest hidden even when firing,
-# full speed, +50% damage) and the Veil (ambush truck: hidden once still for 2 s or in a forest; seen when moving in the
-# open, for 2 s after firing, or with an enemy within 80; a pair of anti-tank rockets every 4 s since v5.76).
+# full speed, +50% damage) and the Veil (since v5.76 invisible all the time except for 2 s after it fires or is hit; a pair of anti-tank rockets every 4 s since v5.76).
 # Usage: python3 tests/test_stalker_veil.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -57,7 +56,7 @@ with sync_playwright() as p:
       let k=0; while(k<20*8 && v.order){ watcher.order=null; U(1); k++; } U(20); out.veilStill1s=hiddenFrom(v,1); U(30); out.veilStill=hiddenFrom(v,1);
       const tank=spawn('light',1,s2.x+150,s2.y+30); tank.passive=true; tank.cooldown=1e9; v.passive=false; v.order={type:'attack',target:tank.id}; const hp0=tank.hp; let j=0; while(j<20*4 && tank.hp===hp0){ tank.order=null; sight(); U(1); j++; }
       U(4); out.veilAfterFiring=hiddenFrom(v,1); out.volley=Math.round(hp0-tank.hp); v.order=null; v.passive=true; tank.hp=0; U(20*3); out.veilLater=hiddenFrom(v,1);
-      watcher.x=v.x+50; watcher.y=v.y; U(1); out.veilClose=hiddenFrom(v,1);
+      watcher.x=v.x+50; watcher.y=v.y; U(1); out.veilClose=hiddenFrom(v,1); hurt(v,5,'soldier',1); out.veilHit=hiddenFrom(v,1); U(20*3); out.veilAfterHit=hiddenFrom(v,1);
       // v5.76: the Rocket Bike needs no Power Plant (nothing built here but the HQ: the Flamethrower still does); the Veil fires every 4 s
       out.bikeNoPower=unlocked(0,'bike') && !unlocked(0,'flamer');
       const s4=open(200); const v4=spawn('veil',0,s4.x,s4.y); v4.hp=v4.maxHp=1e9; const t4=spawn('heavy',1,s4.x+150,s4.y); t4.hp=t4.maxHp=1e9; t4.passive=true; t4.cooldown=1e9; v4.order={type:'attack',target:t4.id};
@@ -84,10 +83,10 @@ with sync_playwright() as p:
     check(r['forest']['hiddenAfter'] is True and r['open']['hiddenAfter'] is False, 'a Stalker in a forest stays hidden after firing (out in the open it is seen)')
     check(r['forest']['secs'] < r['open']['secs'], 'and kills faster from the trees: %s s vs %s s in the open' % (r['forest']['secs'], r['open']['secs']))
     check(r['stalkerForest'] > r['soldierForest'] * 1.4, 'it moves at full speed in a forest (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
-    check(r['veilMoving'] is False and r['veilStill1s'] is False and r['veilStill'] is True, 'the Veil is seen while moving, still seen 1 s after stopping, hidden after 2 s')
+    check(r['veilMoving'] is True and r['veilStill1s'] is True and r['veilStill'] is True, 'the Veil stays invisible while moving and standing still (since v5.76)')
     check(r['volley'] >= 180, 'its rocket pair hits a Light Tank for %d (60 each since v5.76, x1.6 vs vehicles)' % r['volley'])
     check(r['veilAfterFiring'] is False and r['veilLater'] is True, 'firing gives it away for a moment, then it hides again')
-    check(r['veilClose'] is False, 'an enemy right next to it sees it')
+    check(r['veilClose'] is True and r['veilHit'] is False and r['veilAfterHit'] is True, 'an enemy right next to it still can\'t see it; taking a hit gives it away for 2 s, then it vanishes again')
     if pics:
         pg.evaluate("""(()=>{ const fp=forest(); const a=spawn('stalker',0,fp.x,fp.y); a.facing=Math.PI; const b2=spawn('stalker',0,fp.x-60,fp.y+30); b2.facing=0;
           const s=open(120); const v=spawn('veil',0,s.x,s.y); v.facing=0.3; v.stillT=0; const v2=spawn('veil',0,s.x+70,s.y+20); v2.facing=0.3; v2.stillT=5;
