@@ -1,4 +1,4 @@
-# v5.74: the Ashen's Rocket Bike (War Factory + Power Plant, $400): fast, fires two homing rockets at once (vehicles first),
+# v5.74: the Ashen's Rocket Bike (War Factory, no Power Plant since v5.76, $400): fast, fires two homing rockets at once (vehicles first),
 # rides through forests, can't hit aircraft. Rocket Soldiers are shared by both factions. The computer (as the Ashen) builds bikes.
 # Usage: python3 tests/test_bike.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json

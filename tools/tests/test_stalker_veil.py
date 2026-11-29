@@ -1,6 +1,6 @@
 # v5.75: the Sniper moves to the Legion; the Ashen get the Stalker (forest infantry: in a forest hidden even when firing,
 # full speed, +50% damage) and the Veil (ambush truck: hidden once still for 2 s or in a forest; seen when moving in the
-# open, for 2 s after firing, or with an enemy within 80; a pair of big anti-tank rockets, then a long reload).
+# open, for 2 s after firing, or with an enemy within 80; a pair of anti-tank rockets every 4 s since v5.76).
 # Usage: python3 tests/test_stalker_veil.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -58,6 +58,11 @@ with sync_playwright() as p:
       const tank=spawn('light',1,s2.x+150,s2.y+30); tank.passive=true; tank.cooldown=1e9; v.passive=false; v.order={type:'attack',target:tank.id}; const hp0=tank.hp; let j=0; while(j<20*4 && tank.hp===hp0){ tank.order=null; sight(); U(1); j++; }
       U(4); out.veilAfterFiring=hiddenFrom(v,1); out.volley=Math.round(hp0-tank.hp); v.order=null; v.passive=true; tank.hp=0; U(20*3); out.veilLater=hiddenFrom(v,1);
       watcher.x=v.x+50; watcher.y=v.y; U(1); out.veilClose=hiddenFrom(v,1);
+      // v5.76: the Rocket Bike needs no Power Plant (nothing built here but the HQ: the Flamethrower still does); the Veil fires every 4 s
+      out.bikeNoPower=unlocked(0,'bike') && !unlocked(0,'flamer');
+      const s4=open(200); const v4=spawn('veil',0,s4.x,s4.y); v4.hp=v4.maxHp=1e9; const t4=spawn('heavy',1,s4.x+150,s4.y); t4.hp=t4.maxHp=1e9; t4.passive=true; t4.cooldown=1e9; v4.order={type:'attack',target:t4.id};
+      let volleys=0, last=1e9, kv=0, firstAt=null; while(kv<20*14){ t4.order=null; t4.x=s4.x+150; t4.y=s4.y; sight(); U(1); kv++; if(t4.hp<last-1){ if(firstAt===null) firstAt=kv; else if(kv-firstAt<=20*12) {} volleys+=(t4.hp<last-50)?1:0; } last=t4.hp; }
+      out.veilRate={volleys, dmg:Math.round(1e9-t4.hp)}; v4.hp=0; t4.hp=0; U(2);
       // the knife (v5.76): an enemy Soldier right beside it, out in the open, dies to two stabs, well before the rifle would kill it
       const s3=open(140); const kn=spawn('stalker',0,s3.x,s3.y); kn.hp=kn.maxHp=1e9; const vic=spawn('soldier',1,s3.x+18,s3.y); vic.passive=true; vic.cooldown=1e9; let kk=0, stabs=0, prev=0;
       while(kk<20*6 && vic.hp>0){ vic.order=null; vic.x=s3.x+18; vic.y=s3.y; U(1); kk++; if(kn.stabT>prev) stabs++; prev=kn.stabT; }
@@ -67,13 +72,15 @@ with sync_playwright() as p:
       out.forestSight={stalker:look('stalker'), soldier:look('soldier')};
       return JSON.stringify(out); })()"""))
     print(r)
+    check(r['bikeNoPower'], 'the Rocket Bike needs no Power Plant (the Flamethrower still does)')
+    check(r['veilRate']['volleys'] >= 3, 'the Veil fires a pair every 4 s: %d volleys in 14 s (%d damage to a Heavy Tank)' % (r['veilRate']['volleys'], r['veilRate']['dmg']))
     check(r['knife']['dead'] and r['knife']['secs'] <= 1.2, 'up close it uses its knife: an enemy Soldier beside it dies in %s s (two stabs; the rifle takes about 2.9 s)' % r['knife']['secs'])
     check(r['forestSight']['stalker'] > r['forestSight']['soldier'] and r['forestSight']['stalker'] >= 10, 'in a forest it sees normally: %d of 16 points 150 away, where a Soldier in the same trees sees %d' % (r['forestSight']['stalker'], r['forestSight']['soldier']))
     check(r['forest']['hiddenAfter'] is True and r['open']['hiddenAfter'] is False, 'a Stalker in a forest stays hidden after firing (out in the open it is seen)')
     check(r['forest']['secs'] < r['open']['secs'], 'and kills faster from the trees: %s s vs %s s in the open' % (r['forest']['secs'], r['open']['secs']))
     check(r['stalkerForest'] > r['soldierForest'] * 1.4, 'it moves at full speed in a forest (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
     check(r['veilMoving'] is False and r['veilStill1s'] is False and r['veilStill'] is True, 'the Veil is seen while moving, still seen 1 s after stopping, hidden after 2 s')
-    check(r['volley'] >= 200, 'its rocket pair hits a Light Tank for %d' % r['volley'])
+    check(r['volley'] >= 180, 'its rocket pair hits a Light Tank for %d (60 each since v5.76, x1.6 vs vehicles)' % r['volley'])
     check(r['veilAfterFiring'] is False and r['veilLater'] is True, 'firing gives it away for a moment, then it hides again')
     check(r['veilClose'] is False, 'an enemy right next to it sees it')
     if pics:
