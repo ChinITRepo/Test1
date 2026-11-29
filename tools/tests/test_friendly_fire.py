@@ -31,7 +31,7 @@ with sync_playwright() as p:
         U(after||10); sh.order=null; sh.passive=true; const res={tgt:+(1e6-tg.hp).toFixed(1), friend:+(1e6-fr.hp).toFixed(1), enemy:+(1e6-en.hp).toFixed(1)}; for(const u of [sh,tg,fr,en]) u.hp=0; U(2); return res; };
       const out={};
       out.grenade=shot('grenadier','soldier',80,20);
-      out.mrl=shot('mrl','light',220,30);
+      out.mrl=shot('mrl','light',170,30);
       out.rocket=shot('rocket','light',110,12);
       out.tank=shot('light','soldier',110,6);
       // v5.76: a destroyed Flame Tank no longer explodes; a Flamethrower still can (35%%): friend close by hurt more than an enemy further out
