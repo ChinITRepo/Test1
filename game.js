@@ -1484,8 +1484,11 @@ function updateFog() {
 }
 
 // soldiers in a forest can't be seen unless an enemy unit is close, or they've just fired
+// Missile Turrets' motion sensors (v5.76, your call): they pick up a Veil anywhere within the turret's range (230), so the
+// turret, and every unit of its side, can see and shoot it there
+const motionSensed = (v, team) => game.ents.some(t => t.type === 'missile' && t.team === team && t.built && t.hp > 0 && Math.abs(t.x - v.x) < STATS.missile.range && Math.abs(t.y - v.y) < STATS.missile.range && Math.hypot(t.x - v.x, t.y - v.y) < STATS.missile.range);
 function hiddenFrom(e, team) {
-  if (e.type === 'veil') return !(e.revealT > 0);   // the Veil (v5.76, your call): invisible all the time, moving or not, enemies close or not, except for 2 s after it fires or is hit
+  if (e.type === 'veil') return !(e.revealT > 0) && !motionSensed(e, team);   // the Veil (v5.76, your call): invisible all the time, moving or not, enemies close or not, except for 2 s after it fires or is hit, or inside a Missile Turret's motion sensors
   if (!isInfantry(e) || e.revealT > 0 || terrainAt(e.x, e.y) !== T.FOREST) return false;
   return !game.ents.some(o => o.team === team && isUnit(o) && Math.abs(o.x - e.x) < 90 && Math.abs(o.y - e.y) < 90 &&
     Math.hypot(o.x - e.x, o.y - e.y) < 90);
@@ -2590,6 +2593,14 @@ function updateTower(e, dt) {
   // the Laser and Missile Turrets react to an enemy they can see within their sight (a little beyond their range), v5.65:
   // the Missile Turret's lights turn red, and the Laser only starts charging (and its legs spinning) once it has spotted one
   if (e.type === 'laser' || e.type === 'missile') e.spotted = !!(t || findEnemyNear(e, s.sight));
+  if (e.type === 'missile') {   // motion sensors (v5.76): note each Veil they pick up, once each time it comes into range
+    e.sensed = e.sensed || {};
+    for (const v of game.ents) if (v.type === 'veil' && v.team !== e.team && v.hp > 0) {
+      const inR = Math.hypot(v.x - e.x, v.y - e.y) < s.range;
+      if (inR && !e.sensed[v.id]) { e.sensed[v.id] = true; e.pulse = game.time; if (e.team === 0 || v.team === 0) game.effects.push({ kind: 'text', x: v.x, y: v.y - 24, text: 'Motion detected', t: 0, color: e.team === 0 ? '#7dff7d' : '#ff9a7a' }); }
+      else if (!inR) delete e.sensed[v.id];
+    }
+  }
   if (e.type === 'laser') {   // its three legs turn round the core, faster and faster as it charges; with nothing in sight the charge drains away and they slow to a stop
     if (!e.spotted) e.cooldown = Math.min(s.cooldown, e.cooldown + 2 * dt);
     const charge = Math.max(0, Math.min(1, 1 - e.cooldown / s.cooldown)), want = e.spotted ? 0.4 + 13.6 * charge * charge : 0;
@@ -6416,7 +6427,14 @@ function drawDefence(e) {
   ctx.save(); ctx.translate(e.x, e.y);
   if (e.type === 'mg') TURRET_ART.mg(c, a, e.cooldown > s.cooldown - 0.07);
   else if (e.type === 'cannon') TURRET_ART.cannon(c, a, e.cooldown > s.cooldown - 0.1);
-  else if (e.type === 'missile') TURRET_ART.missile(c, a, justFired, now * 2.2 + e.id, e.spotted ? 0.65 + 0.35 * Math.sin(now * 9) : 0);   // (red lights only while it has an enemy in sight, v5.65)
+  else if (e.type === 'missile') {
+    TURRET_ART.missile(c, a, justFired, now * 2.2 + e.id, e.spotted ? 0.65 + 0.35 * Math.sin(now * 9) : 0);
+    const h = s.size / 2;   // the motion sensor (v5.76): a short mast on the front corner with a blinking green eye and a small spinning vane
+    ctx.fillStyle = '#3a3f44'; ctx.fillRect(h - 9, -h + 4, 3, 7);
+    ctx.fillStyle = (now * 2 + e.id) % 1 < 0.5 ? '#7dff7d' : '#2f6f3a'; ctx.beginPath(); ctx.arc(h - 7.5, -h + 4, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c9ced3'; ctx.lineWidth = 1.2; const va = now * 5 + e.id; ctx.beginPath(); ctx.moveTo(h - 7.5 - Math.cos(va) * 4, -h + 4 - Math.sin(va) * 1.5); ctx.lineTo(h - 7.5 + Math.cos(va) * 4, -h + 4 + Math.sin(va) * 1.5); ctx.stroke();
+    if (e.pulse !== undefined && game.time - e.pulse < 1.2) { const k = (game.time - e.pulse) / 1.2; ctx.strokeStyle = `rgba(125,255,125,${0.6 * (1 - k)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 20 + k * (s.range - 20), 0, Math.PI * 2); ctx.stroke(); }
+  }   // (red lights only while it has an enemy in sight, v5.65)
   else if (e.type === 'laser') TURRET_ART.laser(c, a, e.spotted ? Math.max(0, Math.min(1, 1 - e.cooldown / s.cooldown)) : 0, e.spin || 0, justFired ? 1 - (game.time - e.fired) / 0.3 : 0);
   else if (e.type === 'sam') TURRET_ART.sam(c, a, e.up || 0, e.fired !== undefined && game.time - e.fired < 0.25);
   ctx.restore();

@@ -66,6 +66,10 @@ with sync_playwright() as p:
       const snipe=(x,y,tx,ty)=>{ const sn=spawn('sniper',0,x,y); sn.hp=sn.maxHp=1e9; sn.passive=false; const f=spawn('soldier',1,tx,ty); f.passive=true; f.cooldown=1e9; f.hp=f.maxHp=1e6; sn.order={type:'attack',target:f.id};
         let k=0; while(k<20*5){ f.order=null; f.x=tx; f.y=ty; sn.x=x; sn.y=y; sn.nav=null; sight(); U(1); k++; } const hit=f.hp<1e6, r=Math.round(rangeOf(sn)); sn.hp=0; f.hp=0; U(2); return {hit, range:r}; };
       out.sniperForest=snipe(fp.x, fp.y, fp.x-120, fp.y); const s5=open(160); out.sniperOpen=snipe(s5.x, s5.y, s5.x+120, s5.y);
+      // v5.76: a Legion Missile Turret's motion sensors pick up a Veil within its range (230): it can be seen and shot there, not beyond
+      const s6=open(260); const mt=mk('missile',1,s6.x,s6.y); const vn=spawn('veil',0,s6.x+150,s6.y), vf=spawn('veil',0,s6.x+330,s6.y); for(const v of [vn,vf]){ v.passive=true; v.hp=v.maxHp=1e6; }
+      sight(); U(2); out.sensor={near:hiddenFrom(vn,1), far:hiddenFrom(vf,1)}; const hpN=vn.hp; let km=0; while(km<20*8 && vn.hp===hpN){ vn.order=null; vf.order=null; sight(); U(1); km++; } out.sensor.shotNear=vn.hp<hpN; out.sensor.farUntouched=vf.hp===vf.maxHp;
+      out.sensor.note=game.effects.some(f=>f.kind==='text'&&f.text==='Motion detected'); for(const x of [mt,vn,vf]) x.hp=0; U(2);
       // the knife (v5.76): an enemy Soldier right beside it, out in the open, dies to two stabs, well before the rifle would kill it
       const s3=open(140); const kn=spawn('stalker',0,s3.x,s3.y); kn.hp=kn.maxHp=1e9; const vic=spawn('soldier',1,s3.x+18,s3.y); vic.passive=true; vic.cooldown=1e9; let kk=0, stabs=0, prev=0;
       while(kk<20*6 && vic.hp>0){ vic.order=null; vic.x=s3.x+18; vic.y=s3.y; U(1); kk++; if(kn.stabT>prev) stabs++; prev=kn.stabT; }
@@ -78,6 +82,8 @@ with sync_playwright() as p:
     check(r['bikeNoPower'], 'the Rocket Bike needs no Power Plant (the Flamethrower still does)')
     check(r['veilRate']['volleys'] >= 3, 'the Veil fires a pair every 4 s: %d volleys in 14 s (%d damage to a Heavy Tank)' % (r['veilRate']['volleys'], r['veilRate']['dmg']))
     check(r['sniperForest']['range'] == 80 and not r['sniperForest']['hit'] and r['sniperOpen']['range'] == 160 and r['sniperOpen']['hit'], 'a Sniper in a forest has half its range (%d, was 160) and can\'t reach a Soldier 120 away; in the open it can (%s)' % (r['sniperForest']['range'], r['sniperOpen']))
+    se = r['sensor']
+    check(se['near'] is False and se['far'] is True and se['shotNear'] and se['farUntouched'], 'a Missile Turret\'s motion sensors expose a Veil 150 away (and shoot it), not one 330 away: %s' % se)
     check(r['knife']['dead'] and r['knife']['secs'] <= 1.2, 'up close it uses its knife: an enemy Soldier beside it dies in %s s (two stabs; the rifle takes about 2.9 s)' % r['knife']['secs'])
     check(r['forestSight']['stalker'] > r['forestSight']['soldier'] and r['forestSight']['stalker'] >= 10, 'in a forest it sees normally: %d of 16 points 150 away, where a Soldier in the same trees sees %d' % (r['forestSight']['stalker'], r['forestSight']['soldier']))
     check(r['forest']['hiddenAfter'] is True and r['open']['hiddenAfter'] is False, 'a Stalker in a forest stays hidden after firing (out in the open it is seen)')
