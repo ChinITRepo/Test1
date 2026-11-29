@@ -2,6 +2,24 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.76', date: '29 Nov 2026', title: 'Campaign: Legion 1',
+    changes: [
+      'Campaign mode has started. A Campaign button on the start screen lists the missions; Legion 1, Beachhead, is ready to play. It has its own map with mountains to wind round, you get no HQ, 15 Soldiers and 2 Buggies come ashore by boat and 2 Engineers a minute later, and the goal is to capture the Ashen Headquarters. Missions have a briefing, an objectives list, radio messages and no income.',
+      'New: the Skylift, a twin-rotor transport helicopter for 5 infantry. It is not on any build list: missions give you one or fly troops in with it. It lands to load and unload, and if it is shot down everyone aboard dies.',
+      '"Reinforcements have arrived" flashes on screen when reinforcement boats land or a mission Skylift drops troops.',
+      'Settlers now carry their faction\'s crest instead of a star.',
+      'Stalker: a knife for close combat (45 a stab, more in a forest), and it no longer looks faded to you in a forest.',
+      'Veil: invisible all the time, except for 2 seconds after it fires or is hit. Its rockets do 60 each (was 70) but it fires every 4 seconds (was 7).',
+      'Missile Turret: motion sensors show any enemy Veil within its range to your whole army. It now costs $750 (was $600), does full damage to infantry (was half) and takes 12 s to build (was 10).',
+      'Cannon Turret builds in 8 s, like the Machine Gun (was 10).',
+      'Snipers standing in a forest have half their range (80 instead of 160).',
+      'The Rocket Bike no longer needs a Power Plant. Extractors cost $350 (was $400).',
+      'A captured village gives 4 Civilians (it was 2 from each house).',
+      'On Easy and Normal the computer only sends Engineers for villages and ruins on its own half of the map. Hard still goes anywhere.',
+      'Flame Tanks no longer explode when destroyed. Flamethrowers still can, but the blast does less (45, was 60).',
+    ],
+  },
+  {
     version: '5.75', date: '28 Nov 2026', title: 'Stalker, Veil, friendly fire',
     changes: [
       'The Sniper moves to the Legion.',
