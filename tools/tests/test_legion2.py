@@ -1,7 +1,7 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
 # The Ashen (the user's timings): 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:35, 2 Buggies by boat
-# at 0:42, 2 more bikes and 2 Buggies at 2:00, and last a Light Tank and 10 Soldiers at 4:00. Win by beating every attack; lose if the HQ falls.
+# at 0:42, 3 more bikes and 3 Buggies at 2:00, and last a Light Tank and 15 Soldiers at 4:00. Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -62,7 +62,7 @@ with sync_playwright() as p:
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
       return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n }); })()"""))
     print(w)
-    check(w['all'].get('light') == 1 and w['all'].get('bike') == 2 and w['all'].get('buggy') == 4 and w['all'].get('soldier') == 20 and len(w['all']) == 4, 'every wave from 0:35 on came (20 Soldiers, 4 Buggies, 2 bikes, 1 Light Tank; the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['all'].get('light') == 1 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 25 and len(w['all']) == 4, 'every wave from 0:35 on came (25 Soldiers, 5 Buggies, 3 bikes, 1 Light Tank; the first 2 bikes are gone by now): %s' % w['all'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()

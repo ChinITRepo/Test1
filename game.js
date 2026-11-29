@@ -7840,13 +7840,13 @@ function missionSpot(x, y, size) {   // the nearest place a building of this siz
 // opening at once, then boats land on the beach where you came ashore in Legion 1. Beat every attack to win.
 const L2_HQ = [1150, 660];
 const L2_ONLY = ['power', 'barracks', 'refinery', 'soldier', 'extractor'];
-const L2_BIKES_FROM = [[40, 640], [40, 760]];   // the cup's western opening, at the map's left edge
+const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];   // the cup's western opening, at the map's left edge
 const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
   { at: 1, bikes: 2 },
   { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
   { at: 42, boats: [['buggy'], ['buggy']] },
-  { at: 120, bikes: 2, boats: [['buggy'], ['buggy']] },
-  { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light']], last: true },   // (the last wave: a Light Tank and 10 Soldiers)
+  { at: 120, bikes: 3, boats: [['buggy'], ['buggy'], ['buggy']] },   // (3 and 3 since your first play test: it was too easy)
+  { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light']], last: true },   // (the last wave: a Light Tank and 15 Soldiers)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
 function legion2Setup(M) {
@@ -7870,7 +7870,7 @@ function legion2Update(M) {
     (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true }); });
     if (M.wave === 2) missionRadio('Command: Ashen boats on the beach! Soldiers coming your way.');
     if (M.wave === 4) missionRadio('Command: More bikes from the west, and Buggies on the beach.');
-    if (w.last) missionRadio('Command: This is their last push: ten men and a tank. Hold on!');
+    if (w.last) missionRadio('Command: This is their last push: fifteen men and a tank. Hold on!');
   }
   // the Refinery's free Extractor waits for orders: a hint once it's out (your call)
   if (!M.oreTip && game.ents.some(e => e.team === 0 && e.type === 'extractor' && e.hp > 0 && !e.order)) { M.oreTip = true; missionRadio('Command: Your Refinery is up. Select the Extractor and tap the ore to start mining.'); }
