@@ -7805,6 +7805,7 @@ function showScreen(name) {
   if (mapChoice !== 'random') on.delete('randRow');
   if (name === 'over' && !$('results').innerHTML) on.delete('results');
   for (const id of MENU_PARTS) { const el = $(id); if (el) el.style.display = on.has(id) ? '' : 'none'; }
+  { const kids = [...ui.overlay.children].filter(el => el.style.display !== 'none' && getComputedStyle(el).display !== 'none'); for (const el of ui.overlay.children) el.style.marginBottom = ''; if (kids.length) kids[kids.length - 1].style.marginBottom = 'auto'; }   // (keep it centred: the last thing showing takes the space below, v5.77.1)
   if (name === 'main') { ui.ovTitle.textContent = 'Mini RTS'; }
   if (name === 'skirmish') {
     ui.ovTitle.textContent = 'Skirmish';
