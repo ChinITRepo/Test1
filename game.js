@@ -631,7 +631,8 @@ const HIGH_SIGHT = 1.25, HIGH_RANGE = 1.2;   // seeing and shooting from high gr
 const UPHILL = 0.5;   // shooting up at high ground from below only does half damage (grenades and artillery shells are lobbed, so they don't lose any)
 const uphill = (x, y, t) => !t.air && !elevAt(x, y) && elevAt(t.x, t.y) ? UPHILL : 1;   // (aircraft don't care about high ground)
 const FOREST_SIGHT = 0.7;   // units standing in a forest can't see as far through the trees
-const rangeOf = e => STATS[e.type].range * (!e.air && elevAt(e.x, e.y) ? HIGH_RANGE : 1);
+const SNIPER_FOREST_RANGE = 0.5;   // a Sniper standing in a forest only has half its range: branches everywhere (v5.76, your call)
+const rangeOf = e => STATS[e.type].range * (!e.air && elevAt(e.x, e.y) ? HIGH_RANGE : 1) * (e.type === 'sniper' && terrainAt(e.x, e.y) === T.FOREST ? SNIPER_FOREST_RANGE : 1);
 const terrainAt = (x, y) => {
   const c = Math.floor(x / TC), r = Math.floor(y / TC);
   if (c < 0 || r < 0 || c >= TCOLS || r >= TROWS) return T.ROCK;
