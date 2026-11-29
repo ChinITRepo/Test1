@@ -1,6 +1,6 @@
 // Offline support. When online, always fetch the newest files first (so updates show straight away);
 // fall back to the saved copy only when there's no connection.
-const VERSION = 'mini-rts-v149';
+const VERSION = 'mini-rts-v150';
 const FILES = ['./', 'index.html', 'patchnotes.js', 'game.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -41,13 +41,16 @@ with sync_playwright() as p:
     vis = pg.evaluate("fog[0].vis.reduce((a,b)=>a+b,0) / fog[0].vis.length")
     check(vis > 0.99, 'the whole map is in view (%.0f%%)' % (vis * 100))
     pg.evaluate("U(20*9)")
+    early = pg.evaluate("(()=>{ const hq=hqOf(0); return game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))); })()")
+    check(len(early) == 2 and min(early) > 450, 'at 10 s the bikes are still on their way (they set off at 0:06 now, 5 s later): %s from the HQ' % early)
+    pg.evaluate("U(20*5)")
     t1 = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); return JSON.stringify({ soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length,
       bikes: game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))), t: Math.round(game.time) }); })()"""))
     print(t1)
-    check(t1['soldiers'] == 5, 'by 10 s your 5 Soldiers are on the ground')
-    check(len(t1['bikes']) == 2 and min(t1['bikes']) < 450, '2 Rocket Bikes are storming the base by about 10 s: %s from the HQ' % t1['bikes'])
+    check(t1['soldiers'] == 5, 'by 15 s your 5 Soldiers are on the ground')
+    check(len(t1['bikes']) == 2 and min(t1['bikes']) < 450, '2 Rocket Bikes are storming the base by about 15 s: %s from the HQ' % t1['bikes'])
     if pics: pg.screenshot(path=f'{pics}/legion2_bikes.png')
-    pg.evaluate("U(20*40)")
+    pg.evaluate("U(20*35)")
     t2 = json.loads(pg.evaluate("""JSON.stringify({ boats: (game.boats||[]).length, ashen: game.ents.filter(e=>e.team===1&&isUnit(e)&&e.hp>0).map(e=>e.type), t: Math.round(game.time),
       obj: game.mission.obj.map(o=>o.text) })"""))
     print(t2)
@@ -55,14 +58,20 @@ with sync_playwright() as p:
     if pics:
         pg.evaluate("cam.x=1560; cam.y=H-250; clampCam()"); pg.screenshot(path=f'{pics}/legion2_boats.png')
     # walk on in time (your side kept alive) and check the waves and the win
-    w = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const seen={}; let won=null;
+    w = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const seen={}; let won=null, closest=1e9, maxBoats=0, bikeBoats=0;
       for(let i=0;i<20*480 && !game.over;i++){ hq.hp=hq.maxHp; update(0.05);
+        const bs=(game.boats||[]).filter(B=>!B.gone); maxBoats=Math.max(maxBoats,bs.length);
+        for(let a=0;a<bs.length;a++) for(let c=a+1;c<bs.length;c++) closest=Math.min(closest,Math.abs(bs[a].x-bs[c].x));
+        for(const B of bs) if(B.cargo.some(id=>{const u=byId(id); return u&&u.type==='bike';})) bikeBoats=Math.max(bikeBoats, bs.filter(B2=>B2.cargo.some(id=>{const u=byId(id); return u&&u.type==='bike';})).length);
         for(const e of game.ents) if(e.team===1&&isUnit(e)&&!seen[e.id]) seen[e.id]=e.type;
         if(game.time>260 && i%20===0) for(const e of game.ents) if(e.team===1&&isUnit(e)&&!e.onBoat&&!e.boarded) e.hp=0; }
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
-      return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n }); })()"""))
+      return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n, closest, maxBoats, bikeBoats, reinf: game.reinfShown||0, red: (game.boats||[]).length ? game.boats.every(B=>B.team===1) : null }); })()"""))
     print(w)
     check(w['all'].get('light') == 1 and w['all'].get('bike') == 3 and w['all'].get('buggy') == 5 and w['all'].get('soldier') == 25 and len(w['all']) == 4, 'every wave from 0:35 on came (25 Soldiers, 5 Buggies, 3 bikes, 1 Light Tank; the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['maxBoats'] >= 6 and w['closest'] >= 90, 'boats on the water at once never overlap: up to %s at a time, never closer than %s apart' % (w['maxBoats'], w['closest']))
+    check(w['reinf'] == 1, '"Reinforcements have arrived" only for your Skylift, never for an Ashen landing (%s times)' % w['reinf'])
+    check(w['bikeBoats'] == 3, 'the 2:00 bikes come by boat: %s boats with a bike' % w['bikeBoats'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()
@@ -73,6 +82,14 @@ with sync_playwright() as p:
     check(tip['placed'] and any('Extractor' in t and 'ore' in t for t in tip['said']), 'once the Refinery is up, the radio says to send the Extractor to the ore: %s' % tip['said'])
     pg.close()
     pg, errs, _ = start()
+    ban = json.loads(pg.evaluate("""(()=>{ showRadio('Command: a long radio message to see where it sits against the other banners.'); reinforcementsArrived();
+      const el=document.getElementById('newOpts'); el.classList.add('on'); placeBanner(el, 2200);
+      const r=id=>{ const b=document.getElementById(id).getBoundingClientRect(); return {l:b.left,r:b.right,t:b.top,b:b.bottom}; };
+      const R={radio:r('radio'),reinf:r('reinf'),newOpts:r('newOpts')}; let clash=[];
+      const ks=Object.keys(R); for(let a=0;a<3;a++) for(let c=a+1;c<3;c++){ const A=R[ks[a]],C=R[ks[c]]; if(A.l<C.r&&C.l<A.r&&A.t<C.b&&C.t<A.b) clash.push(ks[a]+'/'+ks[c]); }
+      return JSON.stringify({clash, R}); })()"""))
+    check(not ban['clash'], 'three banners at once stack without overlapping: %s' % (ban['clash'] or {k: round(v['t']) for k, v in ban['R'].items()}))
+    if pics: pg.wait_for_timeout(150); pg.screenshot(path=f'{pics}/legion2_banners.png')
     lost = json.loads(pg.evaluate("(()=>{ U(40); hqOf(0).hp=0; U(10); return JSON.stringify({over: game.over, title: ui.ovTitle.textContent}); })()"))
     check(lost['over'] == 'lose' and lost['title'] == 'Mission failed', 'losing the HQ fails the mission: %s' % lost)
     check(not errs, 'no page errors %s' % errs[:3])

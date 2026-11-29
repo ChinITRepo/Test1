@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.80', date: '29 Nov 2026', title: 'Legion 2 tweaks, tidier banners',
+    changes: [
+      'Messages no longer pile up on top of each other: a radio message, "Reinforcements have arrived" or "New construction options" that comes up while another is still showing goes just below it.',
+      'Legion 2: landing craft keep apart, each in its own lane, and the Ashen ones fly red. The first Rocket Bikes come 5 seconds later, and the bikes at 2:00 now come by boat with the Buggies.',
+    ],
+  },
+  {
     version: '5.79', date: '29 Nov 2026', title: 'Legion 2, and the computer reaches its tech',
     changes: [
       'Campaign: Legion 2 "Holdout". Back on the Legion 1 map, hold the Headquarters you captured against the Ashen counter-attack: Rocket Bikes at once, then wave after wave by boat. Only Power Plants, Barracks (Soldiers) and a Refinery, and the whole map in view.',

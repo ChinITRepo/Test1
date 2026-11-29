@@ -1945,6 +1945,20 @@ function landingX(dx) {
   }
   return START[0].x;
 }
+// a landing spot for a new boat that keeps clear of every boat still on the water (v5.79, your call: Legion 2's boats sailed
+// over each other): the nearest beach spot to the one it aimed for, at least BOAT_GAP from any other boat, so each sails its own lane
+const BOAT_GAP = 90;
+function freeLandingX(dx) {
+  const busy = (game.boats || []).filter(B => !B.gone).map(B => B.x);
+  for (let k = 0; k <= 40; k++) for (const sg of k ? [1, -1] : [1]) {
+    const x = START[0].x + dx + sg * k * 30;
+    if (x < 60 || x > W - 60 || busy.some(bx => Math.abs(bx - x) < BOAT_GAP)) continue;
+    let ok = true;
+    for (let y = H - 20; y > H - 140 && ok; y -= 12) { const t = terrainAt(x, y); if (t === T.WATER || t === T.ROCK || t === T.CLIFF) ok = false; }
+    if (ok) return x;
+  }
+  return landingX(dx);
+}
 function sendReinforcement(r) {
   const hq = hqOf(r.team);
   if (!hq && r.team !== 0 && !r.boat) return;   // (yours can come before you have an HQ: a mission's landing)
@@ -1959,7 +1973,7 @@ function sendReinforcement(r) {
     });
     return;
   }
-  const x = landingX(r.dx), stopY = coastY(x) + 20, y = HT + 90, cargo = [];
+  const x = freeLandingX(r.dx), stopY = coastY(x) + 20, y = HT + 90, cargo = [];
   const slots = {};
   for (const t of r.units) {
     const key = isInfantry({ type: t }) ? 'soldier' : 'buggy', k = slots[key] = (slots[key] || 0), off = DECK[key][k % DECK[key].length]; slots[key]++;   // (all infantry share the soldiers' spots; a vehicle rides where the Buggy does)
@@ -1968,7 +1982,7 @@ function sendReinforcement(r) {
     cargo.push(u.id);
   }
   game.boats = game.boats || [];
-  game.boats.push({ x, y, stopY, phase: 'sail', t: 0, ramp: 0, cargo });
+  game.boats.push({ x, y, stopY, phase: 'sail', t: 0, ramp: 0, cargo, team: r.team });   // (team: whose colours it flies, v5.79)
 }
 function updateBoat(B, dt) {
   const cargo = B.cargo.map(byId).filter(u => u && u.hp > 0);
@@ -4937,14 +4951,14 @@ function drawBoat(L) {
   ctx.strokeStyle = '#4b4d43'; ctx.lineWidth = 1.2; for (let y = -34 - rl + 3; y < -32; y += 3.5) { ctx.beginPath(); ctx.moveTo(-12, y); ctx.lineTo(12, y); ctx.stroke(); }
   // hull, deck and side walls
   ctx.fillStyle = '#4f5a46'; ctx.beginPath(); ctx.roundRect(-18, -34, 36, 70, 7); ctx.fill();
-  ctx.fillStyle = TEAMS[0].color; ctx.fillRect(-18, -20, 3, 36); ctx.fillRect(15, -20, 3, 36);   // your colour along both sides
+  ctx.fillStyle = TEAMS[L.team || 0].color; ctx.fillRect(-18, -20, 3, 36); ctx.fillRect(15, -20, 3, 36);   // its side's colour along both sides (an Ashen landing in a mission flies red, v5.79)
   ctx.fillStyle = '#6a7560'; ctx.fillRect(-13, -30, 26, 50);                                      // the well deck
   ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 1; for (let y = -26; y < 20; y += 6) { ctx.beginPath(); ctx.moveTo(-13, y); ctx.lineTo(13, y); ctx.stroke(); }
   // wheelhouse at the stern, with windows and a little flag
   ctx.fillStyle = '#3c4536'; ctx.beginPath(); ctx.roundRect(-11, 20, 22, 13, 2); ctx.fill();
   ctx.fillStyle = '#bfe3ff'; ctx.fillRect(-8, 21.5, 16, 3);
   ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(8, 15); ctx.stroke();
-  ctx.fillStyle = TEAMS[0].color; ctx.beginPath(); ctx.moveTo(8, 15); ctx.lineTo(14 + Math.sin(t * 6) * 1.2, 17); ctx.lineTo(8, 19); ctx.fill();
+  ctx.fillStyle = TEAMS[L.team || 0].color; ctx.beginPath(); ctx.moveTo(8, 15); ctx.lineTo(14 + Math.sin(t * 6) * 1.2, 17); ctx.lineTo(8, 19); ctx.fill();
   ctx.restore();
   const s = byId(L.sid); if (s && s.boarded) drawSettler(s);   // its cargo, riding on the deck
 }
@@ -7550,7 +7564,7 @@ function checkNewOptions() {
   optsCheckAt = game.time + 0.5;
   const now = new Set(Object.keys(REQUIRES).filter(t => (COST[t] !== undefined || PRODUCES_ANY(t)) && unlocked(0, t)));
   if (optsKnown && hqOf(0) && [...now].some(t => !optsKnown.has(t))) {
-    const el = $('newOpts'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');   // (restart the flicker)
+    const el = $('newOpts'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); placeBanner(el, 2200);   // (restart the flicker)
   }
   optsKnown = now;
 }
@@ -7560,7 +7574,23 @@ function reinforcementsArrived() {
   if (game.spectate) return;   // (not while spectating)
   game.reinfShown = (game.reinfShown || 0) + 1;
   const el = typeof document !== 'undefined' && document.getElementById('reinf'); if (!el) return;
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); placeBanner(el, 2600);
+}
+// Banners stack (v5.79, your call): one that comes up while another still shows goes just below it instead of on top of it.
+// It starts from its usual place; only banners still showing that it would cover push it down.
+const bannerUntil = {};
+function placeBanner(el, ms) {
+  el.style.top = '';
+  if (el.id === 'radio') { const ob = document.getElementById('objectives'); el.style.top = ob && ob.style.display !== 'none' ? (ob.offsetTop + ob.offsetHeight + 8) + 'px' : ''; }
+  const now = performance.now(), r = el.getBoundingClientRect();
+  let top = r.top;
+  for (const id of ['radio', 'newOpts', 'reinf']) {
+    if (id === el.id || !(bannerUntil[id] > now)) continue;
+    const o = document.getElementById(id).getBoundingClientRect();
+    if (o.right > r.left && o.left < r.right && o.bottom + 8 > top) top = o.bottom + 8;   // (side by side with it, and in the way)
+  }
+  el.style.top = top + 'px';
+  bannerUntil[el.id] = now + ms;
 }
 const PRODUCES_ANY = t => Object.values(PRODUCES).some(l => l.includes(t));
 function updateHUD() {
@@ -7842,10 +7872,10 @@ const L2_HQ = [1150, 660];
 const L2_ONLY = ['power', 'barracks', 'refinery', 'soldier', 'extractor'];
 const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];   // the cup's western opening, at the map's left edge
 const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
-  { at: 1, bikes: 2 },
+  { at: 6, bikes: 2 },   // (5 s later since your play test: they arrive at about 0:15)
   { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
   { at: 42, boats: [['buggy'], ['buggy']] },
-  { at: 120, bikes: 3, boats: [['buggy'], ['buggy'], ['buggy']] },   // (3 and 3 since your first play test: it was too easy)
+  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test; the bikes by boat too, your call)
   { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light']], last: true },   // (the last wave: a Light Tank and 15 Soldiers)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
@@ -7869,7 +7899,7 @@ function legion2Update(M) {
     game.reinf = game.reinf || [];
     (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true }); });
     if (M.wave === 2) missionRadio('Command: Ashen boats on the beach! Soldiers coming your way.');
-    if (M.wave === 4) missionRadio('Command: More bikes from the west, and Buggies on the beach.');
+    if (M.wave === 4) missionRadio('Command: Bikes and Buggies landing on the beach!');
     if (w.last) missionRadio('Command: This is their last push: fifteen men and a tank. Hold on!');
   }
   // the Refinery's free Extractor waits for orders: a hint once it's out (your call)
@@ -7956,9 +7986,8 @@ function showObjectives() {
 }
 function showRadio(text) {
   const el = document.getElementById('radio'); if (!el) return;
-  const ob = document.getElementById('objectives');   // (just under the objectives box, so it never covers it)
-  el.style.top = ob && ob.style.display !== 'none' ? (ob.offsetTop + ob.offsetHeight + 8) + 'px' : '';
   el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  placeBanner(el, 7000);   // (just under the objectives box, so it never covers it, and below any other banner still showing, v5.79)
   if (game.mission) game.mission.lastRadio = text;
 }
 // ---------- Spectator mode (v5.77, your idea) ----------
