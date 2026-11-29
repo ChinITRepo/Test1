@@ -822,6 +822,10 @@ function findPath(sx, sy, tx, ty, vehicle, team = -1, breakable = false, rad = 0
 
 // move a unit toward (tx, ty) along a route. Returns true when it gets there, 'fail' if it can't.
 function navigate(e, tx, ty, dt) {
+  // a destination inside a building (or too close to it for this body) can never be reached: aim for the open ground
+  // just outside it on this side instead, or the unit walks into the wall for ever (v5.78: your report)
+  const inB = bldList.find(b => b.hp > 0 && !isWallType(b.type) && edgeDist(tx, ty, b) < e.r + 2 && Math.hypot(b.x - e.x, b.y - e.y) > 0.1);
+  if (inB) { const dx = e.x - inB.x, dy = e.y - inB.y, d = Math.hypot(dx, dy) || 1, k = Math.max(Math.abs(dx) / halfX(inB), Math.abs(dy) / halfY(inB)) || 1, ex = inB.x + dx / k, ey = inB.y + dy / k; tx = ex + dx / d * (e.r + 10); ty = ey + dy / d * (e.r + 10); }
   const n = e.nav;
   if (!n || Math.hypot(n.tx - tx, n.ty - ty) > 30 && game.time - n.t > 0.4 || (n.fail && game.time - n.t > 2)) {
     let path = findPath(e.x, e.y, tx, ty, isVehicle(e), e.team, false, e.r), breaking = false;
@@ -838,6 +842,11 @@ function navigate(e, tx, ty, dt) {
     e.blockN = (e.blockN || 0) + 1;
     if (Math.hypot(tx - e.x, ty - e.y) < e.r + 30 && (!slot || e.blockN >= 3)) { e.nav = null; e.prog = null; e.blockN = 0; return true; }
     e.prog = { x: e.x, y: e.y, t: game.time };
+    if (isCombat(e) && e.blockN >= 2) {   // stuck against an enemy wall or gate it could simply knock down: knock it down, then carry on (v5.78: your report)
+      let w = null, wd = e.r + 45;
+      for (const b of game.ents) if (isWallType(b.type) && b.team !== e.team && b.team !== NEUTRAL && b.hp > 0 && canHit(e, b)) { const d = edgeDist(e.x, e.y, b); if (d < wd) { wd = d; w = b; } }
+      if (w) { e.order = { type: 'attack', target: w.id, resume: e.order }; e.nav = null; e.prog = null; e.blockN = 0; return false; }
+    }
     const a = Math.random() * Math.PI * 2, nx = e.x + Math.cos(a) * 6, ny = e.y + Math.sin(a) * 6;
     if (walkable(terrainAt(nx, ny), isVehicle(e))) { e.x = nx; e.y = ny; }
     e.nav = null;
@@ -1558,6 +1567,7 @@ function canPlace(team, type, x, y) {
     if (!game.ai.wallPlans) { game.ai.wallPlans = aiWallPlans(hqOf(1)); game.ai.gateTried = []; }
     if (game.ai.wallPlans.some(pl => [...pl.tiles, pl.gate].some(t => Math.abs(t.x - x) < size / 2 + 22 && Math.abs(t.y - y) < size / 2 + 22))) return false;
   }
+  if (team === 1 && !isWallType(type) && inGateLane(1, x, y, size / 2)) return false;   // a clear lane both sides of its gates (v5.78: your reports)
   for (const b of game.ents) {   // never sit on the doorstep of a building that makes units
     if (!isBuilding(b) || !HAS_DOOR(b.type)) continue;
     const od = frontDoor(b);
@@ -1598,6 +1608,11 @@ function canPlaceWallPiece(team, type, x, y, vertical = false) {
   for (let yy = y - hy + TC / 2; yy < y + hy; yy += TC)
     for (let xx = x - hx + TC / 2; xx < x + hx; xx += TC) if (terrainAt(xx, yy) !== T.GRASS) return false;
   if (game.ore.some(o => Math.abs(o.x - x) < hx + 10 && Math.abs(o.y - y) < hy + 10)) return false;
+  if (type === 'gate' && team === 1) {   // the computer's gates need open ground two tiles out on both sides, all along them, or vehicles jam against rock at the ends (v5.78: your report)
+    const open = (px, py) => { const t = terrainAt(px, py); return t === T.GRASS || t === T.BRIDGE || t === T.FOREST; };
+    for (let yy = y - hy + TC / 2; yy < y + hy; yy += TC) for (let xx = x - hx + TC / 2; xx < x + hx; xx += TC)
+      for (const k of [1, 2]) for (const sg of [-1, 1]) if (!open(vertical ? xx + sg * k * TC : xx, vertical ? yy : yy + sg * k * TC)) return false;
+  }
   for (const b of game.ents) {
     if (!isBuilding(b)) continue;
     const gap = isWallType(b.type) ? 0 : 6;   // walls can touch each other, but not other buildings
@@ -2371,8 +2386,11 @@ function updateSoldier(e, dt) {   // soldiers and buggies
     const r = navigate(e, o.x, o.y, dt);
     if (r) { e.order = null; if (o.slot && r === true) { e.home = { x: o.x, y: o.y, face: o.face }; e.facing = o.face; } }   // arrived (true) or can't get there ('fail')
   } else if (o.type === 'attack') {
-    const t = byId(o.target);
+    let t = byId(o.target);
     if (!t || t.team === e.team || t.team === NEUTRAL || hiddenFrom(t, e.team) || !canHit(e, t)) { e.order = o.resume || null; return; }   // gone, captured, knocked back to neutral, or out of its reach (an aircraft)
+    // rushing to defend a building: an enemy already within reach (say, one shooting at it on the way) gets dealt with
+    // first, instead of running past it to the one that raised the alarm (v5.78: your report)
+    if (o.defend && edgeDist(e.x, e.y, t) > rangeOf(e)) { const n = findEnemyNear(e, rangeOf(e)); if (n && n !== t && canHit(e, n) && (isUnit(n) || STATS[n.type].dmg)) { o.target = n.id; t = n; } }   // (fighters and turrets, not just any building)
     // holding its ground: if the target has moved out of reach (or out of sight), let it go rather than follow it
     if (o.hold && (edgeDist(e.x, e.y, t) > rangeOf(e) + 4 || !visibleAt(t.x, t.y, e.team) || !canShoot(e, t))) { e.order = o.resume || null; return; }
     // a unit that slips into the fog is lost: go to where it was last seen, then stop (no tracking it through the fog)
@@ -3200,7 +3218,7 @@ function defendBuildings() {
       if (o && o.type === 'attack' && byId(o.target) && byId(o.target).hp > 0 && !isBuilding(byId(o.target))) continue;   // already fighting a unit
       if (o && o.type === 'move' && u.team === 0 && game.time - (o.given || 0) < 3) continue;   // you only just told it where to go
       if (u.role === 'wave' && Math.hypot(u.x - b.x, u.y - b.y) > 300) continue;
-      u.order = visibleAt(foe.x, foe.y, u.team) ? { type: 'attack', target: foe.id } : { type: 'attackmove', x: foe.x, y: foe.y };
+      u.order = visibleAt(foe.x, foe.y, u.team) ? { type: 'attack', target: foe.id, defend: true } : { type: 'attackmove', x: foe.x, y: foe.y };   // (defend: it fights whatever it meets on the way, v5.78)
       u.passive = false;
     }
   }
@@ -4299,7 +4317,7 @@ function aiTurretSpot(hq, kind = 'mg') {
     for (const [da, dd] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 30], [0.8, 20], [-0.8, 20]]) {
       const x = p.x + Math.cos(a + da) * (p.pull + dd), y = p.y + Math.sin(a + da) * (p.pull + dd);
       if (p.lowGround && elevAt(x, y)) continue;   // in the pass itself, not up on a plateau
-      if (!taken(x, y) && !onPlan(x, y) && turretSiteOk(1, kind, x, y)) return { x, y };
+      if (!taken(x, y) && !onPlan(x, y) && !inGateLane(1, x, y, STATS[kind].size / 2) && turretSiteOk(1, kind, x, y)) return { x, y };
     }
   }
   return null;
@@ -4402,9 +4420,19 @@ function aiHelis(D) {
   for (const h of mine) { if (!ready(h)) continue; const t = target(h); if (t) h.order = { type: 'attack', target: t.id }; }
 }
 // an entrance turret: just behind each gap in its base wall in turn (main one first), near a rocky end, then a second at each from the other end
+// the lane through a gate (v5.78: your reports): 90 out both sides of each gate it has or plans, as wide as the gate, kept
+// clear of its buildings and turrets so its own units (and Extractors) can always get through
+function inGateLane(team, x, y, h) {
+  for (const g of game.ents) {
+    if (g.type !== 'gate' || g.team !== team) continue;
+    const along = g.vertical ? Math.abs(g.x - x) : Math.abs(g.y - y), across = g.vertical ? Math.abs(g.y - y) : Math.abs(g.x - x);
+    if (along < h + 90 && across < h + GATE_HALF + 10) return true;
+  }
+  return team === 1 && !!game.ai && (game.ai.wallPlans || []).some(pl => pl.gate && Math.abs(pl.gate.x - x) < h + 90 && Math.abs(pl.gate.y - y) < h + 90);
+}
 function aiEntranceTurretSpot(hq, kind) {
   const ents = findEntrances(1), have = aiTurretsAndPlans().filter(p => p.entrance).length;
-  const ok = (x, y) => !aiOnWallPlan(x, y, STATS[kind].size / 2 + 22) && turretSiteOk(1, kind, x, y) && !aiTurretsAndPlans().some(p => Math.hypot(p.x - x, p.y - y) < 60);
+  const ok = (x, y) => !aiOnWallPlan(x, y, STATS[kind].size / 2 + 22) && !inGateLane(1, x, y, STATS[kind].size / 2) && turretSiteOk(1, kind, x, y) && !aiTurretsAndPlans().some(p => Math.hypot(p.x - x, p.y - y) < 60);
   if (ents.length) {
     const ch = ents[have % ents.length], spot = gapTowerSpots(ch)[Math.floor(have / ents.length) % 2];
     for (let tries = 0; tries < 25; tries++) {
@@ -7678,7 +7706,16 @@ function reportHits(team) {
   for (const [type, k] of Object.entries(game.track.hits[team])) out[type] = { kills: k.kills, killValue: Math.round(k.killValue), damageValue: Math.round(k.damageValue) };
   return out;
 }
-function buildReport() {
+function buildReport() {   // (a spectated game, v5.78: 'blue' and 'red' instead of 'you' and 'enemy', and who won)
+  const r = buildReportRaw();
+  if (!game.spectate) return r;
+  const swap = v => Array.isArray(v) ? v.map(swap) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k === 'you' ? 'blue' : k === 'enemy' ? 'red' : k, swap(x)])) : v;
+  const out = swap(r);
+  out.spectated = true;
+  out.result = !game.over ? 'in progress' : (FACTIONS[factionOf(game.over === 'win' ? 0 : 1)] || { name: game.over === 'win' ? 'Blue' : 'Red' }).name + ' won (' + (game.over === 'win' ? 'blue' : 'red') + ')';
+  return out;
+}
+function buildReportRaw() {
   return {
     game: 'Mini RTS', version: (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0].version) || '?', saved: new Date().toISOString(),
     map: mapChoice === 'random' ? `random-${randomSize} #${mapNumber}` : mapChoice, difficulty: difficulty, factions: { you: factionOf(0), enemy: factionOf(1) }, sandbox: !!game.sandbox, secondsPlayed: Math.round(game.time), result: game.over || 'in progress',
@@ -7712,7 +7749,7 @@ function showResults() {
     ['Troops lost', s[0].unitsLost, s[1].unitsLost, n], ['Buildings lost', s[0].buildingsLost, s[1].buildingsLost, n],
     ['Buildings captured', s[0].captured, s[1].captured, n], ['Money earned', s[0].earned, s[1].earned, money], ['Money spent', s[0].spent, s[1].spent, money],
   ];
-  box.innerHTML = '<div class="resTime">Time played <b>' + mins + ':' + secs + '</b></div><table><tr><th></th><th class="you">' + crestSVG(factionOf(0), 34) + '<br>You' + (factionOf(0) ? '<br><small>' + FACTIONS[factionOf(0)].name + '</small>' : '') + '</th><th class="foe">' + crestSVG(factionOf(1), 34) + '<br>Enemy' + (factionOf(1) ? '<br><small>' + FACTIONS[factionOf(1)].name + '</small>' : '') + '</th></tr>' +
+  box.innerHTML = '<div class="resTime">Time played <b>' + mins + ':' + secs + '</b></div><table><tr><th></th><th class="you">' + crestSVG(factionOf(0), 34) + (game.spectate ? '<br>Blue' : '<br>You') + (factionOf(0) ? '<br><small>' + FACTIONS[factionOf(0)].name + '</small>' : '') + '</th><th class="foe">' + crestSVG(factionOf(1), 34) + (game.spectate ? '<br>Red' : '<br>Enemy') + (factionOf(1) ? '<br><small>' + FACTIONS[factionOf(1)].name + '</small>' : '') + '</th></tr>' +
     rows.map(([label, a, b, f]) => '<tr><td>' + label + '</td><td>' + f(a) + '</td><td>' + f(b) + '</td></tr>').join('') + '</table>';
   box.style.display = 'block';
 }
@@ -7840,7 +7877,7 @@ function swapSides() {
 }
 function spectatorAI(dt) {
   swapSides();
-  try { runAI(dt); } finally { swapSides(); }
+  try { runAI(dt); } finally { swapSides(); rebuildBuildingGrid(); }   // (rebuild now: the wall grid made while swapped had the sides the wrong way round, so walls flickered, v5.78)
 }
 var spectateNext = false, specSpeed = 1, spectatorFog = null;   // (spectatorFog: what you see while spectating, everything; swapped in only while drawing)
 function withSpectatorView(fn) {

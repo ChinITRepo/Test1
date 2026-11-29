@@ -34,7 +34,7 @@ with sync_playwright() as p:
       const tap=game.ents.find(e=>e.team===0&&isUnit(e)); if(tap){ game.selected=new Set(); handleTap(tap.x,tap.y); }
       return JSON.stringify({at, over:game.over, secs:Math.round(game.time), made:game.track.made, lost:[game.stats[0].unitsLost, game.stats[1].unitsLost], waves:[game.ai.wavesSent||0, (game.ai0||{}).wavesSent||0],
         title:ui.ovTitle.textContent, chip:document.getElementById('credits').textContent, tapSelected:game.selected.size,
-        teamsOk:game.ents.every(e=>e.team===0||e.team===1||e.team===NEUTRAL)}); })()"""))
+        teamsOk:game.ents.every(e=>e.team===0||e.team===1||e.team===NEUTRAL), report:(()=>{ const rp=buildReport(); return {spectated:rp.spectated, keys:Object.keys(rp.stats), factions:rp.factions, result:rp.result, header:document.getElementById('results').textContent.slice(0,80)}; })()}); })()"""))
     print(json.dumps(r)[:1500])
     a = r['at']
     check(all(t in a['b0'] for t in ['hq', 'barracks', 'refinery', 'factory']) and all(t in a['b1'] for t in ['hq', 'barracks', 'refinery', 'factory']), 'by 4 minutes both computers have built up: blue %s, red %s' % (a['b0'], a['b1']))
@@ -42,6 +42,8 @@ with sync_playwright() as p:
     check(r['waves'][0] >= 1 and r['waves'][1] >= 1 and r['lost'][0] > 0 and r['lost'][1] > 0, 'both attack: waves %s, units lost %s' % (r['waves'], r['lost']))
     check(a['fog0'] < a['total'] * 0.9, "blue's own fog isn't lifted by your view: it sees %d of %d squares at 4 minutes" % (a['fog0'], a['total']))
     check(r['teamsOk'] and r['tapSelected'] == 0, 'sides stay right after the swaps, and taps select nothing')
+    rp = r['report']; print(rp)
+    check(rp['spectated'] and rp['keys'] == ['blue', 'red'] and rp['factions'] == {'blue': 'legion', 'red': 'ashen'}, 'the game report says blue and red (with their factions), not you and enemy: %s, result %s' % (rp['keys'], rp['result']))
     check('Legion' in r['chip'] and 'Ashen' in r['chip'], "the money chip shows both sides: '%s'" % r['chip'])
     if r['over']:
         check(r['title'] in ('The Legion wins!', 'The Ashen wins!'), 'the end screen names the winner: %s (after %d s)' % (r['title'], r['secs']))
