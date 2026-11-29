@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.77', date: '29 Nov 2026', title: 'Main menu, Spectator mode',
+    changes: [
+      'A new main menu: Campaign, Skirmish and Patch notes. Skirmish has all the old settings (maps, sizes, difficulty, faction, Sandbox); changing the map brings you back to it.',
+      'Campaign asks which side you want, The Legion or The Ashen, then lists that side\'s missions.',
+      'Spectator mode: the Spectate button on the Skirmish screen starts a game between two computers. You see the whole map, a Speed button runs it at 1x, 2x or 4x, the money shown is both sides\', and the end screen names the winner. Your faction pick plays the blue side and your difficulty applies to both.',
+      'When a game ends you get the results with Play again, Save game report and Main menu.',
+    ],
+  },
+  {
     version: '5.76', date: '29 Nov 2026', title: 'Campaign: Legion 1',
     changes: [
       'Campaign mode has started. A Campaign button on the start screen lists the missions; Legion 1, Beachhead, is ready to play. It has its own map with mountains to wind round, you get no HQ, 15 Soldiers and 2 Buggies come ashore by boat and 2 Engineers a minute later, and the goal is to capture the Ashen Headquarters. Missions have a briefing, an objectives list, radio messages and no income.',
