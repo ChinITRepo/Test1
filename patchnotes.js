@@ -4,6 +4,7 @@ const PATCH_NOTES = [
   {
     version: '5.79', date: '29 Nov 2026', title: 'The computer reaches its tech',
     changes: [
+      'Campaign: Legion 2 "Holdout". Back on the Legion 1 map, hold the Headquarters you captured against the Ashen counter-attack: Rocket Bikes at once, then wave after wave by boat. Only Power Plants, Barracks (Soldiers) and a Refinery, and the whole map in view.',
       'The computer now builds its Nuclear Reactor and Satellite Radar, and saves up for them instead of spending everything on troops. Hard has them by about 9 and 12 minutes, Normal by about 15 and 18. Before, it almost never got there.',
       'With its Satellite Radar up, the computer calls its Napalm Strike (the Ashen) or Orbital Barrage (the Legion) on your armies. If it finds no good target for a minute, it settles for a smaller group or your turrets.',
       'Normal now builds a Nuclear Reactor late in the game, so you meet its Laser Turrets and strikes too (still no Heavy Tanks on Normal).',

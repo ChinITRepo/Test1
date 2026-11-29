@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.click('#campSides button[data-side="legion"]'); lst = pg.evaluate("[...document.querySelectorAll('#campMissions button')].map(b=>({t:b.textContent, off:b.disabled}))")
     print(sides, ash, lst)
     check(sides == ['The Legion', 'The Ashen'], 'Campaign asks which side: %s' % sides)
-    check(lst[0]['t'].startswith('Legion 1') and not lst[0]['off'] and all(x['off'] for x in lst[1:]) and all(x['off'] for x in ash), 'the Legion: Legion 1 to play, Legion 2 locked; the Ashen: coming soon')
+    check(lst[0]['t'].startswith('Legion 1') and not lst[0]['off'] and lst[1]['t'].startswith('Legion 2') and not lst[1]['off'] and all(x['off'] for x in ash), 'the Legion: Legion 1 and Legion 2 to play (since v5.79); the Ashen: coming soon')
     if pics: pg.screenshot(path=f'{pics}/campaign_list.png')
     with pg.expect_navigation(): pg.click('#campMissions button[data-id="legion1"]')
     pg.wait_for_timeout(1200)

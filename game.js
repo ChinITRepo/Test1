@@ -254,7 +254,7 @@ try {
 } catch (err) {}
 if (!mapNumber) { mapNumber = newMapNumber(); try { localStorage.setItem('mini-rts-seed', mapNumber); } catch (err) {} }
 // Campaign (v5.76): a mission is picked on the start screen and kept here; it brings its own map (the page reloads)
-const MISSION_MAPS = { legion1: 'legion1' };
+const MISSION_MAPS = { legion1: 'legion1', legion2: 'legion1' };   // (Legion 2 is fought on Legion 1's map, v5.79)
 let campaignId = null;
 try { const c = localStorage.getItem('mini-rts-campaign'); if (MISSION_MAPS[c]) campaignId = c; } catch (err) {}
 if (campaignId) mapChoice = MISSION_MAPS[campaignId];
@@ -384,7 +384,7 @@ try { const f = localStorage.getItem('mini-rts-faction'); if (f === 'legion' || 
 const rollFactions = () => { if (campaignId) return ['legion', 'ashen']; if (factionPick === 'all') return [null, null]; const mine = factionPick === 'random' ? (Math.random() < 0.5 ? 'legion' : 'ashen') : factionPick; return [mine, otherFaction(mine)]; };
 const factionOf = team => (game && game.factions && game.factions[team]) || null;
 // may this side build or train this at all? (no for the other faction's own things)
-const allowed = (team, type) => { const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };
+const allowed = (team, type) => { if (team === 0 && game && game.mission && game.mission.only) return game.mission.only.includes(type); const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };   // (a mission can cut your list down: Legion 2, v5.79)
 // each side wears its faction's colours (you and the computer are always different factions)
 function applyFactionColours() { for (const t of [0, 1]) { const f = factionOf(t); if (f) Object.assign(TEAMS[t], FACTIONS[f].colors); } }
 const unlocked = (team, type) => allowed(team, type) && missingFor(team, type).length === 0;
@@ -1492,7 +1492,7 @@ function updateFog() {
   }
   // a Satellite Radar (v5.67): all the ground its side has explored is in view; black, unexplored ground stays unknown
   for (const t of [0, 1]) if (game.ents.some(b => b.team === t && b.type === 'satellite' && b.built && b.hp > 0)) { const f = fog[t]; for (let i = 0; i < f.vis.length; i++) if (f.exp[i]) f.vis[i] = 1; }
-  if (game.sandbox) { fog[0].vis.fill(1); fog[0].exp.fill(1); }   // Sandbox: you see the whole map (v5.72)
+  if (game.sandbox || (game.mission && game.mission.reveal)) { fog[0].vis.fill(1); fog[0].exp.fill(1); }   // Sandbox: you see the whole map (v5.72); so does a mission on ground you already know (Legion 2, v5.79)
   const d = fogImg.data;
   const mine = fog[0];
   for (let i = 0; i < mine.vis.length; i++) {
@@ -1947,8 +1947,8 @@ function landingX(dx) {
 }
 function sendReinforcement(r) {
   const hq = hqOf(r.team);
-  if (!hq && r.team !== 0) return;   // (yours can come before you have an HQ: a mission's landing)
-  if (r.team !== 0) {   // the computer: they turn up beside its HQ
+  if (!hq && r.team !== 0 && !r.boat) return;   // (yours can come before you have an HQ: a mission's landing)
+  if (r.team !== 0 && !r.boat) {   // the computer: they turn up beside its HQ
     const toward = Math.atan2(H / 2 - hq.y, W / 2 - hq.x);
     r.units.forEach((t, i) => {
       for (let k = 0; k < 40; k++) {
@@ -1962,8 +1962,8 @@ function sendReinforcement(r) {
   const x = landingX(r.dx), stopY = coastY(x) + 20, y = HT + 90, cargo = [];
   const slots = {};
   for (const t of r.units) {
-    const key = t === 'buggy' ? 'buggy' : 'soldier', k = slots[key] = (slots[key] || 0), off = DECK[key][k % DECK[key].length]; slots[key]++;   // (all infantry share the soldiers' spots)
-    const u = spawn(t, 0, x + off[0] * BOAT_K, y + off[1] * BOAT_K);
+    const key = isInfantry({ type: t }) ? 'soldier' : 'buggy', k = slots[key] = (slots[key] || 0), off = DECK[key][k % DECK[key].length]; slots[key]++;   // (all infantry share the soldiers' spots; a vehicle rides where the Buggy does)
+    const u = spawn(t, r.team, x + off[0] * BOAT_K, y + off[1] * BOAT_K);   // (r.team: a mission can land the Ashen this way too, v5.79)
     u.boarded = true; u.onBoat = true; u.facing = -Math.PI / 2; u.offX = off[0]; u.offY = off[1];
     cargo.push(u.id);
   }
@@ -1978,13 +1978,14 @@ function updateBoat(B, dt) {
     if (B.y <= B.stopY) { B.phase = 'ramp'; B.t = 0; }
   } else if (B.phase === 'ramp') {
     B.t += dt; B.ramp = Math.min(1, B.t / BOAT_RAMP);
-    if (B.ramp >= 1) { for (const u of cargo) if (u.boarded) { u.boarded = false; u.onBoat = false; u.landing = true; } B.phase = 'unload'; if (cargo.length) reinforcementsArrived(); }
+    if (B.ramp >= 1) { for (const u of cargo) if (u.boarded) { u.boarded = false; u.onBoat = false; u.landing = true; } B.phase = 'unload'; if (cargo.length && cargo[0].team === 0) reinforcementsArrived(); }
   } else if (B.phase === 'unload') {
     const hq = hqOf(0), base = hq || START[0];
     for (const u of cargo) {
       if (!u.landing) continue;
       if (moveToward(u, B.x + u.offX * 1.6, H - 26 + u.offY * 0.6, dt)) {   // off the ramp and up the beach, then to just south of your HQ
         u.landing = false; u.facing = -Math.PI / 2;
+        if (u.team !== 0) continue;   // (an Ashen landing in a mission: the mission gives them their orders, v5.79)
         if (!u.order) u.order = { type: 'move', x: base.x + u.offX * 1.4 + (B.x < base.x ? -30 : 30), y: base.y + (hq ? hq.size / 2 : 0) + 60 + u.offY * 0.8 };
       }
     }
@@ -7596,7 +7597,7 @@ function updateHUD() {
   show(ui.napalm, hasNapalm(0) && !placing);
   if (hasNapalm(0)) { const w = Math.ceil(napalmWait(0)), bar = strikeKind(0) === 'barrage', lbl = w > 0 ? `${bar ? 'Barrage' : 'Napalm'} ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}` : bar ? 'Orbital Barrage' : 'Napalm Strike'; if (ui.napalm.textContent !== lbl) ui.napalm.textContent = lbl; ui.napalm.disabled = w > 0; }
   show(ui.heliHome, sel.some(e => e.air && e.type !== 'airlift' && e.team === 0 && !e.landed) && !placing);
-  show(ui.wall, !!hq && !placing);
+  show(ui.wall, !!hq && !placing && allowed(0, 'wall'));   // (not in a mission that leaves it out, v5.79)
   show(ui.gate, !!hq && !placing && unlocked(0, 'gate'));   // (needs a Power Plant, v5.69)
   syncProduceButtons(producer && !placing ? producer.type : null);
   show(ui.harvest, extractors.length > 0 && !placing);
@@ -7801,9 +7802,15 @@ const MISSIONS = {
       '15 Soldiers and 2 Scout Buggies, and two Engineers follow a minute later. There is no Headquarters for you on this one: find a way through the mountains and capture the Ashen Headquarters with an Engineer. It must be captured: if it is destroyed, the mission fails. Keep at least one Engineer alive.' +
       '<br><small>Missions are new: more to come.</small>',
   },
+  legion2: {
+    side: 'The Legion', num: 2, title: 'Holdout',
+    briefing: 'The Ashen Headquarters is ours, and the Ashen want it back. A Skylift is bringing in 5 Soldiers, and you have ' +
+      '$1,000: you can build Power Plants, Barracks (Soldiers only) and a Refinery for the ore beside the base. We know this ground, so the whole map is in view. ' +
+      'Their boats will land on the beach where we came ashore, and they will come in waves. Hold the Headquarters and beat every attack.',
+  },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
-  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { side: 'legion', label: 'Legion 2: coming soon' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
+  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { id: 'legion2', side: 'legion', label: 'Legion 2: Holdout' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
 ];
 // Legion 1 (your design): five boats come in at the bottom right, where your drawing's arrows are: two with a Scout Buggy
 // each, then 4 s later three with 5 Soldiers each. No HQ for you. The Ashen base: HQ, 2 Power Plants, a Barracks and a
@@ -7826,11 +7833,62 @@ function missionSpot(x, y, size) {   // the nearest place a building of this siz
   for (let r = 20; r < 500; r += 20) for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (siteIsFree(px, py, size)) return { x: px, y: py }; }
   return { x, y };
 }
+
+// Legion 2 "Holdout" (v5.79, your design): Legion 1's map. You hold the Headquarters you took from the Ashen (the only
+// building); a Skylift flies in 5 Soldiers; $1,000; you can build only Power Plants, Barracks (Soldiers only) and a
+// Refinery; the whole map is in view. The Ashen try to take it back: 2 Rocket Bikes storm in through the cup's western
+// opening at once, then boats land on the beach where you came ashore in Legion 1. Beat every attack to win.
+const L2_HQ = [1150, 660];
+const L2_ONLY = ['power', 'barracks', 'refinery', 'soldier', 'extractor'];
+const L2_BIKES_FROM = [[40, 640], [40, 760]];   // the cup's western opening, at the map's left edge
+const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west
+  { at: 1, bikes: 2 },
+  { at: 20, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']] },
+  { at: 27, boats: [['buggy'], ['buggy']] },
+  { at: 150, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'rocket', 'rocket', 'rocket', 'flamer']] },
+  { at: 270, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'flamer', 'flamer'], ['rocket', 'rocket']], bikes: 2 },
+  { at: 390, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['flamer', 'flamer', 'flamer', 'rocket', 'rocket'], ['buggy'], ['buggy'], ['light']], bikes: 2, last: true },   // (the last wave brings one Light Tank, your call)
+];
+const L2_DX = [-230, -40, 140, -130, 50, 230];
+function legion2Setup(M) {
+  M.only = L2_ONLY; M.reveal = true; M.wave = 0; M.attackers = [];
+  game.credits[0] = 1000;
+  const p = missionSpot(L2_HQ[0], L2_HQ[1], STATS.hq.size), hq = spawn('hq', 0, p.x, p.y); hq.built = true; hq.progress = 1; hq.hp = hq.maxHp; hq.unfold = 1;
+  game.startDeployed = [true, false];
+  M.hq = hq.id;
+  airlift(0, ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], { x: W + 40, y: hq.y + 140 }, { x: hq.x + 40, y: hq.y + hq.size / 2 + 90 });
+  cam.x = hq.x; cam.y = hq.y + 120; clampCam();
+  setObjectives([{ id: 'hold', text: 'Keep the Headquarters standing', at: { x: hq.x, y: hq.y } }, { id: 'waves', text: 'Beat every Ashen attack (0 of ' + L2_WAVES.length + ')' }]);
+  missionRadio('Command: Ashen bikes coming in from the west! Soldiers are on their way by Skylift.', 1);
+}
+function legion2Update(M) {
+  const hq = byId(M.hq);
+  if (!hq || hq.hp <= 0 || hq.team !== 0) return missionOver(false, 'The Ashen took back their Headquarters.');
+  while (M.wave < L2_WAVES.length && M.t >= L2_WAVES[M.wave].at) {
+    const w = L2_WAVES[M.wave++];
+    for (let i = 0; i < (w.bikes || 0); i++) { const [x, y] = L2_BIKES_FROM[i % L2_BIKES_FROM.length]; const u = spawn('bike', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.attackers.push(u.id); }
+    game.reinf = game.reinf || [];
+    (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true }); });
+    if (M.wave === 4) missionRadio('Command: More Ashen boats on the beach. Get your Barracks working.');
+    if (w.last) missionRadio('Command: This is their last push, and they\'ve brought a tank. Hold on!');
+  }
+  // every Ashen unit goes for your base: the Headquarters, or whatever of yours is nearest on the way
+  for (const u of game.ents) {
+    if (u.team !== 1 || !isUnit(u) || u.hp <= 0 || u.onBoat || u.landing || u.boarded) continue;
+    if (!M.attackers.includes(u.id)) { M.attackers.push(u.id); u.mission = true; u.role = 'mission'; }
+    if (!u.order) u.order = { type: 'attackmove', x: hq.x, y: hq.y };
+  }
+  const beaten = L2_WAVES.filter(w => M.t >= w.at).length - (game.ents.some(u => u.team === 1 && isUnit(u) && u.hp > 0) || (game.reinf || []).some(r => r.team === 1) || (game.boats || []).some(B => B.cargo.some(id => { const u = byId(id); return u && u.team === 1 && u.hp > 0; })) ? 1 : 0);
+  const o = M.obj.find(o => o.id === 'waves'), txt = 'Beat every Ashen attack (' + Math.max(0, beaten) + ' of ' + L2_WAVES.length + ')';
+  if (o && o.text !== txt) { o.text = txt; showObjectives(); }
+  if (M.wave >= L2_WAVES.length && beaten >= L2_WAVES.length) { objDone('waves'); objDone('hold'); return missionOver(true, 'Every Ashen attack was beaten. The base is ours to keep.'); }
+}
 function missionSetup() {
   const M = game.mission = { id: campaignId, phase: 'go', obj: [], radio: [], aiOn: false, t: 0 };
   // nobody gets a Settler: you come by boat, the Ashen are already built
   game.ents = game.ents.filter(e => e.type !== 'settler'); game.landing = null; game.aiDeployAt = 0;
   game.credits[0] = 0; game.credits[1] = 1000;
+  if (M.id === 'legion2') return legion2Setup(M);
   const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
   const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
@@ -7859,6 +7917,7 @@ function missionAshen() {   // the Ashen base: no building, only Soldiers from t
 function missionUpdate(dt) {
   const M = game.mission; M.t += dt;
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
+  if (M.id === 'legion2') return legion2Update(M);
   if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
   if (!M.raided && M.t >= 3) { M.raided = true; for (const id of M.raiders) { const u = byId(id); if (u && u.hp > 0) u.order = { type: 'attackmove', x: START[0].x, y: START[0].y }; } }   // the beach three go for your landing
   if (!M.engRadio && game.time >= 58) { M.engRadio = true; missionRadio('Command: Two Engineers are coming ashore. Get them to the Ashen Headquarters and capture it.'); }

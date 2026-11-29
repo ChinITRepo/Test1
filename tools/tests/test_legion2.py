@@ -1,0 +1,74 @@
+# v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
+# Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
+# The Ashen: 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:20, 2 Buggies by boat at 0:27, then waves
+# at 2:30, 4:30 and 6:30 (the last with one Light Tank). Win by beating every attack; lose if the HQ falls.
+# Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
+import sys, http.server, threading, functools, json
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2])), functools.partial(Q, directory=sys.argv[1]))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+pics = sys.argv[3] if len(sys.argv) > 3 else None
+ok = True
+def check(cond, msg):
+    global ok
+    print(('  ok   ' if cond else '  FAIL ') + msg); ok = ok and cond
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    def start():
+        pg = b.new_page(viewport={'width': 900, 'height': 600}, device_scale_factor=2 if pics else 1); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
+        pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-campaign','legion2')"); pg.goto(url); pg.wait_for_timeout(1200)
+        brief = pg.evaluate("ui.ovTitle.textContent + ' | ' + ui.ovText.textContent")
+        pg.click('#ovBtn'); pg.wait_for_timeout(300)
+        pg.evaluate("window.U=n=>{for(let i=0;i<n;i++) update(0.05)}")
+        return pg, errs, brief
+    pg, errs, brief = start()
+    check('Holdout' in brief, 'the briefing: %s' % brief[:90])
+    s = json.loads(pg.evaluate("""JSON.stringify({ mine: game.ents.filter(e=>e.team===0&&isBuilding(e)).map(e=>e.type), theirs: game.ents.filter(e=>e.team===1).map(e=>e.type),
+      cash: game.credits[0], map: mapChoice, lift: game.ents.filter(e=>e.type==='airlift').map(a=>a.cargo.length),
+      can: ['power','barracks','refinery','factory','radar','medbay','tech','wall','gate','mg','soldier','grenadier','rocket','engineer','extractor'].filter(t=>unlocked(0,t)) })"""))
+    print(s)
+    check(s['mine'] == ['hq'] and not s['theirs'] and s['cash'] == 1000 and s['map'] == 'legion1', 'Legion 1 map, your one building is the HQ, no Ashen on the map yet, $1,000')
+    check(s['lift'] == [5], 'a Skylift flies in 5 Soldiers')
+    check(set(s['can']) <= {'power', 'barracks', 'refinery', 'soldier', 'extractor'} and 'power' in s['can'] and 'barracks' in s['can'] and 'refinery' in s['can'], 'you can build only Power Plants, Barracks and a Refinery: %s' % s['can'])
+    pg.evaluate("U(5); game.selected.clear(); game.selected.add(hqOf(0).id); updateHUD()"); pg.wait_for_timeout(200)
+    btns = pg.evaluate("[...document.querySelectorAll('#bar button, #panel button, button')].filter(b=>b.offsetParent && /Barracks|Power|Refinery|Factory|Radar|Medbay|Tech|Wall|Gate|Turret|Reactor|Satellite|Helipad|SAM/.test(b.textContent)).map(b=>b.textContent.trim().slice(0,20))")
+    check(not any(k in ' '.join(btns) for k in ['Factory', 'Radar', 'Medbay', 'Tech', 'Wall', 'Gate', 'Reactor']), 'the build buttons shown with the HQ selected: %s' % btns)
+    if pics: pg.screenshot(path=f'{pics}/legion2_start.png')
+    pg.evaluate("game.selected.clear()")
+    vis = pg.evaluate("fog[0].vis.reduce((a,b)=>a+b,0) / fog[0].vis.length")
+    check(vis > 0.99, 'the whole map is in view (%.0f%%)' % (vis * 100))
+    pg.evaluate("U(20*9)")
+    t1 = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); return JSON.stringify({ soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length,
+      bikes: game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))), t: Math.round(game.time) }); })()"""))
+    print(t1)
+    check(t1['soldiers'] == 5, 'by 10 s your 5 Soldiers are on the ground')
+    check(len(t1['bikes']) == 2 and min(t1['bikes']) < 450, '2 Rocket Bikes are storming the base by about 10 s: %s from the HQ' % t1['bikes'])
+    if pics: pg.screenshot(path=f'{pics}/legion2_bikes.png')
+    pg.evaluate("U(20*25)")
+    t2 = json.loads(pg.evaluate("""JSON.stringify({ boats: (game.boats||[]).length, ashen: game.ents.filter(e=>e.team===1&&isUnit(e)&&e.hp>0).map(e=>e.type), t: Math.round(game.time),
+      obj: game.mission.obj.map(o=>o.text) })"""))
+    print(t2)
+    check(t2['ashen'].count('soldier') >= 8 and t2['ashen'].count('buggy') == 2, 'by 0:45 the boats have brought 10 Soldiers and 2 Buggies: %s' % t2['ashen'])
+    if pics:
+        pg.evaluate("cam.x=1560; cam.y=H-250; clampCam()"); pg.screenshot(path=f'{pics}/legion2_boats.png')
+    # walk on in time (your side kept alive) and check the waves and the win
+    w = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); const seen={}; let won=null;
+      for(let i=0;i<20*480 && !game.over;i++){ hq.hp=hq.maxHp; update(0.05);
+        for(const e of game.ents) if(e.team===1&&isUnit(e)&&!seen[e.id]) seen[e.id]=e.type;
+        if(game.time>400 && i%20===0) for(const e of game.ents) if(e.team===1&&isUnit(e)&&!e.onBoat&&!e.boarded) e.hp=0; }
+      const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
+      return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n }); })()"""))
+    print(w)
+    check(w['all'].get('light') == 1 and w['all'].get('bike') == 4 and w['all'].get('flamer') == 6, 'every later wave came (the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
+    check(not errs, 'no page errors %s' % errs[:3])
+    pg.close()
+    pg, errs, _ = start()
+    lost = json.loads(pg.evaluate("(()=>{ U(40); hqOf(0).hp=0; U(10); return JSON.stringify({over: game.over, title: ui.ovTitle.textContent}); })()"))
+    check(lost['over'] == 'lose' and lost['title'] == 'Mission failed', 'losing the HQ fails the mission: %s' % lost)
+    check(not errs, 'no page errors %s' % errs[:3])
+    b.close()
+print('PASS' if ok else 'FAILED')
