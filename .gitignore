@@ -1,2 +1,3 @@
 tools/out/
 tools/frames/
+__pycache__/
