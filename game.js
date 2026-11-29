@@ -3613,6 +3613,17 @@ function runAI(dt) {
     const sc = scout || army.find(u => u.type === 'buggy' && !u.role) || army.find(u => !u.role);
     if (sc) {
       ai.scout = sc.id; sc.role = 'scout'; sc.passive = true;
+      // scouts fight each other (v5.83, your call): it goes for the other side's scout (or a lone Buggy or Rocket Bike, which is
+      // what scouts you) when it sees one, gives up if it gets away, then carries on looking
+      const sight = STATS[sc.type].sight;
+      if (sc.order && sc.order.type === 'attack') {
+        const t = byId(sc.order.target);
+        if (!t || t.hp <= 0 || Math.hypot(t.x - sc.x, t.y - sc.y) > sight * 1.6) sc.order = null;
+      } else {
+        const isScout = o => o.role === 'scout' || ((o.type === 'buggy' || o.type === 'bike') && !game.ents.some(m => m !== o && m.team === o.team && isCombat(m) && m.hp > 0 && Math.hypot(m.x - o.x, m.y - o.y) < 250));
+        const foe = game.ents.find(o => o.team === 0 && isUnit(o) && o.hp > 0 && !o.air && Math.hypot(o.x - sc.x, o.y - sc.y) < sight && visibleAt(o.x, o.y, 1) && !hiddenFrom(o, 1) && isScout(o) && canHit(sc, o));
+        if (foe) sc.order = { type: 'attack', target: foe.id };
+      }
       if (!sc.order) { const spot = aiExploreSpot(sc.x, sc.y, true); if (spot) sc.order = { type: 'move', x: spot.x, y: spot.y }; }
     }
   } else if (scout) {

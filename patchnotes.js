@@ -2,9 +2,10 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '5.83', date: '29 Nov 2026', title: 'The computer spreads out',
+    version: '5.83', date: '29 Nov 2026', title: 'The computer spreads out, scouts clash',
     changes: [
       'On Normal and Hard, the computer\'s troops waiting for its next attack no longer stand in one big clump. They spread out in small groups: just inside and just outside every way into its base, at its end of the bridge to the middle island, and (infantry only) in the woods near its base. When an attack goes out they set off from where they stand and meet up on the way.',
+      'The computer\'s scout now fights the other side\'s scout when they meet (or a lone Buggy or Rocket Bike, which is how you\'d scout), instead of driving straight past. It gives up if its target gets away, then carries on looking.',
     ],
   },
   {
