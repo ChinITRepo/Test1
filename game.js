@@ -404,10 +404,10 @@ const DIFFICULTY = {
             guard: 1, maxWave: 6, extractors: 2, refineries: 2, walls: false, grenadiers: false, engineers: 0, rockets: false, snipers: 0, factory: false, tanks: 0, heavyTanks: false, artillery: 0, raidEvery: 0, waveEvery: 240, minWave: 3, focus: 'nearest',
             derricks: true, derrickAfter: 480, ruinAfter: 540, ownHalf: true, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 2, garrison: 1, hill: 0, hillSize: 0, hillAfter: 0 },
   normal: { label: 'Normal', think: 1.5, slow: 1, income: 1, attackAt: 8, attackAfter: 240, barracks: 1, maxArmy: 36, towers: 2, buggies: true, plants: 1,
-            guard: 3, maxWave: 16, extractors: 6, refineries: 2, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 1, factory: true, tanks: 0.25, heavyTanks: false, artillery: 1, raidEvery: 600, hqGuard: 2, helis: 1, sams: 1, heliSpare: 300, factoryAt: 150, waveEvery: 180, minWave: 8, waveGrow: 3, waveWait: 60, focus: 'economy',
+            guard: 3, maxWave: 16, extractors: 6, refineries: 2, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 1, factory: true, tanks: 0.25, heavyTanks: false, artillery: 1, raidEvery: 600, hqGuard: 2, helis: 1, sams: 1, heliSpare: 300, factoryAt: 150, reactor: true, reactorAt: 840, satelliteAt: 1020, waveEvery: 180, minWave: 8, waveGrow: 3, waveWait: 60, focus: 'economy',
             derricks: true, derrickAfter: 360, ruinAfter: 420, ownHalf: true, settlers: true, behaviours: true, techUnits: 1, turrets: 1, turretsTotal: 2, engineerCap: 2, escort: 3, garrison: 2, hill: 1, hillSize: 3, hillAfter: 420 },
   hard:   { label: 'Hard',   think: 1,   slow: 0.9,  income: 1.0,     attackAt: 10, attackAfter: 180, barracks: 3, factories: 2, maxArmy: Infinity, towers: 3, buggies: true, plants: 2,
-            guard: 4, maxWave: 36, extractors: 7, refineries: 3, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 2, factory: true, tanks: 0.35, heavyTanks: true, artillery: 2, raidEvery: 480, hqGuard: 3, helis: 2, sams: 2, heliSpare: 0, heliSave: true, earlyRefinery: true, expandAt: 1500, antiArmor: 12, reactor: true, waveEvery: 120, minWave: 10, waveGrow: 2, waveWait: 60, focus: 'defences',
+            guard: 4, maxWave: 36, extractors: 7, refineries: 3, walls: true, grenadiers: true, engineers: 1, rockets: true, snipers: 2, factory: true, tanks: 0.35, heavyTanks: true, artillery: 2, raidEvery: 480, hqGuard: 3, helis: 2, sams: 2, heliSpare: 0, heliSave: true, earlyRefinery: true, expandAt: 1500, antiArmor: 12, reactor: true, reactorAt: 480, satelliteAt: 660, waveEvery: 120, minWave: 10, waveGrow: 2, waveWait: 60, focus: 'defences',
             derricks: true, derrickAfter: 300, ruinAfter: 360, settlers: true, behaviours: true, techUnits: 2, turrets: 1, turretsTotal: 2, engineerCap: 3, escort: 3, garrison: 3, hill: 2, hillSize: 3, hillAfter: 360 },
 };
 let difficulty = 'normal';
@@ -3276,7 +3276,11 @@ function runAI(dt) {
   const defs = game.ents.filter(e => e.team === 1 && (isTurretType(e.type) || (e.type === 'engineer' && e.turretAt)));
   const entranceDefs = defs.filter(e => isTurretType(e.type) ? e.entrance : e.turretAt.entrance).length;
   const wantTowers = sent === 0 ? (D.towers && barracks.some(b => b.built) && extractors.length >= 3 && game.time > 150 ? 1 : 0) : sent === 1 ? Math.min(1, D.towers) : D.towers;   // first tower early, at the choke point
-  const extraDefs = game.time > 300 ? (D.turrets || 0) : 0, entranceNext = entranceDefs < wantTowers;
+  const haveKind = k => defs.filter(d => (isTurretType(d.type) ? d.type : d.turretAt.kind) === k).length;
+  // (v5.79) on top of those: a Laser Turret once its Reactor is up, and the Legion a Missile Turret at home once it has a Radar (a second once it has seen a Veil: its motion sensors find them)
+  const wantLaser = D.reactor && unlocked(1, 'laser') ? 1 : 0, wantMissile = allowed(1, 'missile') && unlocked(1, 'missile') && game.time > 300 ? (ai.seenVeil ? 2 : 1) : 0;
+  const techDefs = Math.max(wantLaser, haveKind('laser')) + Math.max(wantMissile, haveKind('missile'));
+  const extraDefs = (game.time > 300 ? (D.turrets || 0) : 0) + techDefs, entranceNext = entranceDefs < wantTowers;
   const nextKind = aiTurretKind(D, defs), turretNeed = defs.length < wantTowers + extraDefs && unlocked(1, nextKind);   // (none it can't build yet, v5.74)
   // Hard puts down a second refinery straight away (after a minute); everyone builds the rest once its economy and first wave are going
   const reqRefineries = !D.factory ? D.refineries : extractors.length >= 3 && sent >= 1 ? D.refineries : D.earlyRefinery && game.time > 60 ? 2 : 1;   // (Easy has no War Factory to buy Extractors at, so it builds its Refineries for their free ones, v5.55)
@@ -3286,9 +3290,10 @@ function runAI(dt) {
   // in front of it: that War Factory is its economy, as Extractors are bought there (v5.61)
   const firstFactory = !!D.factoryAt && wantFactory && !of('factory').length;
   // (and on every level, its first War Factory is still saved for when an attack is due and it's short of troops: without it, a computer stuck on one Extractor could never get out, v5.64)
-  const wantTech = (D.heavyTanks || D.techUnits) && sent >= 2 && of('factory').some(f => f.built) && !of('tech').length && unlocked(1, 'tech') && !aiBlocked('tech');
-  const wantReactor = D.reactor && sent >= 2 && !of('reactor').length && unlocked(1, 'reactor') && !aiBlocked('reactor');   // Hard (v5.67): its Heavy Tanks and Lasers need one
-  const wantSatellite = D.reactor && sent >= 3 && !of('satellite').length && unlocked(1, 'satellite') && !aiBlocked('satellite');   // Hard: for its Napalm Strike
+  const wantTech = (D.heavyTanks || D.techUnits) && (sent >= 2 || (D.reactorAt && game.time >= D.reactorAt - 120)) && of('factory').some(f => f.built) && !of('tech').length && unlocked(1, 'tech') && !aiBlocked('tech');
+  const reactorDue = D.reactor && game.time >= (D.reactorAt || 0), satelliteDue = D.reactor && game.time >= (D.satelliteAt || 0);   // (v5.79: by time as well as by waves sent: its waves often go out slower than planned, and it never got there)
+  const wantReactor = D.reactor && (sent >= 2 && !D.reactorAt || reactorDue) && !of('reactor').length && unlocked(1, 'reactor') && !aiBlocked('reactor');   // Hard (v5.67): its Heavy Tanks and Lasers need one
+  const wantSatellite = D.reactor && (sent >= 3 && !D.satelliteAt || satelliteDue) && of('reactor').some(r => r.built) && !of('satellite').length && unlocked(1, 'satellite') && !aiBlocked('satellite');   // Hard: for its Napalm Strike
   const wantRadar = D.walls && (sent >= 1 || (D.sams && ai.seenAir)) && !of('radar').length && unlocked(1, 'radar') && !aiBlocked('radar');   // (sooner once it has seen your aircraft: its SAM Sites need one, v5.67)   // Normal and Hard
   const wantMedbay = D.walls && sent >= 1 && of('factory').some(f => f.built) && !of('medbay').length && unlocked(1, 'medbay') && !aiBlocked('medbay');   // Normal and Hard: somewhere to patch up the wounded (v5.61: only once its War Factory is up)
   const wantPad = D.helis && sent >= 2 && of('factory').some(f => f.built) && of('helipad').length < aiHeliPads(D) && (game.ai.heliMode === 'wave' || !of('helipad').some(p => !padHeli(p)))   /* no second pad while one stands empty (except while it builds up a bigger wave) */ && unlocked(1, 'helipad') && !aiBlocked('helipad');   // 1 on Normal, 2 on Hard
@@ -3370,10 +3375,10 @@ function runAI(dt) {
   const vReserve = reserve - (padEmpty ? COST.heli : 0);   // vehicles don't wait for the Tech Centre savings, or for a helicopter
   // the War Factory (and later the Tech Centre) are worth saving for whenever home is safe
   const otherExtrasDone = (refineries.length >= reqRefineries || aiBlocked('refinery')) && entranceDefs >= wantTowers;
-  if (defended && (!building || otherExtrasDone || firstFactory)) reserve += wantFactory ? COST.factory : wantTech ? COST.tech : wantReactor ? COST.reactor : wantSatellite ? COST.satellite : 0;
+  if (defended && (!building || otherExtrasDone || firstFactory || (wantReactor && reactorDue) || (wantSatellite && satelliteDue))) reserve += wantFactory ? COST.factory : wantTech ? COST.tech : wantReactor ? COST.reactor : wantSatellite ? COST.satellite : 0;
   // an attack is due but there aren't enough troops yet: troops come first, savings wait (it never stops attacking)
   const waveDue = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
-  if (waveDue && army.filter(u => !u.role).length < D.minWave + 4) reserve = Math.min(reserve, (xWanted ? COST.extractor : 0) + (wantSam && defended ? COST.sam : 0) + (padEmpty ? COST.heli : 0) + (wantFactory && !of('factory').length && defended ? COST.factory : 0) + (defended && (pendingTurrets || (turretNeed && entranceNext)) ? turretSaving : 0) + (defended && building && (wantReactor || wantSatellite) ? (wantReactor ? COST.reactor : COST.satellite) : 0));   // (Hard's Reactor and Satellite Radar: saved for in the building spell after each wave, v5.67)   // (its turrets too, v5.64)   // (a SAM Site it needs, and on Hard a helicopter for an empty pad, still come first)
+  if (waveDue && army.filter(u => !u.role).length < D.minWave + 4) reserve = Math.min(reserve, (xWanted ? COST.extractor : 0) + (wantSam && defended ? COST.sam : 0) + (padEmpty ? COST.heli : 0) + (wantFactory && !of('factory').length && defended ? COST.factory : 0) + (defended && (pendingTurrets || (turretNeed && entranceNext)) ? turretSaving : 0) + (defended && (building || (wantReactor ? reactorDue : satelliteDue)) && (wantReactor || wantSatellite) ? (wantReactor ? COST.reactor : COST.satellite) : 0));   // (v5.79: once they're due by the clock, kept even while a wave is short of troops)   // (Hard's Reactor and Satellite Radar: saved for in the building spell after each wave, v5.67)   // (its turrets too, v5.64)   // (a SAM Site it needs, and on Hard a helicopter for an empty pad, still come first)
   const queued = barracks.reduce((n, b) => n + b.queue, 0) + of('factory').reduce((n, f) => n + f.queue, 0);
   const qBuggies = of('factory').reduce((n, b) => n + b.qTypes.filter(t => t === 'buggy').length, 0);
   const wantBuggy = D.buggies && unlocked(1, 'buggy') && (of('buggy').length + qBuggies < (of('soldier').length + 2) / ((game.ai.seen && game.ai.seen.snipers >= 3) ? 1.3 : 2) || (ai.patrolWant && !qBuggies));   // (or one for its scouting loop, v5.66)   // ~1 per 2 soldiers, more if you field snipers/grenadiers
@@ -3386,6 +3391,7 @@ function runAI(dt) {
     if (isInfantry(v)) seenNow.infantry++; else seenNow.vehicles++;
     if (v.type === 'sniper' || v.type === 'grenadier') seenNow.snipers++;
   }
+  if (game.ents.some(v => v.team === 0 && v.type === 'veil' && v.hp > 0 && visibleAt(v.x, v.y, 1) && !hiddenFrom(v, 1))) ai.seenVeil = true;   // (a second Missile Turret against them, v5.79)
   ai.seen = ai.seen || { infantry: 0, vehicles: 0, snipers: 0 };
   for (const k in seenNow) ai.seen[k] = Math.max(ai.seen[k], seenNow[k]);
   ai.seenBuggies = Math.max(ai.seenBuggies || 0, game.ents.filter(v => v.team === 0 && (v.type === 'buggy' || isTank(v) || v.air) && visibleAt(v.x, v.y, 1)).length);
@@ -3456,9 +3462,9 @@ function runAI(dt) {
   const vehicle = !of('factory').some(f => f.built) ? null
     : ai.patrolWant && !qBuggies && unlocked(1, 'buggy') ? 'buggy'   // a Buggy for its scouting loop comes first (v5.66)
     : wantArty && (!wantTank || lights + heavies >= 1) ? 'artillery'
+    : wantVeil && veils < 1 ? 'veil'   // (its first Veil before anything else from the Tech Centre, no tank needed first: v5.79, it often never came)
     : wantMrl && lights + heavies >= 1 ? 'mrl'
     : wantFlameTank && lights + heavies >= 1 ? 'flametank'
-    : wantVeil && veils < 1 && lights + heavies >= 1 ? 'veil'   // (its first Veil before more Rocket Bikes, v5.76)
     : wantBike && lights + heavies >= 1 ? 'bike'
     : wantVeil && lights + heavies >= 1 ? 'veil'
     : wantBulwark && lights + heavies >= 1 ? 'bulwark'
@@ -3860,7 +3866,14 @@ function aiBarrage() {
     let sc = 0; for (const u of targets) if (Math.hypot(u.x - c.x, u.y - c.y) < BARRAGE_R + 20) sc += isBuilding(u) ? 1.5 : isInfantry(u) ? 0.4 : 1;
     if (sc > bs && visibleAt(c.x, c.y, 1)) { bs = sc; best = c; }
   }
-  if (best && bs >= 4) callNapalm(1, best.x, best.y);
+  if (best && bs >= (strikeWaited() > 60 ? 2.5 : 4)) callNapalm(1, best.x, best.y);   // (after a minute ready with nothing that good, a smaller target will do, v5.79)
+}
+// how long the computer's strike has been ready and unused (v5.79)
+function strikeWaited() {
+  const ai = game.ai;
+  if (!napalmReady(1)) { ai.strikeReadyAt = null; return 0; }
+  if (ai.strikeReadyAt == null) ai.strikeReadyAt = game.time;
+  return game.time - ai.strikeReadyAt;
 }
 
 // The computer (Hard) calls its Napalm Strike on a bunch of your units: the spot where the most of them (infantry count
@@ -3868,14 +3881,16 @@ function aiBarrage() {
 function aiNapalm() {
   if (!napalmReady(1)) return;
   if (strikeKind(1) === 'barrage') return aiBarrage();   // (the Legion's power instead, v5.74)
-  const yours = game.ents.filter(u => u.team === 0 && isUnit(u) && !u.air && u.hp > 0 && visibleAt(u.x, u.y, 1) && !hiddenFrom(u, 1));
+  // (v5.79) after a minute ready with no bunch of 5, it settles for less, and your turrets in view count too (one each): it burns a way in for its wave
+  const waited = strikeWaited() > 60;
+  const yours = game.ents.filter(u => u.team === 0 && (isUnit(u) || (waited && isTurretType(u.type))) && !u.air && u.hp > 0 && visibleAt(u.x, u.y, 1) && !hiddenFrom(u, 1));
   let best = null, bs = 0;
   for (const c of yours) {
     const line = napalmLine(1, c.x, c.y);
-    let sc = 0; for (const u of yours) if (segDist(u.x, u.y, line.x1, line.y1, line.x2, line.y2) < NAPALM_HALF + 10) sc += isInfantry(u) ? 1 : 0.33;
+    let sc = 0; for (const u of yours) if (segDist(u.x, u.y, line.x1, line.y1, line.x2, line.y2) < NAPALM_HALF + 10) sc += isTurretType(u.type) ? 1 : isInfantry(u) ? 1 : 0.33;
     if (sc > bs) { bs = sc; best = c; }
   }
-  if (best && bs >= 5) callNapalm(1, best.x, best.y);
+  if (best && bs >= (waited ? 3 : 5)) callNapalm(1, best.x, best.y);
 }
 
 // ---------- Computer behaviours (v5.66, Normal and Hard) ----------
@@ -4472,8 +4487,8 @@ function aiEntranceTurretSpot(hq, kind) {
 // a Missile Turret once it has seen your aircraft (if it has a Helipad), Cannons against vehicles, Machine Guns against infantry
 function aiTurretKind(D, defs) {
   const ai = game.ai, seen = ai.seen || { infantry: 0, vehicles: 0 }, have = k => defs.filter(d => (isTurretType(d.type) ? d.type : d.turretAt.kind) === k).length;
-  if (D.heavyTanks && unlocked(1, 'laser') && game.credits[1] >= COST.laser + 300 && have('laser') < 1) return 'laser';
-  if (ai.seenAir && unlocked(1, 'missile') && have('missile') < 1) return 'missile';
+  if (D.reactor && unlocked(1, 'laser') && have('laser') < 1) return 'laser';   // (v5.79: it saves for it; it used to need $1,300 in hand at the moment it chose, and never had it)
+  if (allowed(1, 'missile') && unlocked(1, 'missile') && have('missile') < (ai.seenVeil ? 2 : 1) && (ai.seenAir || ai.seenVeil || game.time > 300)) return 'missile';   // (the Legion: one at home, a second against Veils, v5.79)
   if (unlocked(1, 'cannon') && seen.vehicles * 2 >= seen.infantry && have('cannon') <= have('mg')) return 'cannon';
   return allowed(1, 'mg') ? 'mg' : 'cannon';   // (the Ashen have no Machine Gun Turret, v5.74)
 }
