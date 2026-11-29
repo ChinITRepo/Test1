@@ -3652,7 +3652,7 @@ function rocketMult(srcType, t) {   // how hard a rocket of this kind hits this 
 }
 // Fuel explosions (v5.75, your design): a Flamethrower that's destroyed can go up 35% of the time (the Flame Tank could too until v5.76),
 // hurting everyone around it, friend and foe: full damage at the middle, nothing at the edge. It sets trees alight.
-const FUEL_BLAST = { flamer: { chance: 0.35, dmg: 60, r: 50 } };   // (v5.76, your call: only the Flamethrower can go up now; the Flame Tank, 60% for 150 across 90 in v5.75, doesn't)
+const FUEL_BLAST = { flamer: { chance: 0.35, dmg: 45, r: 50 } };   // (v5.76, your calls: 45 at the middle (was 60); only the Flamethrower can go up now; the Flame Tank, 60% for 150 across 90 in v5.75, doesn't)
 function fuelBlast(e) {
   const b = FUEL_BLAST[e.type];
   for (const o of game.ents) {
