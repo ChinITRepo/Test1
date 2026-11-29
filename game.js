@@ -2413,6 +2413,7 @@ function updateSoldier(e, dt) {   // soldiers and buggies
     }
     const r = navigate(e, o.x, o.y, dt);
     if (r) { e.order = null; if (o.slot && r === true) { e.home = { x: o.x, y: o.y, face: o.face }; e.facing = o.face; } }   // arrived (true) or can't get there ('fail')
+    if (o.type === 'move' && e.order) runningShot(e, s);   // (firing on the run, v5.83)
   } else if (o.type === 'attack') {
     let t = byId(o.target);
     if (!t || t.team === e.team || t.team === NEUTRAL || hiddenFrom(t, e.team) || !canHit(e, t)) { e.order = o.resume || null; return; }   // gone, captured, knocked back to neutral, or out of its reach (an aircraft)
@@ -2447,53 +2448,77 @@ function updateSoldier(e, dt) {   // soldiers and buggies
         o.approachTried = true;
         if (ap) { o.ax = ap.x; o.ay = ap.y; e.nav = null; } else e.order = o.resume || null;
       }
-    } else {
-      if (s.tank || s.siege) e.turret = Math.atan2(t.y - e.y, t.x - e.x);   // tanks swing the turret, not the hull
-      else e.facing = Math.atan2(t.y - e.y, t.x - e.x);
-      if (e.cooldown <= 0) {
-        e.cooldown = s.cooldown;
-        e.revealT = e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 0 : (s.reveal || 1.5);   // firing gives away your position (snipers only briefly; a Stalker in a forest not at all, v5.75)
-        t.hitBy = e.id; t.hitAt = game.time;   // who shot it (so the owner's units nearby can deal with it, and the computer's Extractors can run the shooter down)
-        if (s.rocket) {   // rocket: flies fast and homes in, so it's hard to dodge
-          for (let k = 0; k < (s.rockets || 1); k++) {   // (the Rocket Bike fires one from each pod, v5.74)
-            const side = s.rockets > 1 ? (k ? 5 : -5) : 0, px = -Math.sin(e.facing) * side, py = Math.cos(e.facing) * side;
-            game.rockets.push({ x: e.x + Math.cos(e.facing) * 12 + px, y: e.y + Math.sin(e.facing) * 12 + py, target: t.id, tx: t.x, ty: t.y, team: e.team, dmg: s.dmg, life: 1.5, fromX: e.x, fromY: e.y, src: e.id, srcType: e.type });
-          }
-          e.throwT = 0.2;
-        } else if (s.siege) {   // artillery shell: a long, high arc that lands near (not exactly on) the target (the Rocket Launcher fires a salvo of them, v5.69)
-          const sp = isBuilding(t) && !s.salvo ? 0 : s.spread;
-          for (let k = 0; k < (s.salvo || 1); k++) {   // (each one of a salvo leaves s.salvoGap after the last; the Rocket Launcher's pair from its left and right rails, v5.72)
-            const side = s.salvo ? (k % 2 ? 1 : -1) * 5 : 0, px = -Math.sin(e.turret) * side, py = Math.cos(e.turret) * side;
-            game.grenades.push({ x0: e.x + Math.cos(e.turret) * 26 + px, y0: e.y + Math.sin(e.turret) * 26 + py, x: t.x + (Math.random() - .5) * 2 * sp, y: t.y + (Math.random() - .5) * 2 * sp,
-                                 t: -k * (s.salvoGap || 0.15), dur: s.flight, arc: s.arc, team: e.team, dmg: s.dmg, r: s.splash, vsBuilding: s.vsBuilding, vsVehicle: s.vsVehicle, shell: true, rocket: !!s.salvo, srcType: e.type });
-          }
-          game.effects.push({ kind: 'blast', x: e.x + Math.cos(e.turret) * (s.salvo ? 30 : 52), y: e.y + Math.sin(e.turret) * (s.salvo ? 30 : 52), r: 9, t: 0 });   // muzzle blast
-        } else if (s.flame) {   // a jet of fire (v5.69): burns the target, scorches anyone right beside it, and sets trees alight
-          const mult = isInfantry(t) ? s.vsInfantry : isBuilding(t) ? s.vsBuilding : s.vsVehicle;
-          hurt(t, s.dmg * mult, e.type, e.team);
-          for (const o of game.ents) if (o !== t && o.team !== e.team && o.team !== NEUTRAL && isUnit(o) && !o.air && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 18) hurt(o, s.dmg * 0.5 * (isInfantry(o) ? s.vsInfantry : s.vsVehicle), e.type, e.team);
-          const aim = s.tank ? e.turret : e.facing;
-          game.effects.push({ kind: 'flame', x: e.x + Math.cos(aim) * (e.r + 4), y: e.y + Math.sin(aim) * (e.r + 4), x2: t.x, y2: t.y, t: 0, big: !!s.tank });
-          igniteAt(t.x, t.y, e.team);
-        } else if (s.splash) {   // grenade: flies for a moment, so fast targets can dodge it
-          game.grenades.push({ x0: e.x, y0: e.y, x: t.x + (Math.random() - .5) * 10, y: t.y + (Math.random() - .5) * 10,
-                               t: 0, dur: s.flight, team: e.team, dmg: s.dmg, r: s.splash, src: e.id, srcType: e.type });
-          e.throwT = 0.25;
-        } else {
-          hurt(t, s.dmg * (isInfantry(t) ? 1 : isBuilding(t) ? (s.vsBuilding || 1) : (s.vsVehicle || 1)) * armour(e.type, t) * uphill(e.x, e.y, t) * (e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 1.5 : 1), e.type, e.team);
-          if (s.tank) {   // shell burst: also nicks enemy infantry right next to the target (quarter damage)
-            game.effects.push({ kind: 'blast', x: t.x, y: t.y, r: e.type === 'heavy' ? 18 : 13, t: 0 });
-            for (const o of game.ents) if (o !== t && isInfantry(o) && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 22) hurt(o, s.dmg * 0.25 * armour(e.type, o) * uphill(e.x, e.y, o) * (o.team === e.team ? FRIENDLY_SPLASH : 1), e.type, e.team);   // (your own infantry too, a quarter of it, v5.75)
-          }
-          game.effects.push({ kind: 'shot', heavy: e.type === 'sniper' || !!s.tank, x: e.x, y: e.y, x2: t.x + (Math.random() - .5) * 8,
-                              y2: t.y + (Math.random() - .5) * 8, team: e.team, t: 0 });
-        }
-        if (isCombat(t) && !t.order && !t.landed && canHit(t, e)) t.order = { type: 'attack', target: e.id };
-      }
-    }
+    } else fireShot(e, t, s);
   }
 }
 
+// Aim at t and fire if the weapon is ready (used when attacking, and since v5.83 by units on the move: see runningShot)
+function fireShot(e, t, s) {
+  if (s.tank || s.siege) e.turret = Math.atan2(t.y - e.y, t.x - e.x);   // tanks swing the turret, not the hull
+  else e.facing = Math.atan2(t.y - e.y, t.x - e.x);
+  if (e.cooldown <= 0) {
+    e.cooldown = s.cooldown;
+    e.revealT = e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 0 : (s.reveal || 1.5);   // firing gives away your position (snipers only briefly; a Stalker in a forest not at all, v5.75)
+    t.hitBy = e.id; t.hitAt = game.time;   // who shot it (so the owner's units nearby can deal with it, and the computer's Extractors can run the shooter down)
+    if (s.rocket) {   // rocket: flies fast and homes in, so it's hard to dodge
+      for (let k = 0; k < (s.rockets || 1); k++) {   // (the Rocket Bike fires one from each pod, v5.74)
+        const side = s.rockets > 1 ? (k ? 5 : -5) : 0, px = -Math.sin(e.facing) * side, py = Math.cos(e.facing) * side;
+        game.rockets.push({ x: e.x + Math.cos(e.facing) * 12 + px, y: e.y + Math.sin(e.facing) * 12 + py, target: t.id, tx: t.x, ty: t.y, team: e.team, dmg: s.dmg, life: 1.5, fromX: e.x, fromY: e.y, src: e.id, srcType: e.type });
+      }
+      e.throwT = 0.2;
+    } else if (s.siege) {   // artillery shell: a long, high arc that lands near (not exactly on) the target (the Rocket Launcher fires a salvo of them, v5.69)
+      const sp = isBuilding(t) && !s.salvo ? 0 : s.spread;
+      for (let k = 0; k < (s.salvo || 1); k++) {   // (each one of a salvo leaves s.salvoGap after the last; the Rocket Launcher's pair from its left and right rails, v5.72)
+        const side = s.salvo ? (k % 2 ? 1 : -1) * 5 : 0, px = -Math.sin(e.turret) * side, py = Math.cos(e.turret) * side;
+        game.grenades.push({ x0: e.x + Math.cos(e.turret) * 26 + px, y0: e.y + Math.sin(e.turret) * 26 + py, x: t.x + (Math.random() - .5) * 2 * sp, y: t.y + (Math.random() - .5) * 2 * sp,
+                             t: -k * (s.salvoGap || 0.15), dur: s.flight, arc: s.arc, team: e.team, dmg: s.dmg, r: s.splash, vsBuilding: s.vsBuilding, vsVehicle: s.vsVehicle, shell: true, rocket: !!s.salvo, srcType: e.type });
+      }
+      game.effects.push({ kind: 'blast', x: e.x + Math.cos(e.turret) * (s.salvo ? 30 : 52), y: e.y + Math.sin(e.turret) * (s.salvo ? 30 : 52), r: 9, t: 0 });   // muzzle blast
+    } else if (s.flame) {   // a jet of fire (v5.69): burns the target, scorches anyone right beside it, and sets trees alight
+      const mult = isInfantry(t) ? s.vsInfantry : isBuilding(t) ? s.vsBuilding : s.vsVehicle;
+      hurt(t, s.dmg * mult, e.type, e.team);
+      for (const o of game.ents) if (o !== t && o.team !== e.team && o.team !== NEUTRAL && isUnit(o) && !o.air && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 18) hurt(o, s.dmg * 0.5 * (isInfantry(o) ? s.vsInfantry : s.vsVehicle), e.type, e.team);
+      const aim = s.tank ? e.turret : e.facing;
+      game.effects.push({ kind: 'flame', x: e.x + Math.cos(aim) * (e.r + 4), y: e.y + Math.sin(aim) * (e.r + 4), x2: t.x, y2: t.y, t: 0, big: !!s.tank });
+      igniteAt(t.x, t.y, e.team);
+    } else if (s.splash) {   // grenade: flies for a moment, so fast targets can dodge it
+      game.grenades.push({ x0: e.x, y0: e.y, x: t.x + (Math.random() - .5) * 10, y: t.y + (Math.random() - .5) * 10,
+                           t: 0, dur: s.flight, team: e.team, dmg: s.dmg, r: s.splash, src: e.id, srcType: e.type });
+      e.throwT = 0.25;
+    } else {
+      hurt(t, s.dmg * (isInfantry(t) ? 1 : isBuilding(t) ? (s.vsBuilding || 1) : (s.vsVehicle || 1)) * armour(e.type, t) * uphill(e.x, e.y, t) * (e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 1.5 : 1), e.type, e.team);
+      if (s.tank) {   // shell burst: also nicks enemy infantry right next to the target (quarter damage)
+        game.effects.push({ kind: 'blast', x: t.x, y: t.y, r: e.type === 'heavy' ? 18 : 13, t: 0 });
+        for (const o of game.ents) if (o !== t && isInfantry(o) && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 22) hurt(o, s.dmg * 0.25 * armour(e.type, o) * uphill(e.x, e.y, o) * (o.team === e.team ? FRIENDLY_SPLASH : 1), e.type, e.team);   // (your own infantry too, a quarter of it, v5.75)
+      }
+      game.effects.push({ kind: 'shot', heavy: e.type === 'sniper' || !!s.tank, x: e.x, y: e.y, x2: t.x + (Math.random() - .5) * 8,
+                          y2: t.y + (Math.random() - .5) * 8, team: e.team, t: 0 });
+    }
+    if (isCombat(t) && !t.order && !t.landed && canHit(t, e)) t.order = { type: 'attack', target: e.id };
+  }
+}
+// Shooting on the run (v5.83, your call: enemies running past each other just ran past): a unit under a plain move order
+// fires at the nearest enemy unit in range as it goes, without stopping or chasing. Artillery and Rocket Launchers still have
+// to stop to fire, and buildings are left alone (only units)
+function runningShot(e, s) {
+  if (!s.dmg || s.siege || e.cooldown > 0) return;
+  const R = rangeOf(e);
+  let best = null, bestD = R, pref = null, prefD = R;
+  for (const o of game.ents) {
+    if (o.team === e.team || o.team === NEUTRAL || !isUnit(o) || o.hp <= 0 || o.boarded || o.onBoat) continue;
+    const d = edgeDist(e.x, e.y, o);
+    if (d >= bestD && d >= prefD) continue;
+    if (hiddenFrom(o, e.team) || !canHit(e, o) || !visibleAt(o.x, o.y, e.team) || !canShoot(e, o)) continue;
+    const likes = s.rocket ? !isInfantry(o) : e.type === 'sniper' ? isInfantry(o) : false;   // (rockets would rather hit a vehicle, snipers a man)
+    if (likes && d < prefD) { prefD = d; pref = o; }
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  const t = pref || best;
+  if (!t) return;
+  const face = e.facing;
+  fireShot(e, t, s);
+  if (!s.tank && !s.rocket) e.facing = face;   // (keeps running the way it was going; the shot still flies at the target)
+}
 // Engineers: walk to a building, then either repair it (yours) or capture it (theirs). They're very fragile, so escort them.
 const canCapture = b => isBuilding(b) && !isWallType(b.type) && !isDefenceType(b.type) && b.type !== 'house' && b.built;   // any finished building except walls, gates, turrets and SAM Sites. Capturing the enemy HQ wins the game, the same as destroying it
 function updateEngineer(e, dt) {
