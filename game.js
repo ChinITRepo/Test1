@@ -2113,7 +2113,7 @@ function update(dt) {
 // (for the first minute after it's taken, everyone holds fire while an engineer gets there)
 const beingRetaken = (o, team) => isBuilding(o) && ((o.takenAt !== undefined && o.team !== team && game.time - o.takenAt < 60 && game.lost[team].includes(o.id)) || game.ents.some(en => en.team === team && en.type === 'engineer' && en.order && en.order.type === 'capture' && en.order.target === o.id));
 const lobs = e => !!(STATS[e.type].splash || STATS[e.type].siege);
-const holdsGround = e => e.type === 'sniper' || !!elevAt(e.x, e.y);   // snipers and units up on high ground don't leave their spot to chase   // grenadiers and artillery arc their shots
+const holdsGround = e => e.type === 'sniper' || !!elevAt(e.x, e.y) || (e.type === 'stalker' && e.role === 'forest' && terrainAt(e.x, e.y) === T.FOREST);   // snipers and units up on high ground don't leave their spot to chase   // grenadiers and artillery arc their shots
 function clearShot(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 8);
   for (let k = 1; k < n; k++) {
@@ -3193,7 +3193,7 @@ function defendBuildings() {
       // anyone busy within 300 comes; units standing idle within 500
       const d = Math.hypot(u.x - b.x, u.y - b.y);
       if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : 500)) continue;   // (was 450 / 1000: units ran too far to help)
-      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost') && d > 300) continue;
+      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && d > 300) continue;
       if (!u.order && holdsGround(u) && d > rangeOf(u) + 60) continue;   // snipers and units on high ground stay put unless the fight is right there   // they hold their post unless the fight is right there
       const o = u.order;
       if (o && o.type === 'man') continue;   // on the way to man a Turret: that's the best help it can give
@@ -3370,7 +3370,8 @@ function runAI(dt) {
     ? armour > 0 && of('rocket').length + qOf('rocket') < Math.min(D.antiArmor, Math.ceil(armour))
     : (ai.seenBuggies || 0) > 0 && of('rocket').length + qOf('rocket') < Math.min(6, ai.seenBuggies));
   const wantFlamer = D.techUnits && unlocked(1, 'flamer') && (ai.seen && ai.seen.infantry >= 6) && of('flamer').length + qOf('flamer') < D.techUnits + 1;
-  const wantStalker = unlocked(1, 'stalker') && game.time > 180 && of('stalker').length + qOf('stalker') < (D.snipers || 1) + 1;   // the Ashen's Stalkers (v5.75), as many as the Legion would have Snipers, plus one
+  const stalkerCap = Math.min(STALKERS_BY[D.label] || 2, Math.max(2, (ai.forestPosts || aiForestPosts()).length * 2));
+  const wantStalker = unlocked(1, 'stalker') && game.time > 180 && of('stalker').length + qOf('stalker') < stalkerCap;   // the Ashen's Stalkers (v5.75): enough to hold its forest posts, 2 a post (v5.78)
   const wantSniper = unlocked(1, 'sniper') && game.time > 240 && (of('sniper').length + qOf('sniper') < D.snipers || (ai.harassWant && !qOf('sniper')));   // (or one to harass your base, v5.66)   // (the ones it has go up the plateaus first)
   // engineers: a repairer only when something is badly damaged, and now and then a raider sent the long way round to steal a building
   const repairers = of('engineer').filter(en => !en.raid).length + qOf('engineer') - (ai.raidPending ? 1 : 0);
@@ -3536,6 +3537,8 @@ function runAI(dt) {
   if (spareNow && D.garrison) aiGarrisonDerricks(army, spare, surplus ? 5 : D.garrison);
   if (surplus) aiManOutposts(army, spare);
   aiHeal(army, of('medbay').find(b => b.built));
+  aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78)
+  aiBulwarks(army, rally);   // the Legion carry infantry in their Bulwarks (v5.78)
 
   // defend: if your units come near its base, the guards and everyone gathering (and any wave close to home) fight back
   const base = mine.filter(e => isBuilding(e) && !isWallType(e.type));
@@ -3547,7 +3550,7 @@ function runAI(dt) {
       if (u.role === 'scout' || AI_ERRANDS.includes(u.role)) continue;   // (scouts and units on an errand, v5.66, carry on)
       // posted units and waves out in the field stay put, unless the HQ itself is under threat: then waves within reach come home
       const far = Math.hypot(u.x - hq.x, u.y - hq.y);
-      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost') && far > 700) continue;
+      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && far > 700) continue;
       if (u.role === 'wave' && far > (hqThreat ? 1600 : 700)) continue;
       if (u.order && u.order.type === 'attack' && byId(u.order.target)) continue;
       const t = nearest(u, intruders);
@@ -3568,7 +3571,7 @@ function runAI(dt) {
       if (Math.hypot(u.x - x, u.y - y) > 60) u.order = { type: 'move', x, y };
     });
     for (const u of army) {
-      if (u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length || u.order) continue;
+      if (u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length || u.order) continue;
       if (Math.hypot(u.x - rally.x, u.y - rally.y) > 90) u.order = { type: 'move', x: rally.x + (Math.random() - .5) * 60, y: rally.y + (Math.random() - .5) * 60 };
     }
   }
@@ -3580,12 +3583,13 @@ function runAI(dt) {
   const yourArmy = game.ents.filter(e => e.team === 0 && isCombat(e) && visibleAt(e.x, e.y, 1)).length;
   const allIn = ai.known.size > 0 && ai.known.size <= 3 && army.length >= Math.max(6, yourArmy * 2);
   const keepSnipers = D.hill > 0 && game.time > D.hillAfter && (game.ai.hills || []).length;   // Snipers wait for a place on the high ground instead of joining waves
-  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' : !u.role) && (allIn || Math.hypot(u.x - rally.x, u.y - rally.y) < 160));
+  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - rally.x, u.y - rally.y) < 160));
   const lost = !ai.known.size && game.time > D.attackAfter + 90;   // still hasn't found you: go looking in force
   const due = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
-  const fullWave = Math.max(D.minWave, Math.min(ai.waveSize, army.length - D.guard));
-  const enough = gathered.length >= fullWave || (gathered.length >= D.minWave && game.time >= (ai.nextWave || 0) + (D.waveWait || 0));
+  const riders = gathered.reduce((n, u) => n + (u.cargo && u.cargo.length ? u.cargo.length : 0), 0), gatheredN = gathered.length + riders;   // (infantry riding in Bulwarks count, v5.78)
+  const fullWave = Math.max(D.minWave, Math.min(ai.waveSize, army.length + riders - D.guard));
+  const enough = gatheredN >= fullWave || (gatheredN >= D.minWave && game.time >= (ai.nextWave || 0) + (D.waveWait || 0));
   if (!intruders.length && due && enough && (ai.known.size || lost)) {
     const target = aiWaveTarget(rally, targets, D.focus) || aiExploreSpot(hq.x, hq.y, true);
     if (target) {
@@ -3977,6 +3981,66 @@ function aiHillSpots(team = 1) {   // (the test player borrows this for its own 
   }
   return out.sort((p, q) => p.score - q.score);
 }
+// The Ashen's forest ambushes (v5.78, your idea): it picks a few deep patches of forest on its half of the map, near the
+// way between the bases, and posts its Stalkers there two at a time. In the trees they're hidden even when firing, so
+// they pick off whatever walks past; they hold their spot rather than chase out into the open.
+const STALKERS_BY = { Easy: 2, Normal: 4, Hard: 6, Mission: 2 };
+function aiForestPosts() {
+  const ai = game.ai, hq = hqOf(1); if (!hq) return [];
+  if (ai.forestPosts) return ai.forestPosts;
+  const foe = hqOf(0) || START[0], posts = [], cands = [];
+  for (let r = 1; r < TROWS - 1; r += 2) for (let c = 1; c < TCOLS - 1; c += 2) {
+    if (terrain[r * TCOLS + c] !== T.FOREST) continue;
+    let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (terrain[(r + dr) * TCOLS + c + dc] === T.FOREST) n++;
+    if (n < 8) continue;   // deep enough to hide in
+    const x = c * TC + TC / 2, y = r * TC + TC / 2, dh = Math.hypot(x - hq.x, y - hq.y), df = Math.hypot(x - foe.x, y - foe.y);
+    if (dh < 300 || dh > df) continue;   // its own half, not on top of its base
+    cands.push({ x, y, score: segDist(x, y, hq.x, hq.y, foe.x, foe.y) + dh * 0.15 });   // near the road between the bases
+  }
+  cands.sort((a, b) => a.score - b.score);
+  for (const p of cands) { if (posts.length >= 4) break; if (posts.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 260)) posts.push({ x: p.x, y: p.y }); }
+  ai.forestPosts = posts;
+  return posts;
+}
+function aiForestStalkers(army) {
+  const posts = aiForestPosts(); if (!posts.length) return;
+  const stalkers = army.filter(u => u.type === 'stalker');
+  for (const u of stalkers) {
+    if (u.role === 'forest') continue;
+    if (u.role && u.role !== 'guard') continue;   // (busy: healing, an errand, a wave)
+    const k = posts.map((p, i) => i).sort((a, b) => stalkers.filter(v => v.role === 'forest' && v.post === a).length - stalkers.filter(v => v.role === 'forest' && v.post === b).length)[0];
+    if (stalkers.filter(v => v.role === 'forest' && v.post === k).length >= 2) continue;   // every post has its pair
+    u.role = 'forest'; u.post = k; u.passive = false; u.order = null;
+  }
+  stalkers.filter(u => u.role === 'forest').forEach((u, j) => {
+    const p = posts[u.post % posts.length], side = j % 2 ? 18 : -18, x = p.x + side, y = p.y + (j % 2 ? 10 : -10);
+    if (!u.order && Math.hypot(u.x - x, u.y - y) > 30) u.order = { type: 'move', x, y };
+  });
+}
+// The Legion's Bulwarks carry infantry (v5.78, you noticed it never did): an empty or part-full Bulwark at home calls the
+// infantry waiting there to climb in (up to 5); it rides out with the wave, and the moment enemies are close it lets them
+// out to fight beside it. Riders count towards the wave's size.
+const BULWARK_RIDERS = ['soldier', 'grenadier', 'rocket', 'flamer', 'stalker', 'sniper'];
+function aiBulwarks(army, rally) {
+  for (const c of army.filter(u => u.type === 'bulwark' && u.hp > 0)) {
+    const cargo = c.cargo || [];
+    const foe = game.ents.find(o => o.team !== c.team && o.team !== NEUTRAL && o.hp > 0 && !o.air && (isUnit(o) || STATS[o.type].dmg || isBuilding(o)) && Math.hypot(o.x - c.x, o.y - c.y) < 280 && visibleAt(o.x, o.y, c.team) && !hiddenFrom(o, c.team));
+    if (foe && cargo.length) {   // trouble: everybody out, and into the fight
+      const dest = c.order && (c.order.type === 'attackmove' || c.order.type === 'move') ? { x: c.order.x, y: c.order.y } : { x: foe.x, y: foe.y };
+      const out = cargo.slice(); unloadCarrier(c);
+      for (const p of out) { p.role = c.role === 'wave' ? 'wave' : null; p.passive = false; p.order = { type: 'attackmove', x: dest.x + (Math.random() - 0.5) * 50, y: dest.y + (Math.random() - 0.5) * 50 }; }
+      continue;
+    }
+    const home = Math.hypot(c.x - rally.x, c.y - rally.y) < 400;
+    if (foe || !home || c.role === 'wave' || cargo.length >= BULWARK_CAP) continue;
+    const boarding = army.filter(u => u.order && u.order.board === c.id).length;
+    let room = BULWARK_CAP - cargo.length - boarding;
+    if (room <= 0) continue;
+    const near = army.filter(u => BULWARK_RIDERS.includes(u.type) && !u.role && !(u.order && (u.order.board || u.order.type === 'attack')) && Math.hypot(u.x - c.x, u.y - c.y) < 350)
+      .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+    for (const u of near) { if (room-- <= 0) break; u.order = { type: 'move', x: c.x, y: c.y, board: c.id }; }
+  }
+}
 const RANGED = ['sniper', 'rocket', 'grenadier', 'soldier', 'civilian'];   // who it sends up the hills, best first
 function aiHoldHills(army, spare, size) {
   const ai = game.ai, D = diff();
@@ -4014,7 +4078,7 @@ function aiHeal(army, med) {
   if (!med) return;
   const now = army.filter(u => u.role === 'heal');
   const vehicleIn = now.some(u => !isInfantry(u));
-  const away = u => u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'wave';   // posted out, or on a wave: only when badly hurt and not far off
+  const away = u => u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'wave';   // posted out, or on a wave: only when badly hurt and not far off
   const wounded = army.filter(u => !(u.order && u.order.type === 'attack') && (
       ((!u.role || u.role === 'guard' || u.role === 'hqguard') && u.hp < u.maxHp * 0.55 && Math.hypot(u.x - med.x, u.y - med.y) < 900) ||
       (u.role === 'wave' && !u.order && u.hp < u.maxHp * 0.6 && !foeNear(u)) ||   // left idle after a fight, wounded: its chance to get patched up
