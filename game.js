@@ -3281,7 +3281,7 @@ function runAI(dt) {
   const wantLaser = D.reactor && unlocked(1, 'laser') ? 1 : 0, wantMissile = allowed(1, 'missile') && unlocked(1, 'missile') && game.time > 300 ? (ai.seenVeil ? 2 : 1) : 0;
   const techDefs = Math.max(wantLaser, haveKind('laser')) + Math.max(wantMissile, haveKind('missile'));
   const extraDefs = (game.time > 300 ? (D.turrets || 0) : 0) + techDefs, entranceNext = entranceDefs < wantTowers;
-  const nextKind = aiTurretKind(D, defs), turretNeed = defs.length < wantTowers + extraDefs && unlocked(1, nextKind);   // (none it can't build yet, v5.74)
+  const nextKind = aiTurretKind(D, defs, entranceNext), turretNeed = defs.length < wantTowers + extraDefs && unlocked(1, nextKind);   // (none it can't build yet, v5.74)
   // Hard puts down a second refinery straight away (after a minute); everyone builds the rest once its economy and first wave are going
   const reqRefineries = !D.factory ? D.refineries : extractors.length >= 3 && sent >= 1 ? D.refineries : D.earlyRefinery && game.time > 60 ? 2 : 1;   // (Easy has no War Factory to buy Extractors at, so it builds its Refineries for their free ones, v5.55)
   // the build phase lasts until this stage's extras are built (or 90s, so it never stalls)
@@ -4487,10 +4487,10 @@ function aiEntranceTurretSpot(hq, kind) {
 }
 // which turret to build next, from what it has seen of your army: a Laser now and then on Hard once it has a Tech Centre and money to spare,
 // a Missile Turret once it has seen your aircraft (if it has a Helipad), Cannons against vehicles, Machine Guns against infantry
-function aiTurretKind(D, defs) {
+function aiTurretKind(D, defs, entranceNext = false) {
   const ai = game.ai, seen = ai.seen || { infantry: 0, vehicles: 0 }, have = k => defs.filter(d => (isTurretType(d.type) ? d.type : d.turretAt.kind) === k).length;
-  if (D.reactor && unlocked(1, 'laser') && have('laser') < 1) return 'laser';   // (v5.79: it saves for it; it used to need $1,300 in hand at the moment it chose, and never had it)
-  if (allowed(1, 'missile') && unlocked(1, 'missile') && have('missile') < (ai.seenVeil ? 2 : 1) && (ai.seenAir || ai.seenVeil || game.time > 300)) return 'missile';   // (the Legion: one at home, a second against Veils, v5.79)
+  if (!entranceNext && D.reactor && unlocked(1, 'laser') && have('laser') < 1) return 'laser';   // (v5.79: it saves for it; it used to need $1,300 in hand at the moment it chose, and never had it)
+  if (allowed(1, 'missile') && unlocked(1, 'missile') && have('missile') < (ai.seenVeil ? 2 : 1) && (ai.seenAir || ((ai.seenVeil || game.time > 300) && !entranceNext))) return 'missile';   // (not for its entrance turrets, which come first and cheap, unless it has seen aircraft)   // (the Legion: one at home, a second against Veils, v5.79)
   if (unlocked(1, 'cannon') && seen.vehicles * 2 >= seen.infantry && have('cannon') <= have('mg')) return 'cannon';
   return allowed(1, 'mg') ? 'mg' : 'cannon';   // (the Ashen have no Machine Gun Turret, v5.74)
 }

@@ -2,6 +2,16 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.79', date: '29 Nov 2026', title: 'The computer reaches its tech',
+    changes: [
+      'The computer now builds its Nuclear Reactor and Satellite Radar, and saves up for them instead of spending everything on troops. Hard has them by about 9 and 12 minutes, Normal by about 15 and 18. Before, it almost never got there.',
+      'With its Satellite Radar up, the computer calls its Napalm Strike (the Ashen) or Orbital Barrage (the Legion) on your armies. If it finds no good target for a minute, it settles for a smaller group or your turrets.',
+      'Normal now builds a Nuclear Reactor late in the game, so you meet its Laser Turrets and strikes too (still no Heavy Tanks on Normal).',
+      'The Ashen computer adds a Laser Turret once its Reactor is up. The Legion computer builds a Missile Turret at home, and a second once it has seen a Veil: its motion sensors find them.',
+      'The Ashen computer builds its first Veil as soon as it has a Tech Centre.',
+    ],
+  },
+  {
     version: '5.78', date: '29 Nov 2026', title: 'Smoother Spectate, smarter computer',
     changes: [
       'Spectator mode no longer lags: every unit was working out its route again every moment. It now runs about five times faster.',
