@@ -427,7 +427,8 @@ const plantBoost = team => Math.min(POWER_MAX, 1 + POWER_BONUS * game.ents.reduc
 const extraHqs = team => Math.max(0, game.ents.filter(b => b.team === team && b.type === 'hq' && b.hp > 0).length - 1);
 const powerBoost = team => Math.min(BOOST_MAX, plantBoost(team) + HQ_BONUS * extraHqs(team));
 // how many times longer than normal this side takes to build things (difficulty slow-down ÷ power boost)
-const slowOf = e => (e.team === 1 ? diff().slow : 1) / powerBoost(e.team);
+const aiSide = t => t === 1 || (t === 0 && !!(game && game.spectate));   // a side the computer plays (both, when you spectate: v5.77)
+const slowOf = e => (aiSide(e.team) ? diff().slow : 1) / powerBoost(e.team);
 const NAMES = { settler: 'Settler', soldier: 'Soldier', extractor: 'Extractor', hq: 'Headquarters', barracks: 'Barracks', refinery: 'Refinery', factory: 'War Factory', buggy: 'Scout Buggy', grenadier: 'Grenadier', engineer: 'Engineer', rocket: 'Rocket Soldier', sniper: 'Sniper', light: 'Light Tank', heavy: 'Heavy Tank', artillery: 'Artillery', tech: 'Tech Centre', mg: 'Machine Gun Turret', cannon: 'Cannon Turret', missile: 'Missile Turret', laser: 'Laser Turret', power: 'Power Plant', radar: 'Radar', medbay: 'Medbay', wall: 'Wall', gate: 'Gate', derrick: 'Oil Derrick', house: 'House', civilian: 'Civilian', helipad: 'Helipad', heli: 'Attack Helicopter', sam: 'SAM Site', reactor: 'Nuclear Reactor', satellite: 'Satellite Radar', flamer: 'Flamethrower', flametank: 'Flame Tank', mrl: 'Rocket Launcher', bike: 'Rocket Bike', bulwark: 'Bulwark', stalker: 'Stalker', veil: 'Veil', airlift: 'Skylift' };
 
 const TEAMS = [
@@ -455,7 +456,7 @@ const cam = { x: START[0].x, y: START[0].y, zoom: 1 };
 const MM = { w: 168, h: 105, x: 0, y: 0 };   // minimap rectangle (screen px)
 // The minimap needs a Radar (v5.71, your call): no minimap and no Map button until you have a finished Radar
 // (a Satellite Radar, or a captured ruined Radar repaired to half, counts too); lose it and the minimap goes again.
-const hasMinimap = () => !!game && (game.sandbox || hasBuilt(0, 'radar') || hasBuilt(0, 'satellite'));   // (Sandbox: always, v5.72)
+const hasMinimap = () => !!game && (game.sandbox || game.spectate || hasBuilt(0, 'radar') || hasBuilt(0, 'satellite'));   // (Sandbox: always, v5.72)
 const minimapOn = () => !MM.hidden && hasMinimap();
 let mmHad = null;   // did you have the minimap last time the HUD was drawn (for the message when it comes or goes)
 
@@ -1496,7 +1497,7 @@ function hiddenFrom(e, team) {
 
 // can the human player see this thing?
 function canSee(e) {
-  if (e.team === 0) return true;
+  if (e.team === 0 || (game && game.spectate)) return true;   // (spectating: you see everything)
   return isBuilding(e) ? exploredAt(e.x, e.y) : visibleAt(e.x, e.y) && !hiddenFrom(e, 0);
 }
 
@@ -1758,7 +1759,7 @@ function updateExtractor(e, dt) {
   const s = STATS.extractor, o = e.order;
   e.mining = false;
   if (e.docked && (!o || o.type !== 'harvest' || !['docking', 'unloading', 'undocking'].includes(o.phase))) e.docked = false;
-  if (e.team === 1 && runOverShooter(e, dt)) return;
+  if (aiSide(e.team) && runOverShooter(e, dt)) return;
   if (!e.order) return;
   if (e.order !== o) return updateExtractor(e, dt);   // just went back to its job after a chase
   if (o.type === 'move') { if (navigate(e, o.x, o.y, dt)) e.order = null; return; }
@@ -1838,7 +1839,7 @@ function updateExtractor(e, dt) {
     // the money trickles in while it sits in the bay (v5.52), whole dollars at a time; cut short, the rest stays on board
     if (o.load === undefined) { o.load = e.cargo; o.paid = 0; }
     o.t += dt;
-    const k = Math.min(1, o.t / s.unloadTime), mult = e.team === 1 ? diff().income : 1;
+    const k = Math.min(1, o.t / s.unloadTime), mult = aiSide(e.team) ? diff().income : 1;
     const due = k >= 1 ? Math.round(o.load * mult) : Math.floor(o.load * k * mult);
     if (due > o.paid) { earn(e.team, due - o.paid); o.paid = due; }
     e.cargo = o.load * (1 - k);
@@ -2036,7 +2037,7 @@ function update(dt) {
         if (isBuilding(e)) { mine.buildingsLost++; theirs.destroyed++; } else { mine.unitsLost++; theirs.kills++; }
         if (game.track) game.track.lost[e.team][e.type] = (game.track.lost[e.team][e.type] || 0) + 1;
         creditKill(e);
-        if (isTurretType(e.type) && e.team === 1) game.ai.turretLostAt = game.time;
+        if (isTurretType(e.type) && aiSide(e.team)) (e.team === 1 ? game.ai : game.ai0).turretLostAt = game.time;
       }
       game.selected.delete(e.id);
       if (isBuilding(e)) bldDirty = true;
@@ -2098,6 +2099,7 @@ function update(dt) {
 
   defendBuildings();
   if (!game.mission || game.mission.aiOn) runAI(dt);   // (a mission wakes the computer up when it's time)
+  if (game.spectate) spectatorAI(dt);   // (spectating: a second computer plays your side, v5.77)
   updateFog();
 
   // a side is beaten once its HQ is gone (before it has deployed, its Settler)
@@ -2305,7 +2307,7 @@ function updateSoldier(e, dt) {   // soldiers and buggies
   if (s.tank) crush(e);
   e.cooldown -= dt;
   e.revealT = (e.revealT || 0) - dt;
-  if (e.team === 1 && diff().behaviours) {   // the computer's tanks go out of their way to run over infantry; its infantry jump out of the way of tanks (v5.66)
+  if (aiSide(e.team) && diff().behaviours) {   // the computer's tanks go out of their way to run over infantry; its infantry jump out of the way of tanks (v5.66)
     if (s.tank && aiRunOver(e, dt)) return;
     if (isInfantry(e) && aiDodge(e, dt)) return;
   }
@@ -2543,7 +2545,7 @@ function updateDerrick(e, dt) {
   e.payT = (e.payT || 0) + dt;
   if (e.payT < s.payEvery) return;
   e.payT -= s.payEvery;
-  earn(e.team, e.team === 1 ? Math.round(s.pay * diff().income) : s.pay);
+  earn(e.team, aiSide(e.team) ? Math.round(s.pay * diff().income) : s.pay);
   if (e.team === 0) game.effects.push({ kind: 'text', x: e.x, y: e.y - 30, text: '+$' + s.pay, t: 0 });
 }
 
@@ -2569,7 +2571,7 @@ function updateBuilding(e, dt) {
     if (e.progress >= 1) {
       e.progress = 1; e.built = true;
       // every refinery comes with one free extractor (the computer's only while it's under its Extractor limit, v5.61: expanding used to take Hard past it)
-      if (e.type === 'refinery' && !(e.team === 1 && game.ents.filter(x => x.team === 1 && x.type === 'extractor').length >= diff().extractors)) releaseUnit(e, 'extractor');
+      if (e.type === 'refinery' && !(aiSide(e.team) && game.ents.filter(x => x.team === e.team && x.type === 'extractor').length >= diff().extractors)) releaseUnit(e, 'extractor');
     }
     return;
   }
@@ -4535,7 +4537,7 @@ function draw() {
 
   // fog on top of the world
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(fogCanvas, 0, 0, COLS, ROWS, 0, 0, W, HT);
+  if (!game.spectate) ctx.drawImage(fogCanvas, 0, 0, COLS, ROWS, 0, 0, W, HT);   // (spectating: no fog, v5.77)
 
   if (game.placing) drawPlacement();
 
@@ -4658,7 +4660,7 @@ function drawMinimap() {
     ctx.fillRect(MM.x + e.x * k - sz / 2, MM.y + e.y * k - sz / 2, sz, sz);
   }
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(fogCanvas, 0, 0, COLS, ROWS, MM.x, MM.y, MM.w, MM.h);
+  if (!game.spectate) ctx.drawImage(fogCanvas, 0, 0, COLS, ROWS, MM.x, MM.y, MM.w, MM.h);
   // camera rectangle
   const s = scale();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
@@ -7023,6 +7025,7 @@ function tryPlace() {
 }
 
 function handleTap(x, y) {
+  if (game.spectate) return;   // (spectating: just watching, v5.77)
   if (game.paused) return;
 
   if (game.placing && game.placing.type === 'wall') { wallTap(x, y); return; }
@@ -7296,7 +7299,7 @@ pm.restart.addEventListener('click', () => {
     restartArmed = true; pm.restart.textContent = 'Tap again to restart'; pm.restart.classList.add('danger');
     return;
   }
-  newGame(); setPaused(false);
+  spectateNext = !!game.spectate; const wasSpec = game.spectate; newGame(); if (wasSpec) ui.ovBtn.click(); else setPaused(false);   // (a spectated game restarts as one)
 });
 pm.toMenu.addEventListener('click', () => {
   if (!menuArmed) {   // ask once more: leaving ends this game
@@ -7381,7 +7384,14 @@ showSandbox();
 
 ui.ovBtn.addEventListener('click', () => {
   if (game.over) newGame();
-  game.sandbox = sandbox;   // (the switch as it is when you press Start, v5.72)
+  game.sandbox = sandbox && !spectateNext;   // (the switch as it is when you press Start, v5.72)
+  game.spectate = spectateNext; spectateNext = false;   // (Spectate, v5.77)
+  if (game.spectate && game.time < 1) {
+    game.ai0 = { timer: 0.5, attacking: false, known: new Map(), scout: null, exploreTarget: null };
+    const s0 = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s0) { s0.boarded = false; s0.landing = false; s0.x = START[0].x; s0.y = START[0].y; }
+    game.landing = null; game.aiDeployAt = 0; game.selected = new Set();
+  }
+  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none'; specSpeed = 1; $('btnSpeed').textContent = 'Speed 1×';
   if (game.time < 1) { game.factions = rollFactions(); applyFactionColours(); }   // (the faction picker as it is when you press Start, v5.74)
   if (!sandbox && game.time < 1) game.credits[0] = Math.min(game.credits[0], START_CREDITS);
   updateFog();
@@ -7406,7 +7416,7 @@ function extractorStatus(e) {
 // building finished unlocks it), the words flicker in the middle of the screen for about 2 seconds. Checked twice a second.
 var optsKnown = null, optsCheckAt = 0;   // (var: newGame resets them, and it can run before this line)
 function checkNewOptions() {
-  if (!game || game.over || game.time < optsCheckAt) return;
+  if (!game || game.over || game.spectate || game.time < optsCheckAt) return;
   optsCheckAt = game.time + 0.5;
   const now = new Set(Object.keys(REQUIRES).filter(t => (COST[t] !== undefined || PRODUCES_ANY(t)) && unlocked(0, t)));
   if (optsKnown && hqOf(0) && [...now].some(t => !optsKnown.has(t))) {
@@ -7417,6 +7427,7 @@ function checkNewOptions() {
 // "Reinforcements have arrived" (v5.76, your call): flickers when a reinforcement boat lowers its ramp or a mission's Skylift
 // lets its troops out (yours only; not when you unload a Skylift yourself)
 function reinforcementsArrived() {
+  if (game.spectate) return;   // (not while spectating)
   game.reinfShown = (game.reinfShown || 0) + 1;
   const el = typeof document !== 'undefined' && document.getElementById('reinf'); if (!el) return;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -7424,7 +7435,7 @@ function reinforcementsArrived() {
 const PRODUCES_ANY = t => Object.values(PRODUCES).some(l => l.includes(t));
 function updateHUD() {
   checkNewOptions();
-  const cash = game.sandbox ? '$∞' : '$' + Math.floor(game.credits[0]);
+  const cash = game.spectate ? game.factions.map((f, t) => (f ? FACTIONS[f].name.slice(4) : 'Side ' + (t + 1)) + ' $' + Math.floor(game.credits[t])).join(' · ') : game.sandbox ? '$∞' : '$' + Math.floor(game.credits[0]);
   if (ui.credits.textContent !== cash) ui.credits.textContent = cash;
   { const hide = !!(game.mission && game.credits[0] < 1 && !hqOf(0)); if (ui.credits.style.display !== (hide ? 'none' : '')) ui.credits.style.display = hide ? 'none' : ''; }   // (nothing to buy in a mission with no HQ and no money: no money counter)
   const secs = Math.floor(game.time), hh = Math.floor(secs / 3600), mm = Math.floor(secs / 60) % 60, ss = secs % 60;
@@ -7482,7 +7493,8 @@ function updateHUD() {
   ui.refinery.disabled = game.credits[0] < COST.refinery;
   ui.power.disabled = game.credits[0] < COST.power;
   const boost = powerBoost(0);
-  ui.powerChip.style.display = boost > 1 ? '' : 'none';
+  ui.powerChip.style.display = boost > 1 && !game.spectate ? '' : 'none';
+  ui.box.style.display = ui.all.style.display = game.spectate ? 'none' : '';
   ui.powerChip.textContent = `⚡ +${Math.round((boost - 1) * 100)}%`;
   // locked buildings are hidden above until you have what they need (v5.53: finding them is part of the fun; they used to say what they needed)
   for (const [btn, type] of [[ui.factory, 'factory'], [ui.tech, 'tech'], [ui.radar, 'radar'], [ui.medbay, 'medbay'], [ui.helipad, 'helipad'], [ui.sam, 'sam'], [ui.reactor, 'reactor'], [ui.satellite, 'satellite']]) {
@@ -7574,6 +7586,7 @@ function endGame(won) {
   game.over = won ? 'win' : 'lose';
   game.selected.clear(); game.placing = null;
   ui.ovTitle.textContent = won ? 'You win!' : 'You Lose';
+  if (game.spectate) { const w = factionOf(won ? 0 : 1); ui.ovTitle.textContent = (w ? FACTIONS[w].name : (won ? 'Side 1' : 'Side 2')) + ' wins!'; }
   const how = game.hqCaptured ? 'captured' : 'destroyed';
   ui.ovText.textContent = won ? 'You ' + how + ' the enemy Headquarters.' : 'Your Headquarters was ' + how + '.';
   showResults();
@@ -7746,13 +7759,40 @@ function showRadio(text) {
   el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   if (game.mission) game.mission.lastRadio = text;
 }
+// ---------- Spectator mode (v5.77, your idea) ----------
+// Two computers fight while you watch. The computer's brain is written for side 1, so for side 0's turn everything it
+// looks at is swapped over (every unit's side, money, fog, its memory, the starts, the strikes and shots in flight),
+// it thinks as side 1, and then everything is swapped back. You see the whole map but neither computer does.
+function swapSides() {
+  const sw = t => t === 0 ? 1 : t === 1 ? 0 : t;
+  for (const e of game.ents) e.team = sw(e.team);
+  for (const list of [game.strikes, game.grenades, game.rockets, game.reinf || []]) for (const x of list) if (x.team !== undefined) x.team = sw(x.team);
+  for (const k of Object.keys(game.fires)) game.fires[k].team = sw(game.fires[k].team);
+  const flip = a => { if (a) { const t = a[0]; a[0] = a[1]; a[1] = t; } };
+  flip(game.credits); flip(game.factions); flip(fog); flip(game.lost); flip(game.napalmAt); flip(game.stats); flip(START); flip(game.startDeployed);
+  if (game.track) for (const k of ['made', 'lost', 'hits', 'whoKilled']) flip(game.track[k]);
+  const a = game.ai; game.ai = game.ai0; game.ai0 = a;
+  bldDirty = true;
+}
+function spectatorAI(dt) {
+  swapSides();
+  try { runAI(dt); } finally { swapSides(); }
+}
+var spectateNext = false, specSpeed = 1, spectatorFog = null;   // (spectatorFog: what you see while spectating, everything; swapped in only while drawing)
+function withSpectatorView(fn) {
+  if (!game.spectate) return fn();
+  if (!spectatorFog || spectatorFog.vis.length !== fog[0].vis.length) spectatorFog = { vis: new Uint8Array(fog[0].vis.length).fill(1), exp: new Uint8Array(fog[0].exp.length).fill(1) };
+  const real = fog[0]; fog[0] = spectatorFog;
+  try { fn(); } finally { fog[0] = real; }
+}
+
 // ---------- The menu (v5.77, your design) ----------
 // Opening the game shows the main menu: Campaign, Skirmish, Patch notes. Skirmish holds the old start screen (map, size,
 // difficulty, faction, Sandbox); Campaign asks which side, then lists that side's missions. A mission shows its briefing.
-const MENU_PARTS = ['mainMenu', 'campMenu', 'ovText', 'results', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovBack', 'ovLeave', 'ovReport', 'ovMainMenu'];
+const MENU_PARTS = ['mainMenu', 'campMenu', 'ovText', 'results', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovSpectate', 'ovBack', 'ovLeave', 'ovReport', 'ovMainMenu'];
 const MENU_SCREENS = {
   main: ['mainMenu'],
-  skirmish: ['ovText', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovBack'],
+  skirmish: ['ovText', 'mapRow', 'randRow', 'mapInfo', 'diffRow', 'diffInfo', 'factionRow', 'factionInfo', 'sandboxRow', 'sandboxInfo', 'ovButtons', 'ovBtn', 'ovSpectate', 'ovBack'],
   campaign: ['campMenu', 'ovButtons', 'ovBack'],
   briefing: ['ovText', 'ovButtons', 'ovBtn', 'ovLeave'],
   over: ['ovText', 'results', 'ovButtons', 'ovBtn', 'ovReport', 'ovMainMenu'],
@@ -7793,6 +7833,8 @@ function campaignMenu() {
   ui.ovBtn.textContent = 'Start mission';
 }
 $('menuSkirmish').addEventListener('click', () => showScreen('skirmish'));
+$('ovSpectate').addEventListener('click', () => { spectateNext = true; ui.ovBtn.click(); });   // watch two computers fight: your faction pick goes to the blue side, the difficulty to both
+$('btnSpeed').addEventListener('click', () => { specSpeed = specSpeed === 1 ? 2 : specSpeed === 2 ? 4 : 1; $('btnSpeed').textContent = 'Speed ' + specSpeed + '×'; });
 $('menuCampaign').addEventListener('click', () => showScreen('campaign'));
 $('ovBack').addEventListener('click', () => showScreen('main'));
 $('ovMainMenu').addEventListener('click', () => { if (campaignId) { try { localStorage.removeItem('mini-rts-campaign'); } catch (err) {} location.reload(); } else showMenu(); });
@@ -7804,8 +7846,8 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  update(dt);
-  draw();
+  for (let k = 0; k < (game.spectate ? specSpeed : 1); k++) update(dt);   // (spectating can run at 2x or 4x)
+  withSpectatorView(draw);
   updateHUD();
   requestAnimationFrame(frame);
 }
