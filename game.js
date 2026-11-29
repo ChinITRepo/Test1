@@ -7847,7 +7847,7 @@ const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 i
   { at: 27, boats: [['buggy'], ['buggy']] },
   { at: 150, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'rocket', 'rocket', 'rocket', 'flamer']] },
   { at: 270, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'flamer', 'flamer'], ['rocket', 'rocket']], bikes: 2 },
-  { at: 390, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['flamer', 'flamer', 'flamer', 'rocket', 'rocket'], ['buggy'], ['buggy'], ['light']], bikes: 2, last: true },   // (the last wave brings one Light Tank, your call)
+  { at: 390, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light']], last: true },   // (the last wave: a Light Tank and 10 Soldiers, your call)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
 function legion2Setup(M) {
@@ -7870,7 +7870,7 @@ function legion2Update(M) {
     game.reinf = game.reinf || [];
     (w.boats || []).forEach((units, i) => { game.reinf.push({ team: 1, at: game.time, units, dx: L2_DX[i % L2_DX.length], boat: true }); });
     if (M.wave === 4) missionRadio('Command: More Ashen boats on the beach. Get your Barracks working.');
-    if (w.last) missionRadio('Command: This is their last push, and they\'ve brought a tank. Hold on!');
+    if (w.last) missionRadio('Command: This is their last push: ten men and a tank. Hold on!');
   }
   // every Ashen unit goes for your base: the Headquarters, or whatever of yours is nearest on the way
   for (const u of game.ents) {

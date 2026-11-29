@@ -1,7 +1,7 @@
 # v5.79: Legion 2 "Holdout" (the user's design). Legion 1's map; you hold the captured Ashen HQ (your only building), a
 # Skylift brings 5 Soldiers, $1,000, only Power Plants, Barracks (Soldiers only) and a Refinery, the whole map in view.
 # The Ashen: 2 Rocket Bikes from the west at once, 2 boats of 5 Soldiers at 0:20, 2 Buggies by boat at 0:27, then waves
-# at 2:30, 4:30 and 6:30 (the last with one Light Tank). Win by beating every attack; lose if the HQ falls.
+# at 2:30, 4:30 and 6:30 (the last: a Light Tank and 10 Soldiers). Win by beating every attack; lose if the HQ falls.
 # Usage: python3 tests/test_legion2.py <game folder> <port> [picture folder]
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -62,7 +62,7 @@ with sync_playwright() as p:
       const n={}; for(const t of Object.values(seen)) n[t]=(n[t]||0)+1;
       return JSON.stringify({ over: game.over, t: Math.round(game.time), title: ui.ovTitle.textContent, text: ui.ovText.textContent, all: n }); })()"""))
     print(w)
-    check(w['all'].get('light') == 1 and w['all'].get('bike') == 4 and w['all'].get('flamer') == 6, 'every later wave came (the first 2 bikes are gone by now): %s' % w['all'])
+    check(w['all'].get('light') == 1 and w['all'].get('bike') == 2 and w['all'].get('flamer') == 3, 'every later wave came (the first 2 bikes are gone by now): %s' % w['all'])
     check(w['over'] == 'win' and w['title'] == 'Mission complete', 'beating every attack wins the mission (%s s)' % w['t'])
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()
