@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.81', date: '29 Nov 2026', title: 'Tanks bite harder, the Ashen economy fixed',
+    changes: [
+      'Light and Heavy Tank shells do a bit more to infantry: a third of their damage instead of a quarter. A Light Tank kills a Soldier in 6 shots instead of 8, a Heavy Tank in 3 instead of 4.',
+      'The Ashen computer\'s economy no longer stalls: it used to spend the money it was saving for its third Refinery on Stalkers, and so had one Extractor fewer than the Legion all game. Its Stalkers now wait for its savings, the forest posts are filled once its Refineries are up (or at 6 minutes), and a lost Stalker is only replaced with money to spare. Its Stalkers are also kept for the forest posts rather than sent on attacks.',
+    ],
+  },
+  {
     version: '5.80', date: '29 Nov 2026', title: 'Legion 2 tweaks, tidier banners',
     changes: [
       'Messages no longer pile up on top of each other: a radio message, "Reinforcements have arrived" or "New construction options" that comes up while another is still showing goes just below it.',

@@ -2183,7 +2183,7 @@ function findEnemyNear(e, radius) {
 // Armour: rifles (soldiers, buggy machine gun, handguns) only do half damage to tanks (turrets have their own multipliers);
 // tank shells do a quarter damage to infantry (v5.63, was half; but splash a little onto anyone standing next to the target). Rockets, grenades and snipers have their own rules.
 const RIFLES = { soldier: 1, buggy: 1, civilian: 1 };   // (handguns count as rifles: half damage to tanks)
-const armour = (attacker, t) => (isTank(t) && RIFLES[attacker] ? 0.5 : 1) * ((attacker === 'light' || attacker === 'heavy') && isInfantry(t) ? 0.25 : 1);   // (tank shells vs infantry: a quarter since v5.63, was half)
+const armour = (attacker, t) => (isTank(t) && RIFLES[attacker] ? 0.5 : 1) * ((attacker === 'light' || attacker === 'heavy') && isInfantry(t) ? 0.35 : 1);   // (tank shells vs infantry: 0.35 since v5.81, your call, slightly up; a quarter from v5.63, half before)
 // tanks run over enemy infantry they drive into
 // what a vehicle can run over: infantry, and for the Heavy Tank Buggies and Rocket Bikes too (v5.74, your call)
 const crushable = (e, o) => isInfantry(o) || (e.type === 'heavy' && (o.type === 'buggy' || o.type === 'bike'));
@@ -3429,7 +3429,8 @@ function runAI(dt) {
   const wantFlamer = D.techUnits && unlocked(1, 'flamer') && (ai.seen && ai.seen.infantry >= 6) && of('flamer').length + qOf('flamer') < D.techUnits + 1;
   // (v5.79, your call: the forest posts wait until its first wave has gone or 6 minutes, whichever comes first; until then it keeps 2 Stalkers at home:
   // spending $1,800 on 6 Stalkers at 3:00 and posting them away left its base empty, and the Legion's first wave killed its HQ at 5-7 minutes)
-  const forestOn = D.label === 'Mission' || (ai.wavesSent || 0) >= 1 || game.time >= 360;
+  // (v5.81, your call "fix the Stalkers": the posts now wait for its last home Refinery instead of its first wave, as the Stalkers ate the money it was saving for it)
+  const forestOn = ai.forestOn = D.label === 'Mission' || refineries.filter(r => r.built).length >= (D.refineries || 1) || game.time >= 360;
   const stalkerCap = Math.min(forestOn ? STALKERS_BY[D.label] || 2 : 2, Math.max(2, (ai.forestPosts || aiForestPosts()).length * 2));
   const wantStalker = unlocked(1, 'stalker') && game.time > 180 && of('stalker').length + qOf('stalker') < stalkerCap;   // the Ashen's Stalkers (v5.75): enough to hold its forest posts, 2 a post (v5.78)
   const wantSniper = unlocked(1, 'sniper') && game.time > 240 && (of('sniper').length + qOf('sniper') < D.snipers || (ai.harassWant && !qOf('sniper')));   // (or one to harass your base, v5.66)   // (the ones it has go up the plateaus first)
@@ -3508,7 +3509,7 @@ function runAI(dt) {
     if (army.length + queued >= D.maxArmy) continue;
     if (wantRocket) { if (game.credits[1] >= COST.rocket) produce(b, 'rocket'); }   // answering your vehicles comes before saving up
     else if (wantSniper) { if (game.credits[1] >= COST.sniper) produce(b, 'sniper'); }
-    else if (wantStalker) { if (game.credits[1] >= COST.stalker) produce(b, 'stalker'); }   // only 1-2 of them, so they don't wait for savings
+    else if (wantStalker) { if (game.credits[1] >= COST.stalker + reserve + ((game.track && game.track.made[1].stalker || 0) >= stalkerCap ? 300 : 0)) produce(b, 'stalker'); }   // (v5.81: they wait for its savings like everything else, and a lost one is replaced only with $300 to spare; before, they skipped the savings and the Ashen never saved up for their 3rd Refinery)
     else if (wantFlamer) { if (game.credits[1] >= COST.flamer + reserve) produce(b, 'flamer'); }   // (v5.69: a few Flamethrowers against big infantry armies)
     else if (wantGren) { if (game.credits[1] >= COST.grenadier + reserve) produce(b, 'grenadier'); }
     else if (game.credits[1] >= COST.soldier + reserve) produce(b, 'soldier');
@@ -3589,7 +3590,8 @@ function runAI(dt) {
   }
   // high ground and derricks: once it has a few units to spare, it holds its best plateaus with its longest-range
   // units, and leaves a small garrison at every Oil Derrick it owns. Losses are topped up from new units.
-  const spare = () => army.filter(u => !u.role && !(u.order && u.order.type === 'attack'));
+  const keepStalker = u => u.type === 'stalker' && !!(ai.forestPosts || aiForestPosts()).length;   // (v5.81: its Stalkers are kept for the forest posts, not sent on waves or other jobs first)
+  const spare = () => army.filter(u => !u.role && !keepStalker(u) && !(u.order && u.order.type === 'attack'));
   const spareNow = (ai.wavesSent || 0) >= 1 || army.length >= D.guard + D.minWave + 2;
   // more waiting at home than the next wave needs: the extras go out (one at a time) to hold useful ground instead of
   // crowding the base: bigger hill squads, bigger Derrick garrisons, then the middle island and the river crossings
@@ -3599,7 +3601,7 @@ function runAI(dt) {
   if (spareNow && D.garrison) aiGarrisonDerricks(army, spare, surplus ? 5 : D.garrison);
   if (surplus) aiManOutposts(army, spare);
   aiHeal(army, of('medbay').find(b => b.built));
-  if (D.label === 'Mission' || (ai.wavesSent || 0) >= 1 || game.time >= 360) aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78; from its first wave or 6 minutes since v5.79)
+  if (ai.forestOn) aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78; once its last home Refinery is up or at 6 minutes since v5.81)
   aiBulwarks(army, rally);   // the Legion carry infantry in their Bulwarks (v5.78)
 
   // defend: if your units come near its base, the guards and everyone gathering (and any wave close to home) fight back
@@ -3646,7 +3648,7 @@ function runAI(dt) {
   const yourArmy = game.ents.filter(e => e.team === 0 && isCombat(e) && visibleAt(e.x, e.y, 1)).length;
   const allIn = ai.known.size > 0 && ai.known.size <= 3 && army.length >= Math.max(6, yourArmy * 2);
   const keepSnipers = D.hill > 0 && game.time > D.hillAfter && (game.ai.hills || []).length;   // Snipers wait for a place on the high ground instead of joining waves
-  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - rally.x, u.y - rally.y) < 160));
+  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - rally.x, u.y - rally.y) < 160));
   const lost = !ai.known.size && game.time > D.attackAfter + 90;   // still hasn't found you: go looking in force
   const due = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
