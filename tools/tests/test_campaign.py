@@ -67,7 +67,7 @@ with sync_playwright() as p:
       out.path={arrived:Math.hypot(sol.x-tgt.x,sol.y-tgt.y)<80, secs:Math.round(k/20), walked:Math.round(walked), straight:Math.round(Math.hypot(tgt.x-x0,tgt.y-y0))};
       k=0; while(game.time<75){ U(1); } out.engineers=game.ents.filter(e=>e.team===0&&e.type==='engineer').length; out.engRadio=game.mission.radio.some(r=>r.shown&&/Engineers/.test(r.text));
       updateHUD(); out.money={mine:game.credits[0], chipHidden:ui.credits.style.display==='none'};
-      out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)&&!isTurretType(e.type)).length; out.cannons=game.ents.filter(e=>e.type==='cannon').map(e=>[Math.round(e.x),Math.round(e.y)]);
+      out.ashenArmy=game.ents.filter(e=>e.team===1&&isCombat(e)).map(e=>e.type).sort(); out.ashenBuilt=game.ents.filter(e=>e.team===1&&isBuilding(e)&&!isTurretType(e.type)&&e.type!=='sam').length; out.cannons=game.ents.filter(e=>e.type==='cannon').map(e=>[Math.round(e.x),Math.round(e.y)]);
       out.ashenMade=game.track.made[1];
       return JSON.stringify(out); })()"""))
     print(json.dumps(r))
@@ -77,8 +77,8 @@ with sync_playwright() as p:
     check(len(r['posted']) == 13, '13 Ashen Soldiers are posted at the start (your red dots, one more in each group since v5.78): %s' % r['posted'])
     check(r['raid']['closer'] and r['raid']['orders'] == 4 and r['postsStill'], 'the 4 on the western beach head for your landing within seconds; the other 9 stay at their posts')
     check(st['settlers'] == 0 and not st['myHq'], 'no Settler or HQ for you')
-    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 3 Buggies, and 2 Cannon Turrets out on the way: %s' % st['ashen'])
-    check(st['objectives'] == ["Capture the Ashen Headquarters with an Engineer (don't destroy it)"], 'the objective: capture the Ashen base')
+    check([x for x in st['ashen'] if x != 'soldier'] == ['barracks', 'buggy', 'buggy', 'buggy', 'cannon', 'cannon', 'extractor', 'hq', 'power', 'power', 'refinery', 'sam', 'sam', 'sam'], 'the Ashen base: HQ, 2 Power Plants, Barracks, Refinery (with its Extractor), 3 Buggies, 2 Cannon Turrets out on the way, and 3 SAM Sites (v5.87): %s' % st['ashen'])
+    check(st['objectives'] == ["Capture the Ashen Headquarters with an Engineer (don't destroy it)", "Destroy the 3 SAM Sites so our Skylift can fly in (0 of 3)"], 'the objectives: capture the Ashen base, and destroy the 3 SAM Sites (v5.87)')
     mp = r['map']
     check(mp['solo'] and mp['water'] == 0 and all(mp['ridges']) and all(mp['gaps']) and r['hqInCup'], 'the drawn map: no river, the 4 ridges, the gaps, the Ashen HQ inside the cup (%s)' % mp)
     bt = r['boats']
@@ -98,9 +98,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/campaign_map.png')
         pg.evaluate("(()=>{ game.sandbox=false; game.paused=false; })()")
     cap = json.loads(pg.evaluate("""(()=>{ game.paused=false; const h=hqOf(1); const en=game.ents.find(e=>e.team===0&&e.type==='engineer'); for(const e of game.ents) if(e.team===1&&isCombat(e)) e.hp=0;
-      en.x=h.x-h.size/2-30; en.y=h.y; en.order={type:'capture',target:h.id}; let k=0; while(k<20*30&&!game.over){ update(0.05); k++; } return JSON.stringify({over:game.over, text:ui.ovText.textContent, mine:h.team===0}); })()"""))
+      en.x=h.x-h.size/2-30; en.y=h.y; en.order={type:'capture',target:h.id}; let k=0; while(k<20*30&&!game.over&&h.team!==0){ update(0.05); k++; } for(let i=0;i<40;i++) update(0.05);
+      const overAfterCapture=game.over; for(const id of game.mission.sams) { const sm=byId(id); if(sm) sm.hp=0; } k=0; while(k<20*5&&!game.over){ update(0.05); k++; }
+      return JSON.stringify({over:game.over, overAfterCapture, text:ui.ovText.textContent, mine:h.team===0}); })()"""))
     print(cap)
-    check(cap['over'] == 'win' and cap['mine'] and 'captured' in cap['text'], 'an Engineer capturing the Ashen HQ wins the mission (%s)' % cap['text'])
+    check(cap['mine'] and not cap['overAfterCapture'], 'capturing the Ashen HQ alone does not end it while the SAM Sites stand (v5.87)')
+    check(cap['over'] == 'win' and 'captured' in cap['text'], 'with the HQ captured and the 3 SAM Sites destroyed, the mission is won (%s)' % cap['text'])
     (pg.click('#menuSkirmish') if pg.is_visible('#menuSkirmish') else None, pg.click('#ovBtn'))
     # destroying the Ashen HQ fails the mission (it must be captured)
     w = json.loads(pg.evaluate("""(()=>{ game.paused=false; const h=game.ents.find(e=>e.id===game.mission.hq); for(let i=0;i<50&&h.hp>0;i++) hurt(h, 500, 'light', 0); for(let i=0;i<4;i++) update(0.05);

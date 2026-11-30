@@ -8023,12 +8023,12 @@ const MISSIONS = {
   legion1: {
     side: 'The Legion', num: 1, title: 'Beachhead',
     briefing: 'The Ashen have a small base tucked behind the mountains. Five landing craft will put you ashore with ' +
-      '15 Soldiers and 2 Scout Buggies, and two Engineers follow a minute later. There is no Headquarters for you on this one: find a way through the mountains and capture the Ashen Headquarters with an Engineer. It must be captured: if it is destroyed, the mission fails. Keep at least one Engineer alive.' +
+      '15 Soldiers and 2 Scout Buggies, and two Engineers follow a minute later. There is no Headquarters for you on this one: find a way through the mountains and capture the Ashen Headquarters with an Engineer. It must be captured: if it is destroyed, the mission fails. Keep at least one Engineer alive. They also have 3 SAM Sites: destroy them so our Skylift can fly in.' +
       '<br><small>Missions are new: more to come.</small>',
   },
   legion2: {
     side: 'The Legion', num: 2, title: 'Holdout',
-    briefing: 'The Ashen Headquarters is ours, and the Ashen want it back. A Skylift is bringing in 5 Soldiers, and you have ' +
+    briefing: 'The Ashen Headquarters is ours, and the Ashen want it back. With their SAM Sites gone, a Skylift is bringing in 5 Soldiers, and you have ' +
       '$1,000: you can build Power Plants, Barracks (Soldiers only) and a Refinery for the ore beside the base. We know this ground, so the whole map is in view. ' +
       'Their boats will land on the beach where we came ashore, and they will come in waves. Hold the Headquarters and beat every attack.',
   },
@@ -8055,6 +8055,7 @@ const L1_BOATS = [
 const L1_POSTS = [[1630, 175], [1630, 306], [1590, 240], [351, 1366], [177, 1407], [265, 1400], [1515, 1432], [1671, 1551], [1610, 1500]];   // (one more in each pair since v5.78, your call)
 const L1_RAIDERS = [[474, 2019], [501, 2119], [400, 2138], [440, 2080]];   // (and a fourth on the beach)
 const L1_CANNONS = [[347, 409], [480, 1852]];
+const L1_SAMS = [[200, 1018], [1202, 1211], [561, 1788]];   // (v5.87, your squares: 3 Ashen SAM Sites to destroy, so our Skylift can fly in for Legion 2)
 // Ashen Buggies (your call): one beside the beach Cannon, one with the pair on the right of the corridor, one kept at home
 const L1_BUGGIES = [[410, 1800, true], [1595, 1490, true], [1150, 790, false]];   // Cannon Turrets (your turquoise marks): outside the cup's western way in, and at the gap out of the landing
 const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
@@ -8245,13 +8246,14 @@ function missionSetup() {
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
   for (const [x, y, posted] of L1_BUGGIES) { const u = spawn('buggy', 1, x, y); u.facing = Math.PI / 2; if (posted) { u.mission = true; u.role = 'mission'; } }
   for (const [x, y] of L1_CANNONS) { const c = mk('cannon', x, y); c.mission = true; }
+  M.sams = L1_SAMS.map(([x, y]) => { const sm = mk('sam', x, y); sm.mission = true; return sm.id; });
   M.raiders = [];
   for (const [x, y] of L1_POSTS) { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; }
   for (const [x, y] of L1_RAIDERS) { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; M.raiders.push(u.id); }
   M.hq = hq.id;   // it must be captured, not destroyed: destroying it fails the mission (your call, v5.78)
   game.reinf = L1_BOATS.map(b => ({ team: 0, at: b.at, units: b.units, dx: b.dx }));
   cam.x = START[0].x; cam.y = H - 160; clampCam();
-  setObjectives([{ id: 'hq', text: 'Capture the Ashen Headquarters with an Engineer (don\'t destroy it)', at: { x: hq.x, y: hq.y } }]);
+  setObjectives([{ id: 'hq', text: 'Capture the Ashen Headquarters with an Engineer (don\'t destroy it)', at: { x: hq.x, y: hq.y } }, { id: 'sams', text: 'Destroy the 3 SAM Sites so our Skylift can fly in (0 of 3)' }]);
   missionRadio('Command: The Ashen base is behind those mountains to the north. Find a way round and take it.', 2);
 }
 function setObjectives(list) { game.mission.obj.push(...list.map(o => ({ ...o, done: false }))); showObjectives(); }
@@ -8275,10 +8277,19 @@ function missionUpdate(dt) {
   const mine = game.ents.filter(e => e.team === 0 && e.hp > 0);
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. Hit it hard.'); }
   const theirHq = byId(M.hq);
-  if (theirHq && theirHq.team === 0) { objDone('hq'); return missionOver(true, 'You captured the Ashen Headquarters. The coast is ours.'); }
-  if (!theirHq || theirHq.hp <= 0) return missionOver(false, 'The Ashen Headquarters was destroyed. It had to be captured.');
+  // the SAM Sites (v5.87, your call): all 3 must go, as well as the Headquarters being taken, in either order
+  const samsLeft = (M.sams || []).filter(id => { const sm = byId(id); return sm && sm.hp > 0 && sm.team === 1; }).length;
+  const so = M.obj.find(o => o.id === 'sams'), stxt = 'Destroy the 3 SAM Sites so our Skylift can fly in (' + (3 - samsLeft) + ' of 3)';
+  if (so && so.text !== stxt) { so.text = stxt; showObjectives(); }
+  if (so && !samsLeft && !so.done) { objDone('sams'); missionRadio('Command: That\'s the last SAM Site. The sky is clear for our Skylift.'); }
+  if (theirHq && theirHq.team === 0) {
+    objDone('hq');
+    if (!samsLeft) return missionOver(true, 'You captured the Ashen Headquarters and cleared the SAM Sites. The coast is ours.');
+    if (!M.hqTaken) { M.hqTaken = true; missionRadio('Command: The Headquarters is ours. Now take out the SAM Sites so the Skylift can get in.'); }
+  }
+  if (!theirHq || theirHq.hp <= 0) return missionOver(false, M.hqTaken ? 'We lost the Headquarters we captured.' : 'The Ashen Headquarters was destroyed. It had to be captured.');
   const engineers = game.ents.some(e => e.team === 0 && e.type === 'engineer' && e.hp > 0) || (game.boats || []).some(B => B.cargo.some(id => { const u = byId(id); return u && u.type === 'engineer'; })) || (game.reinf || []).some(r => r.units.includes('engineer'));
-  if (M.t > 12 && !engineers) return missionOver(false, 'Both Engineers were lost, so the Ashen Headquarters can\'t be captured.');
+  if (M.t > 12 && !engineers && !M.hqTaken) return missionOver(false, 'Both Engineers were lost, so the Ashen Headquarters can\'t be captured.');
   if (M.t > 12 && !mine.some(isUnit) && !(game.boats || []).length && !(game.reinf || []).length) return missionOver(false, 'Your whole force was wiped out.');
 }
 function missionOver(won, text) {

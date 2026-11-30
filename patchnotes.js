@@ -5,6 +5,7 @@ const PATCH_NOTES = [
     version: '5.87', date: '30 Nov 2026', title: 'Legion 3: Into the Hills',
     changes: [
       'Campaign: Legion 3 "Into the Hills". A new map of its own: an old dirt road winds from the bottom right, round the forests on the left and back across the top to an Ashen base walled in among the hills, with one way in. Your Settler drives in with 5 Soldiers and 5 Grenadiers and $1,500: set up a base, mine the ore along the road and destroy every Ashen unit and building. Their garrison replaces what it loses, and Stalkers hide in the forests by the road.',
+      'Legion 1: the Ashen now have 3 SAM Sites, and destroying them is a second objective (so the Skylift can fly in for Legion 2). You win once the Ashen Headquarters is captured and all 3 SAM Sites are down, in either order.',
     ],
   },
   {
