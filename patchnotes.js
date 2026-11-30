@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.85', date: '30 Nov 2026', title: 'Napalm and the Orbital Barrage even out',
+    changes: [
+      'Napalm burns a little less on each of its 3 passes: 55 a second to infantry (was 70), 10 to vehicles (was 12), 17 to buildings (was 20). It still wipes out infantry caught in it.',
+      'The Orbital Barrage hits a little harder: 12 shells instead of 10, 70 damage each instead of 65. It\'s now better than Napalm against bases, and closer to it against tanks.',
+    ],
+  },
+  {
     version: '5.84', date: '30 Nov 2026', title: 'Stalkers in the jungle, Napalm burns it',
     changes: [
       'The Ashen\'s Stalkers can now only be trained at the old ruined Barracks in the jungle, not at an ordinary Barracks. Send an Engineer to capture it, repair it to half, and its Stalker button appears.',

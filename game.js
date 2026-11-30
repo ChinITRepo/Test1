@@ -3901,7 +3901,7 @@ function drawFires() {
 // own side, and aircraft fly over it. The computer (Hard) calls it on your bunched-up units.
 const NAPALM_EVERY = 300, NAPALM_LEN = 300, NAPALM_HALF = 26, NAPALM_DELAY = 1.6, NAPALM_BURN = 6, NAPALM_FLIGHT = 0.5;
 const NAPALM_PASSES = [0, Math.PI / 3, -Math.PI / 3], NAPALM_PASS_GAP = 3;   // (v5.84, your call: the plane turns round and makes 3 passes, each across the target at another angle, 3 s apart)
-const NAPALM_DPS = { infantry: 70, vehicle: 12, building: 20 };   // (buildings 15 until v5.74: your call, slightly more)
+const NAPALM_DPS = { infantry: 55, vehicle: 10, building: 17 };   // (v5.85, your call: lowered to meet the Orbital Barrage in the middle now it makes 3 passes; was 70 / 12 / 20)   // (buildings 15 until v5.74: your call, slightly more)
 const hasSatellite = team => game.ents.some(b => b.team === team && b.type === 'satellite' && b.built && b.hp > 0);
 const strikeKind = team => allowed(team, 'napalm') ? 'napalm' : 'barrage';   // the Satellite Radar's power: Napalm (the Ashen) or the Orbital Barrage (the Legion), v5.74
 const hasNapalm = team => hasSatellite(team);   // (either power; see strikeKind)
@@ -3993,11 +3993,11 @@ function drawNapalm() {
 // Every 5 minutes (sharing the Napalm timer): a blue lock-on marker, then 1.6 s later 10 heavy shells streak down at random
 // spots inside a circle 120 across where you tapped, 0.18 s apart. Each: 65 damage (110 at first: it flattened a Refinery), splash 30; 1.6x buildings, 1.3x vehicles,
 // 0.6x infantry; never your own side; aircraft untouched. Strong against bases and tank groups.
-const BARRAGE_R = 120, BARRAGE_SHELLS = 10, BARRAGE_DELAY = 1.6, BARRAGE_GAP = 0.18;
+const BARRAGE_R = 120, BARRAGE_SHELLS = 12, BARRAGE_DMG = 70, BARRAGE_SPLASH = 30,   /* (v5.85, your call: raised to meet the Napalm in the middle; was 10 shells of 65, splash 30) */ BARRAGE_DELAY = 1.6, BARRAGE_GAP = 0.18;
 function callBarrage(team, x, y) {
   for (let k = 0; k < BARRAGE_SHELLS; k++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * BARRAGE_R, gx = x + Math.cos(a) * r, gy = y + Math.sin(a) * r;
-    game.grenades.push({ x0: gx + 40, y0: gy - 320, x: gx, y: gy, t: -(BARRAGE_DELAY + k * BARRAGE_GAP), dur: 0.45, arc: 1, team, dmg: 65, r: 30,
+    game.grenades.push({ x0: gx + 40, y0: gy - 320, x: gx, y: gy, t: -(BARRAGE_DELAY + k * BARRAGE_GAP), dur: 0.45, arc: 1, team, dmg: BARRAGE_DMG, r: BARRAGE_SPLASH,
                          vsBuilding: 1.6, vsVehicle: 1.3, vsInfantry: 0.6, shell: true, orbital: true, srcType: 'barrage' });
   }
   game.napalmAt[team] = game.time + NAPALM_EVERY;
