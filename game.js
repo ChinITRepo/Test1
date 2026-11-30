@@ -29,7 +29,7 @@ const MAPS = {
   // left along the bottom, up and round the forests on the left, and back across the top to the Ashen base in the top
   // right, which is walled off (a gap where the road goes in) with the mountain closing it off below.
   legion3: {
-    label: 'Legion 3', W: 3000, H: 2120, start: { x: 2721, y: 1833 }, solo: true,
+    label: 'Legion 3', W: 3000, H: 2120, start: { x: 2721, y: 1833 }, solo: true, noSea: true,   // (no sea on this one: your call)
     fields: [   // your pink specks
       { x: 238, y: 194, nodes: 6, amount: 500, spread: 80 }, { x: 1339, y: 384, nodes: 5, amount: 500, spread: 70 },
       { x: 1879, y: 151, nodes: 5, amount: 500, spread: 70 }, { x: 1836, y: 1111, nodes: 7, amount: 500, spread: 80 },
@@ -282,7 +282,7 @@ let MAP = mapChoice === 'random' ? generateMap(randomSize, mapNumber) : MAPS[map
 // ---------- Settings (tweak these to balance the game) ----------
 const W = MAP.W, H = MAP.H;           // map size in world units (the land, where the game is played: both halves mirror each other in it)
 // v5.57: a sea along the south edge, added below the land (nothing on the land moved): HT is the whole picture, land plus sea
-const SEA = Math.round(H / 15 / 50) * 50, HT = H + SEA;   // Classic 100, Large 150, Huge 200
+const SEA = MAP.noSea ? 0 : Math.round(H / 15 / 50) * 50, HT = H + SEA;   // (noSea: a map with no sea, Legion 3, v5.87: your call)   // Classic 100, Large 150, Huge 200
 const coastY = x => H + SEA * 0.3 + SEA * 0.08 * Math.sin(x / 260) + SEA * 0.05 * Math.sin(x / 97 + 1.3) + SEA * 0.025 * Math.sin(x / 41);   // where the beach meets the water
 const CELL = 50;                      // fog-of-war grid size
 const COLS = W / CELL, ROWS = HT / CELL;
@@ -1169,7 +1169,7 @@ const bg = document.createElement('canvas');
     b.setLineDash([]);
   }
   // the sea along the south edge (v5.57): a sandy beach, surf, shallows going out to deep water, and the river's mouth
-  {
+  if (SEA > 0) {
     const band = (off, fill) => { b.beginPath(); b.moveTo(0, HT); for (let x = 0; x <= W; x += 8) b.lineTo(x, coastY(x) + off); b.lineTo(W, HT); b.closePath(); b.fillStyle = fill; b.fill(); };
     // the river's channel across the beach: it follows the river and widens smoothly as it reaches the sea (v5.57.1)
     const half = MAP.river.half, y0 = H - 40, cy = coastY(riverX(H));
