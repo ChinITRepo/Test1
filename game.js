@@ -3900,6 +3900,7 @@ function drawFires() {
 // for 6 s: deadly to infantry (70 a second), it hurts vehicles a little (12) and buildings a bit (20, was 15). It never hurts your
 // own side, and aircraft fly over it. The computer (Hard) calls it on your bunched-up units.
 const NAPALM_EVERY = 300, NAPALM_LEN = 300, NAPALM_HALF = 26, NAPALM_DELAY = 1.6, NAPALM_BURN = 6, NAPALM_FLIGHT = 0.5;
+const NAPALM_PASSES = [0, Math.PI / 3, -Math.PI / 3], NAPALM_PASS_GAP = 3;   // (v5.84, your call: the plane turns round and makes 3 passes, each across the target at another angle, 3 s apart)
 const NAPALM_DPS = { infantry: 70, vehicle: 12, building: 20 };   // (buildings 15 until v5.74: your call, slightly more)
 const hasSatellite = team => game.ents.some(b => b.team === team && b.type === 'satellite' && b.built && b.hp > 0);
 const strikeKind = team => allowed(team, 'napalm') ? 'napalm' : 'barrage';   // the Satellite Radar's power: Napalm (the Ashen) or the Orbital Barrage (the Legion), v5.74
@@ -3911,10 +3912,15 @@ function napalmLine(team, x, y) {   // the strip: along the plane's path, which 
   let dx = x - from.x, dy = y - from.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
   return { x1: x - dx * NAPALM_LEN / 2, y1: y - dy * NAPALM_LEN / 2, x2: x + dx * NAPALM_LEN / 2, y2: y + dy * NAPALM_LEN / 2, dx, dy };
 }
+function napalmLines(team, x, y) {   // all 3 passes: the first from the caller's HQ, the others turned 60 degrees either way
+  const l = napalmLine(team, x, y);
+  return NAPALM_PASSES.map(a => { const c = Math.cos(a), sn = Math.sin(a), dx = l.dx * c - l.dy * sn, dy = l.dx * sn + l.dy * c;
+    return { x1: x - dx * NAPALM_LEN / 2, y1: y - dy * NAPALM_LEN / 2, x2: x + dx * NAPALM_LEN / 2, y2: y + dy * NAPALM_LEN / 2, dx, dy }; });
+}
 function callNapalm(team, x, y) {
   if (!napalmReady(team) || !visibleAt(x, y, team)) return false;
   if (strikeKind(team) === 'barrage') return callBarrage(team, x, y);
-  game.strikes.push({ team, ...napalmLine(team, x, y), t: 0 });
+  napalmLines(team, x, y).forEach((l, k) => game.strikes.push({ team, ...l, t: -k * NAPALM_PASS_GAP }));   // (3 passes, v5.84)
   game.napalmAt[team] = game.time + NAPALM_EVERY;
   if (team === 1 && visibleAt(x, y, 0)) game.effects.push({ kind: 'text', x, y: y - 30, text: 'Napalm incoming!', t: 0, color: '#ff8a50' });
   return true;
@@ -3927,6 +3933,8 @@ function updateNapalm(dt) {
     if (burn < 0 || burn > NAPALM_BURN) continue;
     const lit = Math.min(1, burn / NAPALM_FLIGHT);   // the fire spreads along the strip as the plane passes
     const ex = st.x1 + (st.x2 - st.x1) * lit, ey = st.y1 + (st.y2 - st.y1) * lit, seg = { x1: st.x1, y1: st.y1, x2: ex, y2: ey };
+    if (burn <= NAPALM_FLIGHT + dt) for (let k = 0; k <= lit * NAPALM_LEN; k += TC / 2) for (const side of [-NAPALM_HALF * 0.6, 0, NAPALM_HALF * 0.6])   // the trees under it catch fire (v5.84, your call), and spread as forest fires do
+      igniteAt(st.x1 + st.dx * k - st.dy * side, st.y1 + st.dy * k + st.dx * side, st.team);
     for (const e of game.ents) {
       const own = e.team === st.team;   // (the caller's own units take a quarter, its buildings nothing, v5.75, your call)
       if ((own && !isUnit(e)) || e.team === NEUTRAL || e.hp <= 0 || e.air || e.boarded) continue;
@@ -4026,8 +4034,8 @@ function aiNapalm() {
   const yours = game.ents.filter(u => u.team === 0 && (isUnit(u) || (waited && isTurretType(u.type))) && !u.air && u.hp > 0 && visibleAt(u.x, u.y, 1) && !hiddenFrom(u, 1));
   let best = null, bs = 0;
   for (const c of yours) {
-    const line = napalmLine(1, c.x, c.y);
-    let sc = 0; for (const u of yours) if (segDist(u.x, u.y, line.x1, line.y1, line.x2, line.y2) < NAPALM_HALF + 10) sc += isTurretType(u.type) ? 1 : isInfantry(u) ? 1 : 0.33;
+    const lines = napalmLines(1, c.x, c.y);
+    let sc = 0; for (const u of yours) if (lines.some(line => segDist(u.x, u.y, line.x1, line.y1, line.x2, line.y2) < NAPALM_HALF + 10)) sc += isTurretType(u.type) ? 1 : isInfantry(u) ? 1 : 0.33;   // (all 3 passes, v5.84)
     if (sc > bs) { bs = sc; best = c; }
   }
   if (best && bs >= (waited ? 3 : 5)) callNapalm(1, best.x, best.y);
@@ -4827,11 +4835,13 @@ function drawPlacement() {
   }
   if (game.placing.strike) {   // the Napalm Strike: where the strip of fire will go
     const g = game.placing.ghost; if (!g) return;
-    const l = napalmLine(0, g.x, g.y), ok = visibleAt(g.x, g.y, 0);
-    ctx.strokeStyle = ok ? 'rgba(255,140,60,0.35)' : 'rgba(255,60,60,0.3)'; ctx.lineWidth = NAPALM_HALF * 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.lineCap = 'butt';
-    ctx.strokeStyle = ok ? '#ffb070' : '#ff6b6b'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.setLineDash([]);
+    const ok = visibleAt(g.x, g.y, 0);
+    for (const l of napalmLines(0, g.x, g.y)) {   // (the 3 passes, v5.84)
+      ctx.strokeStyle = ok ? 'rgba(255,140,60,0.28)' : 'rgba(255,60,60,0.25)'; ctx.lineWidth = NAPALM_HALF * 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.strokeStyle = ok ? '#ffb070' : '#ff6b6b'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.setLineDash([]);
+    }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
     ctx.fillText(ok ? 'Tap again to call the Napalm Strike' : "You can't see there", g.x, g.y - NAPALM_HALF - 12);
     return;
