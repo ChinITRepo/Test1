@@ -2,6 +2,16 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.86', date: '30 Nov 2026', title: 'Money trickles',
+    changes: [
+      'Pay as you build: buildings, turrets and units no longer cost their whole price the moment you start them. The price drains from your money as the build or training bar fills, and the bar waits whenever you run out, carrying on as money comes in. You can start anything with any amount of money.',
+      'Selling a building gives back half of what has been paid for it so far, plus anything paid toward the unit it was training.',
+      'Oil Derricks pay the same $100 every 15 seconds, but it comes in $1 at a time.',
+      'Walls and Gates go up at once, so they\'re still paid for in one go.',
+      'The computer plays by the same rules, and keeps track of what it still owes so it never starts more than it can pay for.',
+    ],
+  },
+  {
     version: '5.85', date: '30 Nov 2026', title: 'Napalm and the Orbital Barrage even out',
     changes: [
       'Napalm burns a little less on each of its 3 passes: 55 a second to infantry (was 70), 10 to vehicles (was 12), 17 to buildings (was 20). It still wipes out infantry caught in it.',

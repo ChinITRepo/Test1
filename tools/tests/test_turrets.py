@@ -40,8 +40,8 @@ with sync_playwright() as p:
       let again=null; if(t){ const x2=x+120, y2=y; const c1=game.stats[0].spent; en.order={type:'buildTurret',kind:'mg',x:x2,y:y2}; let m=0; while(m<600 && game.ents.filter(q=>q.type==='mg'&&q.team===0).length<2){ U(1); m++; } again={second:game.ents.filter(q=>q.type==='mg'&&q.team===0).length===2, paid:game.stats[0].spent-c1, alive:en.hp>0}; }
       return JSON.stringify({made:!!t, paid, enAlive, enClear, again, engCost:COST.engineer, startBuilt, secsToBuild:+(j*0.05).toFixed(1), at:t?[Math.round(t.x-x),Math.round(t.y-y)]:null}); })()"""))
     print(r)
-    check(r['made'] and r['paid'] == 300 and r['enAlive'] and r['enClear'], 'the Engineer walks over, pays $300, and steps off the spot alive (v5.68: no longer used up)')
-    check(r['again'] and r['again']['second'] and r['again']['paid'] == 300 and r['again']['alive'], 'the same Engineer builds a second turret')
+    check(r['made'] and r['paid'] < 30 and r['enAlive'] and r['enClear'], 'the Engineer walks over, starts it (since v5.86 its $300 drains as it goes up: $%.0f so far) and steps off the spot alive (v5.68: no longer used up)' % r['paid'])
+    check(r['again'] and r['again']['second'] and r['again']['alive'], 'the same Engineer builds a second turret')
     check(r['engCost'] == 200, 'Engineers cost $200 (were $150)')
     check(not r['startBuilt'] and 6 <= r['secsToBuild'] <= 14, 'the Machine Gun takes its build time to go up (about 8 s)')
     # --- the rules: not within 300 of an enemy building, not where you can't see

@@ -1270,6 +1270,26 @@ function newGame() {
 const spend = (team, n) => { game.credits[team] -= n; if (game.stats[team]) game.stats[team].spent += n; };
 const ORE_MULT = 10 / 3;   // each crystal holds this many times the map's listed amount (v5.52: loads went from $150 to $500, so fields last as many trips as before)
 const earn = (team, n) => { game.credits[team] += n; if (game.stats[team]) game.stats[team].earned += n; };
+// Pay as it builds (v5.86, your call): buildings, turrets and units cost nothing up front; their price drains from your money
+// as the build or training bar fills ($1 at a time on the counter), and the bar waits whenever the money runs out. payStep pays
+// for the next bit of progress and says whether it could (all or nothing for that sliver, so nothing is ever taken that isn't used).
+function payStep(team, price, fraction) {
+  const need = price * fraction;
+  if (need <= 0) return true;
+  if (game.credits[team] < need) return false;
+  spend(team, need);
+  return true;
+}
+// what a side still owes on everything it has started but not finished (the computer plans with its money less this)
+function owedBy(team) {
+  let n = 0;
+  for (const b of game.ents) {
+    if (b.team !== team) continue;
+    if (b.payFor && !b.built) n += b.payFor * (1 - (b.progress || 0));
+    if (b.qTypes && b.qTypes.length) n += b.qTypes.reduce((t, u) => t + COST[u], 0) - (b.qPaid || 0);
+  }
+  return n;
+}
 
 function spawn(type, team, x, y) {
   const s = STATS[type];
@@ -1678,18 +1698,19 @@ function placeBuilding(team, type, x, y, vertical) {
     const e = spawn('gate', team, g.x, g.y); e.vertical = g.vertical; bldDirty = true;
     return true;
   }
-  if (game.credits[team] < COST[type] || (countsAsConstruction(type) && !canStartBuilding(team)) || !canPlace(team, type, x, y)) return false;
-  spend(team, COST[type]); if (!isWallType(type)) game.stats[team].buildings++;
+  if ((countsAsConstruction(type) && !canStartBuilding(team)) || !canPlace(team, type, x, y)) return false;   // (no money needed to start since v5.86: it's paid as it goes up)
+  if (!isWallType(type)) game.stats[team].buildings++;
   if (game.track && game.track.built) { const m = game.track.built[team]; m[type] = (m[type] || 0) + 1; }   // (which buildings, for the game report, v5.83)
-  spawn(type, team, x, y);
+  const nb = spawn(type, team, x, y); nb.payFor = COST[type];
+  aiCommit(team, COST[type]);
   return true;
 }
 
 function produce(b, unit) {
   unit = unit || (PRODUCES[b.type] || [])[0];
-  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= STATS[b.type].maxQueue || game.credits[b.team] < COST[unit]) return false;
+  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= STATS[b.type].maxQueue) return false;   // (no money needed to queue since v5.86: paid as it trains)
   if (unit === 'heli' && padHeli(b)) return false;   // a Helipad looks after one helicopter at a time
-  spend(b.team, COST[unit]);
+  aiCommit(b.team, COST[unit]);
   b.queue++; b.qTypes.push(unit);
   return true;
 }
@@ -2583,11 +2604,10 @@ function turretSiteProblem(team, type, x, y) {   // why a spot won't do, for the
 function buildTurret(en) {   // the Engineer has arrived: pay, and the turret starts going up where he stood
   const o = en.order;
   if (!o || o.type !== 'buildTurret') return 'gone';
-  if (game.credits[en.team] < COST[o.kind]) return 'money';
   if (!turretSiteOk(en.team, o.kind, o.x, o.y)) return 'spot';
-  spend(en.team, COST[o.kind]);
   const t = spawn(o.kind, en.team, o.x, o.y);
-  t.built = false; t.progress = 0; t.hp = Math.max(1, t.maxHp * 0.1);
+  t.built = false; t.progress = 0; t.hp = Math.max(1, t.maxHp * 0.1); t.payFor = COST[o.kind];   // (paid as it goes up, v5.86)
+  aiCommit(en.team, COST[o.kind]);
   if (game.stats[en.team]) game.stats[en.team].buildings++;
   if (game.track && game.track.built) { const m = game.track.built[en.team]; m[o.kind] = (m[o.kind] || 0) + 1; }   // (v5.83)
   if (en.team === 1) game.ai.turretsBuilt = (game.ai.turretsBuilt || 0) + 1;
@@ -2620,10 +2640,11 @@ function updateDerrick(e, dt) {
   if (e.team === NEUTRAL) return;
   const s = STATS.derrick;
   e.payT = (e.payT || 0) + dt;
-  if (e.payT < s.payEvery) return;
-  e.payT -= s.payEvery;
-  earn(e.team, aiSide(e.team) ? Math.round(s.pay * diff().income) : s.pay);
-  if (e.team === 0) game.effects.push({ kind: 'text', x: e.x, y: e.y - 30, text: '+$' + s.pay, t: 0 });
+  // (v5.86, your call: the same $100 every 15 s, but it comes in $1 at a time, one every 0.15 s)
+  const rate = (aiSide(e.team) ? s.pay * diff().income : s.pay) / s.payEvery;
+  e.owe = (e.owe || 0) + rate * dt;
+  while (e.owe >= 1) { e.owe -= 1; earn(e.team, 1); }
+  if (e.payT >= s.payEvery) e.payT -= s.payEvery;
 }
 
 const VILLAGERS = 4;
@@ -2643,6 +2664,7 @@ function villagersJoin(derrick, team) {
 function updateBuilding(e, dt) {
   const s = STATS[e.type];
   if (!e.built) {   // construction happens on its own
+    if (e.payFor && !payStep(e.team, e.payFor, Math.min(dt / (s.buildTime * slowOf(e)), 1 - e.progress))) return;   // (out of money: it waits, v5.86)
     e.progress += dt / (s.buildTime * slowOf(e));
     e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.9 * dt / (s.buildTime * slowOf(e)));
     if (e.progress >= 1) {
@@ -2654,9 +2676,12 @@ function updateBuilding(e, dt) {
   }
   if (e.type === 'medbay') { updateMedbay(e, dt); return; }
   if (!PRODUCES[e.type] || e.queue <= 0 || !ruinWorks(e)) return;   // a ruined Barracks knocked below half stops training until it's patched up
+  const tt = TRAIN_TIME[e.qTypes[0]] * slowOf(e), part = Math.min(dt, Math.max(0, tt - e.trainT)) / tt;
+  if (!payStep(e.team, COST[e.qTypes[0]], part)) return;   // (paid as it trains, v5.86: out of money, the bar waits)
+  e.qPaid = (e.qPaid || 0) + COST[e.qTypes[0]] * part;
   e.trainT += dt;
-  if (e.trainT >= TRAIN_TIME[e.qTypes[0]] * slowOf(e)) {
-    e.trainT = 0; e.queue--;
+  if (e.trainT >= tt) {
+    e.trainT = 0; e.queue--; e.qPaid = 0;
     releaseUnit(e, e.qTypes.shift());
   }
 }
@@ -3329,7 +3354,16 @@ function defendBuildings() {
   }
 }
 
+// The computer plans with what it has left after what it still owes (v5.86): during its turn its money reads that much lower,
+// and each thing it starts takes its price off at once, so it never starts more than it can pay for. Afterwards it's put back.
+let aiBudget = null;
+function aiCommit(team, n) { if (aiBudget && aiBudget.team === team) { game.credits[team] -= n; aiBudget.n += n; } }
 function runAI(dt) {
+  const owed = owedBy(1);
+  game.credits[1] -= owed; aiBudget = { team: 1, n: 0 };
+  try { runAIInner(dt); } finally { game.credits[1] += owed + aiBudget.n; aiBudget = null; }
+}
+function runAIInner(dt) {
   const ai = game.ai;
   ai.timer -= dt;
   if (ai.timer > 0) return;
@@ -4891,7 +4925,7 @@ function drawPlacement() {
     ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
     ctx.fillText(NAMES[type], g.x, g.y - size / 2 - 18);
     ctx.font = '11px system-ui';
-    ctx.fillText(ok ? 'Tap again to send your Engineer' : (game.credits[0] < COST[type] ? 'Not enough money' : turretSiteProblem(0, type, g.x, g.y) || "Can't build here"), g.x, g.y - size / 2 - 5);
+    ctx.fillText(ok ? 'Tap again to send your Engineer' : (turretSiteProblem(0, type, g.x, g.y) || "Can't build here"), g.x, g.y - size / 2 - 5);
     return;
   }
   if (!g) return;
@@ -7286,7 +7320,7 @@ function tryPlace() {
   }
   if (p && p.turret) {
     if (!p.ghost) return;
-    const why = game.credits[0] < COST[p.type] ? `Not enough money for a ${NAMES[p.type]} ($${COST[p.type]})` : turretSiteProblem(0, p.type, p.ghost.x, p.ghost.y);
+    const why = turretSiteProblem(0, p.type, p.ghost.x, p.ghost.y);
     if (why) { flash = { text: why, t: performance.now() }; return; }
     const en = selectedOfType('engineer').sort((a, b) => Math.hypot(a.x - p.ghost.x, a.y - p.ghost.y) - Math.hypot(b.x - p.ghost.x, b.y - p.ghost.y))[0];
     if (!en) { game.placing = null; return; }
@@ -7514,7 +7548,7 @@ ui.harvest.addEventListener('click', () => {
 ui.deselect.addEventListener('click', () => { game.selected.clear(); game.placing = null; });
 // Selling: tap Sell, then tap again to confirm. You get half the building's price back (plus anything still queued in it).
 const sellable = b => b && b.team === 0 && isBuilding(b) && COST[b.type] > 0 && !b.ruin;   // captured ruins can't be sold (turrets can, since v5.64)
-const sellValue = b => Math.floor(COST[b.type] / 2) + (b.qTypes || []).reduce((s, t) => s + COST[t], 0);
+const sellValue = b => Math.floor((b.payFor && !b.built ? b.payFor * b.progress : COST[b.type]) / 2) + Math.floor(b.qPaid || 0);   // (v5.86: only what's been paid comes back)
 let sellArmed = null;
 // guard against selling by accident (clicking on after placing a building lands on Sell, which sits where the build buttons were):
 // Sell ignores clicks for a second after it appears for a building, and the confirming tap must come at least half a second after the first
@@ -7764,7 +7798,7 @@ function updateHUD() {
   const carriers = sel.filter(e => (e.type === 'bulwark' || e.type === 'airlift') && e.team === 0), riding = carriers.reduce((n, c) => n + (c.cargo || []).length, 0);
   show(ui.unload, riding > 0 && !placing); if (riding) { const lbl = `Unload (${riding})`; if (ui.unload.textContent !== lbl) ui.unload.textContent = lbl; }
   const engSel = sel.some(e => e.type === 'engineer' && e.team === 0);
-  for (const k of TURRET_TYPES) { show(ui[k], engSel && !placing && unlocked(0, k)); ui[k].disabled = game.credits[0] < COST[k]; }   // an Engineer's turret buttons, each hidden until you have what it needs
+  for (const k of TURRET_TYPES) { show(ui[k], engSel && !placing && unlocked(0, k)); ui[k].disabled = false; }   // an Engineer's turret buttons, each hidden until you have what it needs
   show(ui.place, !!(placing && (placing.ghost || (placing.type === 'wall' && placing.anchor))));
   show(ui.cancel, !!placing);
   show(ui.rotate, !!(placing && placing.type === 'gate'));
@@ -7779,9 +7813,7 @@ function updateHUD() {
     ui.sell.classList.toggle('danger', !!sellArmed);
   }
 
-  ui.barracks.disabled = game.credits[0] < COST.barracks;
-  ui.refinery.disabled = game.credits[0] < COST.refinery;
-  ui.power.disabled = game.credits[0] < COST.power;
+  ui.barracks.disabled = ui.refinery.disabled = ui.power.disabled = false;   // (no money needed to start a building since v5.86: it's paid as it goes up)
   const boost = powerBoost(0);
   ui.powerChip.style.display = boost > 1 && !game.spectate ? '' : 'none';
   ui.box.style.display = ui.all.style.display = game.spectate ? 'none' : '';
@@ -7790,7 +7822,7 @@ function updateHUD() {
   for (const [btn, type] of [[ui.factory, 'factory'], [ui.tech, 'tech'], [ui.radar, 'radar'], [ui.medbay, 'medbay'], [ui.helipad, 'helipad'], [ui.sam, 'sam'], [ui.reactor, 'reactor'], [ui.satellite, 'satellite']]) {
     const miss = missingFor(0, type);
     btn.textContent = `${NAMES[type]} $${COST[type]}`;
-    btn.disabled = miss.length > 0 || game.credits[0] < COST[type];
+    btn.disabled = miss.length > 0;   // (no money needed to start, v5.86)
   }
   // one building at a time (v5.70): while one is going up the base buildings grey out and show how far along it is
   const up = canStartBuilding(0) ? null : goingUp(0).reduce((a, b) => b.progress > a.progress ? b : a);
@@ -7806,8 +7838,8 @@ function updateHUD() {
   ui.place.textContent = wallMode ? 'Build wall' : placing && placing.turret ? 'Send Engineer' : placing && placing.strike ? 'Call strike' : 'Place here';
   if (placing && placing.ghost && placing.type === 'gate') ui.place.disabled = !canPlaceWallPiece(0, 'gate', placing.ghost.x, placing.ghost.y, placing.ghost.vertical) || game.credits[0] < COST.gate;
   else if (placing && placing.strike) ui.place.disabled = !placing.ghost || !visibleAt(placing.ghost.x, placing.ghost.y, 0);
-  else if (placing && placing.ghost && placing.turret) ui.place.disabled = !turretSiteOk(0, placing.type, placing.ghost.x, placing.ghost.y) || game.credits[0] < COST[placing.type];
-  else if (placing && placing.ghost) ui.place.disabled = !canPlace(0, placing.type, placing.ghost.x, placing.ghost.y) || game.credits[0] < COST[placing.type] || (countsAsConstruction(placing.type) && !canStartBuilding(0));
+  else if (placing && placing.ghost && placing.turret) ui.place.disabled = !turretSiteOk(0, placing.type, placing.ghost.x, placing.ghost.y);
+  else if (placing && placing.ghost) ui.place.disabled = !canPlace(0, placing.type, placing.ghost.x, placing.ghost.y) || (countsAsConstruction(placing.type) && !canStartBuilding(0));
   else if (placing) ui.place.disabled = false;
   if (producer) {
     for (const btn of produceBox.children) {
@@ -7818,7 +7850,7 @@ function updateHUD() {
       if (btn.style.display !== vis) btn.style.display = vis;
       const label = docked ? 'Helicopter: this pad has one' : `${SHORT[unit] || NAMES[unit]} $${COST[unit]}`;
       if (btn.textContent !== label) btn.textContent = label;
-      btn.disabled = miss.length > 0 || !!docked || !producer.built || producer.queue >= STATS[producer.type].maxQueue || game.credits[0] < COST[unit];
+      btn.disabled = miss.length > 0 || !!docked || !producer.built || producer.queue >= STATS[producer.type].maxQueue;   // (v5.86: paid as it trains)
     }
   }
 
@@ -7839,7 +7871,7 @@ function updateHUD() {
     ? `Power Plant — you build ${Math.round((powerBoost(0) - 1) * 100)}% faster${plantBoost(0) >= POWER_MAX ? ' (Power Plants maxed)' : ''}`
     : `Power Plant: ${Math.floor(sel[0].progress * 100)}% built`;
   else if (sel.length === 1 && sel[0].type === 'derrick') text = sel[0].team === 0
-    ? 'Oil Derrick — pays $' + STATS.derrick.pay + ' every ' + STATS.derrick.payEvery + 's (next in ' + Math.ceil(STATS.derrick.payEvery - (sel[0].payT || 0)) + 's)'
+    ? 'Oil Derrick — pays $' + STATS.derrick.pay + ' every ' + STATS.derrick.payEvery + 's, $1 at a time'
     : 'Oil Derrick — neutral. Send an Engineer to capture it: $' + STATS.derrick.pay + ' every ' + STATS.derrick.payEvery + 's';
   else if (sel.length === 1 && sel[0].type === 'house') text = 'Village house';
   else if (sel.length === 1 && sel[0].type === 'medbay') text = sel[0].built ? 'Medbay — heals up to 5 infantry or 1 vehicle standing on it' + (sel[0].healing ? ' (healing ' + sel[0].healing + ')' : '') + '. Select units, then tap it' : 'Medbay: building…';
