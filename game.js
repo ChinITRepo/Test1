@@ -635,6 +635,7 @@ const HIGH_SIGHT = 1.25, HIGH_RANGE = 1.2;   // seeing and shooting from high gr
 const UPHILL = 0.5;   // shooting up at high ground from below only does half damage (grenades and artillery shells are lobbed, so they don't lose any)
 const uphill = (x, y, t) => !t.air && !elevAt(x, y) && elevAt(t.x, t.y) ? UPHILL : 1;   // (aircraft don't care about high ground)
 const FOREST_SIGHT = 0.7;   // units standing in a forest can't see as far through the trees
+const STALKER_FOREST_SPEED = 1.5;   // a Stalker moves half as fast again in a forest: 90 instead of 60 (v5.84, your call)
 const SNIPER_FOREST_RANGE = 0.5;   // a Sniper standing in a forest only has half its range: branches everywhere (v5.76, your call)
 const rangeOf = e => STATS[e.type].range * (!e.air && elevAt(e.x, e.y) ? HIGH_RANGE : 1) * (e.type === 'sniper' && terrainAt(e.x, e.y) === T.FOREST ? SNIPER_FOREST_RANGE : 1);
 const terrainAt = (x, y) => {
@@ -1337,7 +1338,7 @@ function edgeDist(x, y, t) {
 
 function moveToward(e, tx, ty, dt) {
   const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
-  const step = Math.min(STATS[e.type].speed, e.marchSpeed || Infinity) * dt * (terrainAt(e.x, e.y) === T.FOREST && e.type !== 'stalker' ? 0.55 : 1);   // (the Stalker moves at full speed in forests, v5.75)
+  const step = (terrainAt(e.x, e.y) === T.FOREST && e.type === 'stalker' ? Math.min(STATS[e.type].speed * STALKER_FOREST_SPEED, e.marchSpeed ? e.marchSpeed * STALKER_FOREST_SPEED : Infinity) : Math.min(STATS[e.type].speed, e.marchSpeed || Infinity)) * dt * (terrainAt(e.x, e.y) === T.FOREST && e.type !== 'stalker' ? 0.55 : 1);   // (the Stalker isn't slowed by forests (v5.75), and since v5.84 it's faster in them: STALKER_FOREST_SPEED)
   e.movedAt = game.time;
   if (d <= step || d < 0.5) { e.x = tx; e.y = ty; return true; }
   let ux = dx / d, uy = dy / d;

@@ -48,7 +48,7 @@ with sync_playwright() as p:
       out.forest=duel(fp.x, fp.y, fp.x-115, fp.y);
       const s=open(140); out.open=duel(s.x, s.y, s.x+115, s.y);
       // full speed in a forest: the Stalker vs a Soldier walking 70 into the trees
-      const speedIn=t=>{ const u=spawn(t,0,fp.x-12,fp.y); u.order={type:'move',x:fp.x+60,y:fp.y}; const x0=u.x; U(20); const d=Math.round(u.x-x0); u.hp=0; U(1); return d; };
+      const speedIn=t=>{ const u=spawn(t,0,fp.x-12,fp.y); u.order={type:'move',x:fp.x+60,y:fp.y}; const x0=u.x; U(10); const d=Math.round((u.x-x0)*2);   /* (half a second, doubled: at 90 a Stalker would reach the end of the 72 in under a second, v5.84) */ u.hp=0; U(1); return d; };
       out.stalkerForest=speedIn('stalker'); out.soldierForest=speedIn('soldier');
       // the Veil: moving in the open is seen; still for 2 s it's hidden; firing reveals it for 2 s; an enemy right next to it sees it
       const s2=open(160); const v=spawn('veil',0,s2.x-80,s2.y); v.passive=true; v.order={type:'move',x:s2.x,y:s2.y}; U(6); out.veilMoving=hiddenFrom(v,1);
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     check(r['forestSight']['stalker'] > r['forestSight']['soldier'] and r['forestSight']['stalker'] >= 10, 'in a forest it sees normally: %d of 16 points 150 away, where a Soldier in the same trees sees %d' % (r['forestSight']['stalker'], r['forestSight']['soldier']))
     check(r['forest']['hiddenAfter'] is True and r['open']['hiddenAfter'] is False, 'a Stalker in a forest stays hidden after firing (out in the open it is seen)')
     check(r['forest']['secs'] < r['open']['secs'], 'and kills faster from the trees: %s s vs %s s in the open' % (r['forest']['secs'], r['open']['secs']))
-    check(r['stalkerForest'] > r['soldierForest'] * 1.4, 'it moves at full speed in a forest (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
+    check(r['stalkerForest'] >= 75 and r['stalkerForest'] > r['soldierForest'] * 2, 'it moves faster in a forest than in the open, 90 instead of 60 since v5.84 (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
     check(r['veilMoving'] is True and r['veilStill1s'] is True and r['veilStill'] is True, 'the Veil stays invisible while moving and standing still (since v5.76)')
     check(r['volley'] >= 180, 'its rocket pair hits a Light Tank for %d (60 each since v5.76, x1.6 vs vehicles)' % r['volley'])
     check(r['veilAfterFiring'] is False and r['veilLater'] is True, 'firing gives it away for a moment, then it hides again')
@@ -104,9 +104,9 @@ with sync_playwright() as p:
     check(not errs, 'no page errors %s' % errs[:3])
     pg.close()
     pg, errs = page(b, 'legion', 'hard')
-    made = json.loads(pg.evaluate("""(()=>{ runAI=realAI; let k=0; while(k<20*480){ U(1); k++; if(game.over) break; } return JSON.stringify(game.track.made[1]); })()"""))
+    made = json.loads(pg.evaluate("""(()=>{ runAI=realAI; let k=0; while(k<20*540){ U(1); k++; if(game.over) break; } return JSON.stringify(game.track.made[1]); })()"""))
     print(made)
-    check((made.get('stalker') or 0) >= 1 and (made.get('veil') or 0) >= 1 and not made.get('sniper'), 'the computer (Ashen) trains Stalkers and builds a Veil, and no Snipers: %s / %s' % (made.get('stalker'), made.get('veil')))
+    check((made.get('stalker') or 0) >= 1 and (made.get('veil') or 0) >= 1 and not made.get('sniper'), 'the computer (Ashen) trains Stalkers and builds a Veil in 9 minutes (8 before v5.84), and no Snipers: %s / %s' % (made.get('stalker'), made.get('veil')))
     check(not errs, 'no page errors (computer) %s' % errs[:3])
     b.close()
 print('PASS' if ok else 'FAIL')

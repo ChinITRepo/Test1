@@ -2,10 +2,11 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '5.84', date: '30 Nov 2026', title: 'Stalkers come from the jungle',
+    version: '5.84', date: '30 Nov 2026', title: 'Stalkers come from the jungle, and run through it',
     changes: [
       'The Ashen\'s Stalkers can now only be trained at the old ruined Barracks in the jungle, not at an ordinary Barracks. Send an Engineer to capture it, repair it to half, and its Stalker button appears.',
       'The Ashen computer goes after its own jungle Barracks from about 2:30 to get its Stalkers for the forest posts.',
+      'Stalkers move faster in forests: 90 instead of 60 (they already weren\'t slowed by the trees). Out in the open they stay at 60.',
     ],
   },
   {
