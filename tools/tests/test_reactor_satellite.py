@@ -63,7 +63,7 @@ with sync_playwright() as p:
     check(285 <= r['wait'] <= 292, 'the next strike is about 5 minutes away (%d s)' % r['wait'])
     check(not errs, 'no page errors' + (': ' + errs[0] if errs else ''))
     pg.close()
-    # the computer: Hard builds them and calls napalm; Normal doesn't
+    # the computer: Hard builds them and calls napalm; Normal builds its Reactor once due (since v5.79; it never did before)
     for d in ['hard', 'normal']:
         pg, errs = page(b, d)
         r = json.loads(pg.evaluate("""(()=>{ runAI=realAI; const ai=game.ai; game.time=900; ai.wavesSent=3; game.credits[1]=1e5; fog[1].exp.fill(1);
@@ -80,7 +80,7 @@ with sync_playwright() as p:
             check(r['reactor'] and r['sat'], 'Hard builds a Nuclear Reactor and a Satellite Radar (%d s)' % r['secs'])
             check(r['napalm'], 'and calls its Napalm Strike on a bunch of your infantry')
         else:
-            check(not r['reactor'] and not r['sat'], "Normal doesn't build them")
+            check(r['reactor'], "Normal builds its Nuclear Reactor once it's due (14 min since v5.79; this game starts at 15)")
         check(not errs, d + ': no page errors' + (': ' + errs[0] if errs else ''))
         pg.close()
     b.close()

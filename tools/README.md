@@ -29,6 +29,7 @@ Example: `python3 rec/record.py .. 8801 large hard mixed 60`
 - `test_*.py` check one feature each, for example paths, walls, retaking buildings, artillery or Oil Derricks (`test_derrick.py`, add `large` to test the Large map).
 - `test_civ_sell.py` checks Civilians, the game clock and selling; `pic_civilians.py <game folder> <port> <out prefix>` pictures them.
 - `pic_village.py <game folder> <port> <out prefix>` renders a village close up, neutral and owned.
+- Older scripts from earlier versions are kept for reference but not listed one by one: `dbg_*.py` (debugging one feature), `showcase*.py`, `perf_los.py`, and older tests such as `test_ai2.py`-`test_ai4.py`, `test_v2.py`, `test_v38.py` and `test_walls*.py`. Some no longer match the game (`test_walls.py` and `test_ai_tanks.py` are known to be broken); the tests listed here are the ones kept up to date.
 - `pic_*.py` render close-up pictures of units, buildings and terrain. `pic_map.py <game folder> <port> <map> <out.jpg>` renders a whole map with the fog lifted.
 - `test_canvas_memory.py <game folder> <port> [limit MB]` simulates a phone's canvas memory cap (iPhones: about 384 MB) and checks every map loads and the map buttons work.
 - `test_lookout.py` checks the river lookouts (add `large` for the Large map, Huge by default): shooting onto the island from the plateau edge without being seen. `test_plateau.py` now covers all three maps.
