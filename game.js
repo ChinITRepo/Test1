@@ -25,6 +25,25 @@ const MAPS = {
     ],
     forests: [], plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
+  // Legion 3 (v5.87, from your drawing, turned on its side): ONE-SIDED. You drive in at the bottom right; a dirt road winds
+  // left along the bottom, up and round the forests on the left, and back across the top to the Ashen base in the top
+  // right, which is walled off (a gap where the road goes in) with the mountain closing it off below.
+  legion3: {
+    label: 'Legion 3', W: 3000, H: 2120, start: { x: 2721, y: 1833 }, solo: true,
+    fields: [   // your pink specks
+      { x: 238, y: 194, nodes: 6, amount: 500, spread: 80 }, { x: 1339, y: 384, nodes: 5, amount: 500, spread: 70 },
+      { x: 1879, y: 151, nodes: 5, amount: 500, spread: 70 }, { x: 1836, y: 1111, nodes: 7, amount: 500, spread: 80 },
+      { x: 2786, y: 1402, nodes: 6, amount: 500, spread: 80 }, { x: 1728, y: 1833, nodes: 6, amount: 500, spread: 80 },
+    ],
+    island: { r: 0, nodes: 0, amount: 0, spread: 0 },
+    ridges: [   // the mountain: narrow in the middle, broad where it meets the right edge
+      [[[1274, 518], [1512, 593], [1728, 712], [1944, 841]], 50],
+      [[[1944, 841], [2268, 938], [2592, 1024], [3040, 1078]], 95],
+    ],
+    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0]],
+    roads: [[[3000, 2016], [2786, 1833], [2484, 1488], [2289, 1413], [1814, 1398], [1685, 1337], [1624, 1208], [1609, 927], [1490, 798], [1296, 755], [1015, 798], [886, 906], [832, 1078], [821, 1402], [713, 1520], [518, 1570], [346, 1520], [248, 1380], [222, 1078], [238, 733], [389, 388], [562, 280], [929, 226], [1296, 259], [1836, 291], [2073, 399], [2246, 550], [2376, 593], [2657, 625]]],
+    plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
+  },
   classic: {
     label: 'Classic', W: 2400, H: 1500, start: { x: 230, y: 1270 },
     fields: [   // your home field, then your flank field
@@ -254,7 +273,7 @@ try {
 } catch (err) {}
 if (!mapNumber) { mapNumber = newMapNumber(); try { localStorage.setItem('mini-rts-seed', mapNumber); } catch (err) {} }
 // Campaign (v5.76): a mission is picked on the start screen and kept here; it brings its own map (the page reloads)
-const MISSION_MAPS = { legion1: 'legion1', legion2: 'legion1' };   // (Legion 2 is fought on Legion 1's map, v5.79)
+const MISSION_MAPS = { legion1: 'legion1', legion2: 'legion1', legion3: 'legion3' };   // (Legion 3 has its own map, v5.87)   // (Legion 2 is fought on Legion 1's map, v5.79)
 let campaignId = null;
 try { const c = localStorage.getItem('mini-rts-campaign'); if (MISSION_MAPS[c]) campaignId = c; } catch (err) {}
 if (campaignId) mapChoice = MISSION_MAPS[campaignId];
@@ -1138,6 +1157,16 @@ const bg = document.createElement('canvas');
     for (const [hx, hy] of v.houses) track(vx + hx * k, vy + hy * k + 18 * k, dx0, dy0, 10);
     const [ox, oy] = v.out || [0, 230];   // the track leading out of the village
     track(dx0, dy0, dx0 + ox * k, dy0 + oy * k, 12);
+  }
+  // roads (v5.87, Legion 3's track): a worn dirt road along each line, smoothed through the points
+  for (const road of MAP.roads || []) {
+    const path = () => { b.beginPath(); b.moveTo(road[0][0], road[0][1]); for (let i = 1; i < road.length - 1; i++) { const mx = (road[i][0] + road[i + 1][0]) / 2, my = (road[i][1] + road[i + 1][1]) / 2; b.quadraticCurveTo(road[i][0], road[i][1], mx, my); } const l = road[road.length - 1]; b.lineTo(l[0], l[1]); };
+    b.lineCap = 'round'; b.lineJoin = 'round';
+    b.strokeStyle = 'rgba(95,80,52,0.55)'; b.lineWidth = 46; path(); b.stroke();
+    b.strokeStyle = 'rgba(140,118,80,0.75)'; b.lineWidth = 34; path(); b.stroke();
+    b.strokeStyle = 'rgba(110,92,62,0.45)'; b.lineWidth = 4; b.setLineDash([2, 10]);   // wheel ruts
+    for (const off of [-8, 8]) { b.save(); b.translate(off * 0.7, off * 0.7); path(); b.stroke(); b.restore(); }
+    b.setLineDash([]);
   }
   // the sea along the south edge (v5.57): a sandy beach, surf, shallows going out to deep water, and the river's mouth
   {
@@ -8003,9 +8032,15 @@ const MISSIONS = {
       '$1,000: you can build Power Plants, Barracks (Soldiers only) and a Refinery for the ore beside the base. We know this ground, so the whole map is in view. ' +
       'Their boats will land on the beach where we came ashore, and they will come in waves. Hold the Headquarters and beat every attack.',
   },
+  legion3: {
+    side: 'The Legion', num: 3, title: 'Into the Hills',
+    briefing: 'The Ashen have dug in behind a wall at the far end of the old road, in the hills to the north-east. Your Settler is ' +
+      'coming in at the bottom right with 5 Soldiers and 5 Grenadiers, and $1,500. Set up a base, mine the ore along the road and build an army. ' +
+      'Watch the forests by the road: Stalkers hide in them. The Ashen will replace what they lose. Destroy every Ashen unit and building.',
+  },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
-  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { id: 'legion2', side: 'legion', label: 'Legion 2: Holdout' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
+  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { id: 'legion2', side: 'legion', label: 'Legion 2: Holdout' }, { id: 'legion3', side: 'legion', label: 'Legion 3: Into the Hills' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
 ];
 // Legion 1 (your design): five boats come in at the bottom right, where your drawing's arrows are: two with a Scout Buggy
 // each, then 4 s later three with 5 Soldiers each. No HQ for you. The Ashen base: HQ, 2 Power Plants, a Barracks and a
@@ -8045,6 +8080,85 @@ const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 i
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
 const L2_RALLY = [520, 2080];   // where a landed wave gathers before it sets off: the beach's western end, by the way up off it (v5.80)
+// Legion 3 "Into the Hills" (v5.87, your design): your drawing turned on its side. Your Settler drives in at the bottom-right
+// corner with 5 Soldiers and 5 Grenadiers, $1,500, everything the Legion can build. The Ashen hold a walled base in the top
+// right (the road goes in through a gap); a fixed garrison (defaults: about 10 Soldiers, 4 Rocket Soldiers, 2 Light Tanks,
+// 2 Rocket Bikes, 2 Cannon Turrets at the gap, 4 Stalkers in the forests by the road) that trains replacements for its
+// losses (your call: a mix) but doesn't come after you. Win: every Ashen unit and building destroyed (walls aside).
+const L3_ASHEN = { hq: [2808, 323], buildings: [['barracks', 2520, 250], ['factory', 2600, 610], ['refinery', 2380, 720], ['power', 2900, 620], ['power', 2900, 800]] };
+const L3_WALL = { x: 2138, pieces: [[0, 259], [556, 880]] };   // the wall line, with the gap for the road between them
+const L3_CANNONS = [[2215, 330], [2215, 500]];
+const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement goes)
+  ...[[2260, 380], [2290, 430], [2260, 480], [2330, 400], [2330, 460], [2600, 420], [2650, 470], [2700, 420], [2480, 520], [2530, 560]].map(([x, y]) => ['soldier', x, y]),
+  ...[[2380, 360], [2380, 520], [2750, 520], [2470, 380]].map(([x, y]) => ['rocket', x, y]),
+  ['light', 2340, 600], ['light', 2420, 300], ['bike', 2560, 760], ['bike', 2700, 700],
+];
+const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // in the forests along the road (not replaced)
+const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pay for replacements (no ore of their own inside the wall)
+function legion3Setup(M) {
+  M.attackers = [];
+  game.credits[0] = 1500; game.credits[1] = 1500;
+  const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
+  const hq = mk('hq', ...L3_ASHEN.hq); hq.unfold = 1;
+  for (const [type, x, y] of L3_ASHEN.buildings) mk(type, x, y);
+  for (const [x, y] of L3_CANNONS) mk('cannon', x, y);
+  for (const [y0, y1] of L3_WALL.pieces) for (let y = y0 + TC / 2; y < y1; y += TC) { const w = spawn('wall', 1, Math.floor(L3_WALL.x / TC) * TC + TC / 2, Math.floor(y / TC) * TC + TC / 2); w.built = true; }
+  bldDirty = true;
+  const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  M.posts = L3_GARRISON.map(([type, x, y], i) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.post = i; u.facing = Math.PI; return { type, x, y, id: u.id }; });
+  const deep = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (terrainAt(x + dx * TC, y + dy * TC) !== T.FOREST) return false; return true; };
+  for (const [x, y] of L3_STALKERS) {   // in among the trees: the nearest spot with forest all round it
+    let at = [x, y];
+    search: for (let r = 0; r <= 300; r += 12) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (deep(px, py)) { at = [px, py]; break search; } }
+    const u = spawn('stalker', 1, at[0], at[1]); u.mission = true; u.role = 'mission';
+  }
+  // you: the Settler and 10 infantry drive in from the bottom-right corner
+  const settler = spawn('settler', 0, W - 60, H - 40); settler.order = { type: 'move', x: START[0].x, y: START[0].y };
+  const inf = ['soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'grenadier', 'grenadier', 'grenadier', 'grenadier', 'grenadier'];
+  inf.forEach((t, i) => { const u = spawn(t, 0, W - 40 - (i % 5) * 26, H - 20 - Math.floor(i / 5) * 26 + 40 * 0); u.order = { type: 'move', x: START[0].x - 90 + (i % 5) * 30, y: START[0].y + 70 + Math.floor(i / 5) * 30 }; });
+  M.hq = hq.id;
+  cam.x = START[0].x - 150; cam.y = START[0].y; clampCam();
+  setObjectives([{ id: 'set', text: 'Set up your base (deploy the Settler)' }, { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
+  missionRadio('Command: The Ashen are walled in at the end of this road, in the hills to the north-east. Set up camp and build up.', 2);
+  missionRadio('Command: Careful in the forests by the road. Stalkers.', 40);
+}
+function legion3Update(M) {
+  const dt = M.t - (M.lastT || 0); M.lastT = M.t;
+  game.credits[1] += L3_INCOME * dt;
+  if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  // replacements: an empty post gets a new unit from the Barracks or War Factory, which walks to it
+  if ((M.repT = (M.repT || 0) - dt) <= 0) {
+    M.repT = L3_REPLACE_EVERY;
+    const bar = game.ents.find(e => e.team === 1 && e.type === 'barracks' && e.built && e.hp > 0), fac = game.ents.find(e => e.team === 1 && e.type === 'factory' && e.built && e.hp > 0);
+    const queued = (b, t) => b ? b.qTypes.filter(q => q === t).length : 0;
+    for (const post of M.posts) {
+      const u = byId(post.id);
+      if (u && u.hp > 0) continue;
+      const maker = ['light', 'bike'].includes(post.type) ? fac : bar;
+      if (!maker || post.waiting) continue;
+      if (maker.queue < 2 && produce(maker, post.type)) post.waiting = true;
+    }
+    // a new unit out of a Barracks or War Factory takes the first empty post of its type
+    for (const e of game.ents) if (e.team === 1 && isUnit(e) && e.hp > 0 && !e.mission && isCombat(e)) {
+      const post = M.posts.find(p => p.waiting && p.type === e.type && !(byId(p.id) && byId(p.id).hp > 0));
+      if (!post) continue;
+      post.id = e.id; post.waiting = false; e.mission = true; e.role = 'mission'; e.order = { type: 'move', x: post.x, y: post.y };
+    }
+    for (const x of game.ents) if (x.team === 1 && x.type === 'extractor' && !x.order) autoHarvest(x);
+  }
+  // the base fights back: when something of theirs inside the wall is hit, the garrison goes for the attacker
+  const hit = game.ents.find(e => e.team === 1 && e.hp > 0 && e.x > L3_WALL.x - 60 && e.hitAt && game.time - e.hitAt < 2 && byId(e.hitBy) && byId(e.hitBy).team === 0);
+  if (hit) { const foe = byId(hit.hitBy); for (const p of M.posts) { const u = byId(p.id); if (u && u.hp > 0 && (!u.order || u.order.type !== 'attack')) u.order = { type: 'attack', target: foe.id }; } }
+  else for (const p of M.posts) { const u = byId(p.id); if (u && u.hp > 0 && !u.order && Math.hypot(u.x - p.x, u.y - p.y) > 60) u.order = { type: 'move', x: p.x, y: p.y }; }   // back to their posts
+  if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one way in.'); }
+  const theirs = game.ents.filter(e => e.team === 1 && e.hp > 0 && !isWallType(e.type) && (isUnit(e) || isBuilding(e)));
+  const left = theirs.length;
+  const o = M.obj.find(o => o.id === 'all'), txt = 'Destroy every Ashen unit and building (' + left + ' left)';
+  if (o && o.text !== txt) { o.text = txt; showObjectives(); }
+  if (M.t > 5 && !left) { objDone('all'); return missionOver(true, 'Every Ashen unit and building is gone. The hills are ours.'); }
+  const mine = game.ents.some(e => e.team === 0 && (e.type === 'hq' || e.type === 'settler') && e.hp > 0);
+  if (M.t > 5 && !mine) return missionOver(false, 'Your Headquarters and Settler are gone.');
+}
 function legion2Setup(M) {
   M.only = L2_ONLY; M.reveal = true; M.wave = 0; M.attackers = [];
   game.credits[0] = 1000;
@@ -8120,6 +8234,7 @@ function missionSetup() {
   game.ents = game.ents.filter(e => e.type !== 'settler'); game.landing = null; game.aiDeployAt = 0;
   game.credits[0] = 0; game.credits[1] = 1000;
   if (M.id === 'legion2') return legion2Setup(M);
+  if (M.id === 'legion3') return legion3Setup(M);
   const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
   const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
@@ -8149,6 +8264,7 @@ function missionUpdate(dt) {
   const M = game.mission; M.t += dt;
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
   if (M.id === 'legion2') return legion2Update(M);
+  if (M.id === 'legion3') return legion3Update(M);
   if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
   if (!M.raided && M.t >= 3) { M.raided = true; for (const id of M.raiders) { const u = byId(id); if (u && u.hp > 0) u.order = { type: 'attackmove', x: START[0].x, y: START[0].y }; } }   // the beach three go for your landing
   if (!M.engRadio && game.time >= 58) { M.engRadio = true; missionRadio('Command: Two Engineers are coming ashore. Get them to the Ashen Headquarters and capture it.'); }

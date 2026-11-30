@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.87', date: '30 Nov 2026', title: 'Legion 3: Into the Hills',
+    changes: [
+      'Campaign: Legion 3 "Into the Hills". A new map of its own: an old dirt road winds from the bottom right, round the forests on the left and back across the top to an Ashen base walled in among the hills, with one way in. Your Settler drives in with 5 Soldiers and 5 Grenadiers and $1,500: set up a base, mine the ore along the road and destroy every Ashen unit and building. Their garrison replaces what it loses, and Stalkers hide in the forests by the road.',
+    ],
+  },
+  {
     version: '5.86', date: '30 Nov 2026', title: 'Money trickles',
     changes: [
       'Pay as you build: buildings, turrets and units no longer cost their whole price the moment you start them. The price drains from your money as the build or training bar fills, and the bar waits whenever you run out, carrying on as money comes in. You can start anything with any amount of money.',
