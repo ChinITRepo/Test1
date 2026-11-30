@@ -7901,6 +7901,9 @@ function updateHUD() {
     const parts = Object.entries(counts).map(([t, n]) => `${n} ${n > 1 ? plural[t] || t + 's' : (SHORT[t] || NAMES[t]).toLowerCase()}`);
     text = parts.join(', ') + (sel.some(e => e.team === 0 && STATS[e.type] && STATS[e.type].flame) ? ' — tap to move, or tap trees to burn them' : ' — tap to move');
   } else text = hqOf(0) || (game.mission && !game.ents.some(e => e.team === 0 && e.type === 'settler')) ? 'Drag to scroll, pinch to zoom' : game.landing && game.landing.phase !== 'leave' ? 'Your Settler is coming ashore…' : 'Tap your settler to begin';
+  // (v5.86) something of yours waiting for money: say so
+  const waitSel = sel.length === 1 && sel[0].team === 0 ? sel[0] : null;
+  if (waitSel && game.credits[0] < 1 && !game.sandbox && ((waitSel.payFor && !waitSel.built) || (waitSel.built && waitSel.queue > 0 && PRODUCES[waitSel.type]))) text += ' — waiting for money';
   ui.info.textContent = text;
 }
 
