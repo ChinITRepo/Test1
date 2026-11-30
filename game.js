@@ -8102,7 +8102,11 @@ function legion3Setup(M) {
   const hq = mk('hq', ...L3_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L3_ASHEN.buildings) mk(type, x, y);
   for (const [x, y] of L3_CANNONS) mk('cannon', x, y);
-  for (const [y0, y1] of L3_WALL.pieces) for (let y = y0 + TC / 2; y < y1; y += TC) { const w = spawn('wall', 1, Math.floor(L3_WALL.x / TC) * TC + TC / 2, Math.floor(y / TC) * TC + TC / 2); w.built = true; }
+  for (const [y0, y1] of L3_WALL.pieces) for (let y = y0 + TC / 2; y < y1; y += TC) {
+    const wx = Math.floor(L3_WALL.x / TC) * TC + TC / 2, wy = Math.floor(y / TC) * TC + TC / 2;
+    if (terrainAt(wx, wy) !== T.GRASS) break;   // the wall stops where the mountain starts (your report: it ran into the rock)
+    const w = spawn('wall', 1, wx, wy); w.built = true;
+  }
   bldDirty = true;
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
   M.posts = L3_GARRISON.map(([type, x, y], i) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.post = i; u.facing = Math.PI; return { type, x, y, id: u.id }; });
