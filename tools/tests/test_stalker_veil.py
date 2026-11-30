@@ -38,7 +38,7 @@ with sync_playwright() as p:
         pg.close()
     print(btn)
     check(any(t.startswith('Sniper') for t in btn['legion']['barracks']) and not any(t.startswith('Sniper') for t in btn['ashen']['barracks']), 'the Sniper is at the Legion Barracks now, not the Ashen')
-    check('Stalker $300' in btn['ashen']['barracks'] and not any('Stalker' in t for t in btn['legion']['barracks']), 'the Stalker ($300) is at the Ashen Barracks only')
+    check(not any('Stalker' in t for t in btn['ashen']['barracks'] + btn['legion']['barracks']), 'no Stalker at an ordinary Barracks (since v5.84 only at a captured jungle Barracks, Ashen: tests/test_stalker_ruin.py)')
     check('Veil $750' in btn['ashen']['factory'] and not any('Veil' in t for t in btn['legion']['factory']), 'the Veil ($750) is at the Ashen War Factory only')
     pg, errs = page(b, 'ashen')
     r = json.loads(pg.evaluate("""(()=>{ sight(); const out={}; const fp=forest();

@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.84', date: '30 Nov 2026', title: 'Stalkers come from the jungle',
+    changes: [
+      'The Ashen\'s Stalkers can now only be trained at the old ruined Barracks in the jungle, not at an ordinary Barracks. Send an Engineer to capture it, repair it to half, and its Stalker button appears.',
+      'The Ashen computer goes after its own jungle Barracks from about 2:30 to get its Stalkers for the forest posts.',
+    ],
+  },
+  {
     version: '5.83', date: '29 Nov 2026', title: 'Spreading out, scouts clash, shooting on the run',
     changes: [
       'On Normal and Hard, the computer\'s troops waiting for its next attack no longer stand in one big clump. They spread out in small groups: just inside and just outside every way into its base, at its end of the bridge to the middle island, and (infantry only) in the woods near its base. When an attack goes out they set off from where they stand and meet up on the way.',

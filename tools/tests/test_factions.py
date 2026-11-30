@@ -44,7 +44,7 @@ with sync_playwright() as p:
         check(r['colour'] == ('#2f6fe0' if mine == 'legion' else '#d62828') and r['enemyColour'] == ('#d62828' if mine == 'legion' else '#2f6fe0'), 'colours: you %s, enemy %s' % (r['colour'], r['enemyColour']))
         shown = set(r['barracks'] + r['factory'] + r['turrets'])
         check(not (shown & set(other)), 'none of the other side\'s units or turrets on your buttons (barracks %s, factory %s, turrets %s)' % (r['barracks'], r['factory'], r['turrets']))
-        check(all(u in shown for u in own if u not in ('heli', 'helipad', 'sam')), 'all of your own units and turrets are there')
+        check(all(u in shown for u in own if u not in ('heli', 'helipad', 'sam', 'stalker')), 'all of your own units and turrets are there (the Stalker only at a captured jungle Barracks since v5.84)')
         check(('Helipad' in r['hqBtns']) == (mine == 'legion') and ('Sam' in r['hqBtns']) == (mine == 'ashen') and 'Reactor' in r['hqBtns'] and 'Satellite' in r['hqBtns'], 'HQ: Helipad only for the Legion, SAM Site only for the Ashen, Reactor and Satellite for both: %s' % r['hqBtns'])
         check(r['napalm'] == (mine == 'ashen') and r['napalmBtn'], 'the Satellite power: Napalm for the Ashen, the Orbital Barrage for the Legion (napalm: %s)' % r['napalm'])
         # the computer, 8 minutes of Hard as the other faction

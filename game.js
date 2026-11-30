@@ -335,7 +335,10 @@ const HAS_DOOR = t => !!PRODUCES[t] || t === 'refinery';   // buildings whose fr
 // Tech tree: what else you need (finished, and still standing) before you can build or train something
 const REQUIRES = { factory: ['barracks', 'refinery'], tech: ['factory'], grenadier: ['power'], rocket: ['power'], sniper: ['power'], mg: ['barracks'], cannon: ['factory'], missile: ['radar', 'factory'], laser: ['reactor'], heavy: ['reactor'], reactor: ['tech'], satellite: ['reactor'], settler: ['reactor', 'satellite'],   /* (Settlers need both since v5.67) */ artillery: ['power'], radar: ['power'], medbay: ['barracks', 'power'], helipad: ['factory'], sam: ['radar'], extractor: ['refinery'], light: ['power'], gate: ['power'], flamer: ['power'], flametank: ['tech'], mrl: ['tech'], bulwark: ['power'], stalker: ['power'], veil: ['tech'] };   // (v5.76: the Rocket Bike needs no Power Plant, your call)   // (v5.69: Extractors need a Refinery standing, Light Tanks and Gates a Power Plant)   // (SAM Sites need a Radar since v5.67; a Power Plant before)
 const hasBuilt = (team, type) => game.ents.some(b => b.team === team && b.type === type && b.built && ruinWorks(b));   // (a captured ruin counts once it's repaired to half)
-const missingFor = (team, type) => (REQUIRES[type] || []).filter(t => !hasBuilt(team, t));
+// Stalkers train only at an old ruined Barracks in the jungle, captured by an Engineer and repaired to half (v5.84, your call)
+const hasRuinBarracks = team => game.ents.some(b => b.team === team && b.type === 'barracks' && b.ruin && b.built && ruinWorks(b));
+const makesHere = (b, unit) => unit !== 'stalker' || !!b.ruin;
+const missingFor = (team, type) => { const m = (REQUIRES[type] || []).filter(t => !hasBuilt(team, t)); if (type === 'stalker' && !hasRuinBarracks(team)) m.push('ruinBarracks'); return m; };
 // ---------- Factions (v5.74, your design) ----------
 // Two sides: The Legion (armour and air; blue and white) and The Ashen (guerrillas and fire; red and black). Each has things only
 // it can build or train; everything else is shared. You pick yours on the start screen (or Random); the computer is always the other.
@@ -1683,7 +1686,7 @@ function placeBuilding(team, type, x, y, vertical) {
 
 function produce(b, unit) {
   unit = unit || (PRODUCES[b.type] || [])[0];
-  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= STATS[b.type].maxQueue || game.credits[b.team] < COST[unit]) return false;
+  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= STATS[b.type].maxQueue || game.credits[b.team] < COST[unit]) return false;
   if (unit === 'heli' && padHeli(b)) return false;   // a Helipad looks after one helicopter at a time
   spend(b.team, COST[unit]);
   b.queue++; b.qTypes.push(unit);
@@ -3471,7 +3474,8 @@ function runAI(dt) {
   const queued = barracks.reduce((n, b) => n + b.queue, 0) + of('factory').reduce((n, f) => n + f.queue, 0);
   const qBuggies = of('factory').reduce((n, b) => n + b.qTypes.filter(t => t === 'buggy').length, 0);
   const wantBuggy = D.buggies && unlocked(1, 'buggy') && (of('buggy').length + qBuggies < (of('soldier').length + 2) / ((game.ai.seen && game.ai.seen.snipers >= 3) ? 1.3 : 2) || (ai.patrolWant && !qBuggies));   // (or one for its scouting loop, v5.66)   // ~1 per 2 soldiers, more if you field snipers/grenadiers
-  const qOf = t => barracks.reduce((n, b) => n + b.qTypes.filter(q => q === t).length, 0);
+  const ruinBarracks = mine.filter(e => e.type === 'barracks' && e.ruin && e.built && ruinWorks(e));   // (its captured jungle Barracks: where its Stalkers come from, v5.84)
+  const qOf = t => barracks.concat(ruinBarracks).reduce((n, b) => n + b.qTypes.filter(q => q === t).length, 0);
   const wantGren = D.grenadiers && unlocked(1, 'grenadier') && of('grenadier').length + qOf('grenadier') < (of('soldier').length + 1) / ((ai.seen && ai.seen.infantry >= 8) ? 2 : 3);   // ~1 per 3 soldiers, 1 per 2 against big infantry armies
   // rocket soldiers once it has seen your vehicles: about one for each buggy it has spotted
   // what it has seen of your army (the most of each kind at once): it trains counters to match
@@ -3515,6 +3519,7 @@ function runAI(dt) {
   const onMySide = b => (b.x - W / 2) * (hq.x - W / 2) > 0;   // (Easy and Normal only go for villages and ruins on their own half, v5.76: your call)
   if (D.ownHalf) for (let i = retake.length - 1; i >= 0; i--) if ((retake[i].type === 'derrick' || retake[i].ruin) && !onMySide(retake[i])) retake.splice(i, 1);
   if (D.derricks && game.time > D.derrickAfter) for (const d of game.ents) if (d.type === 'derrick' && d.team !== 1 && !retake.includes(d) && (!D.ownHalf || onMySide(d))) retake.push(d);
+  if (factionOf(1) === 'ashen' && D.label !== 'Mission' && game.time > Math.min(D.ruinAfter || Infinity, 150)) for (const r of game.ents) if (r.ruin && r.type === 'barracks' && r.team !== 1 && onMySide(r) && canCapture(r) && !retake.includes(r)) retake.unshift(r);   // (v5.84: the Ashen need their jungle Barracks for Stalkers, so they go for it first, from 2:30)
   if (game.time > (D.ruinAfter || Infinity)) for (const r of game.ents) if (r.ruin && r.team !== 1 && (r.x - W / 2) * (hq.x - W / 2) > 0 && canCapture(r) && !retake.includes(r)) retake.push(r);   // the old ruined base on its own half (yours it leaves alone), one building at a time, without rushing
   // an Oil Derrick it held and lost: leave it for a minute before going back for it (a longer wait cost it too much income)
   ai.heldDerricks = ai.heldDerricks || {};
@@ -3571,6 +3576,11 @@ function runAI(dt) {
   }
   if (vehicle && defended && !of('factory').some(f => f.queue > 0)) reserve += COST[vehicle];
   aiHelis(D);
+  for (const b of ruinBarracks) {   // its Stalkers, from the captured jungle Barracks (v5.84)
+    if (b.queue >= 2 || !wantStalker) continue;   // (not held back by its army cap: they're for the forest posts, a job of their own, v5.84)
+    if (game.credits[1] >= COST.stalker + reserve + ((game.track && game.track.made[1].stalker || 0) >= stalkerCap ? 300 : 0)) produce(b, 'stalker');   // (v5.81: they wait for its savings like everything else, and a lost one is replaced only with $300 to spare)
+  }
+  const stalkerWait = wantStalker && ruinBarracks.some(b => b.queue < 2);   // (saving up for one there: the other Barracks hold off, as they did when any Barracks trained them)
   for (const b of barracks) {
     if (b.queue >= 2) continue;
     if (wantEngineer && game.credits[1] >= COST.engineer && produce(b, 'engineer')) {
@@ -3580,7 +3590,7 @@ function runAI(dt) {
     if (army.length + queued >= D.maxArmy) continue;
     if (wantRocket) { if (game.credits[1] >= COST.rocket) produce(b, 'rocket'); }   // answering your vehicles comes before saving up
     else if (wantSniper) { if (game.credits[1] >= COST.sniper) produce(b, 'sniper'); }
-    else if (wantStalker) { if (game.credits[1] >= COST.stalker + reserve + ((game.track && game.track.made[1].stalker || 0) >= stalkerCap ? 300 : 0)) produce(b, 'stalker'); }   // (v5.81: they wait for its savings like everything else, and a lost one is replaced only with $300 to spare; before, they skipped the savings and the Ashen never saved up for their 3rd Refinery)
+    else if (stalkerWait) { }
     else if (wantFlamer) { if (game.credits[1] >= COST.flamer + reserve) produce(b, 'flamer'); }   // (v5.69: a few Flamethrowers against big infantry armies)
     else if (wantGren) { if (game.credits[1] >= COST.grenadier + reserve) produce(b, 'grenadier'); }
     else if (game.credits[1] >= COST.soldier + reserve) produce(b, 'soldier');
@@ -7791,7 +7801,7 @@ function updateHUD() {
   if (producer) {
     for (const btn of produceBox.children) {
       const unit = btn.dataset.unit;
-      const miss = unlocked(0, unit) ? [] : ['locked'];   // (the other faction's units too, v5.74)
+      const miss = unlocked(0, unit) && makesHere(producer, unit) ? [] : ['locked'];   // (the other faction's units too, v5.74; Stalkers only at a captured ruined Barracks, v5.84)
       const docked = unit === 'heli' && padHeli(producer);
       const vis = miss.length ? 'none' : '';   // locked units stay hidden too (v5.53)
       if (btn.style.display !== vis) btn.style.display = vis;
@@ -7810,7 +7820,7 @@ function updateHUD() {
   else if (settler) text = 'Settler — move somewhere open, then Deploy';
   else if (hq) text = extraHqs(0) ? `Headquarters — ${extraHqs(0) + 1} HQs: +${Math.round(HQ_BONUS * extraHqs(0) * 100)}% build speed` : 'Headquarters';
   else if (ruinSel) text = ruinSel.team === NEUTRAL
-    ? `Ruined ${NAMES[ruinSel.type]} — neutral. Send an Engineer to capture it, then repair it to half to bring it back into use`
+    ? `Ruined ${NAMES[ruinSel.type]} — neutral. Send an Engineer to capture it, then repair it to half to bring it back into use` + (ruinSel.type === 'barracks' && factionOf(0) === 'ashen' ? '. The only place to train Stalkers' : '')
     : ruinSel.team === 0 ? `Ruined ${NAMES[ruinSel.type]}: ${Math.floor(ruinSel.hp / ruinSel.maxHp * 100)}% — repair it to ${RUIN_WORKS * 100}% with Engineers to bring it back into use` : `Ruined ${NAMES[ruinSel.type]} (enemy)`;
   else if (sel.length === 1 && sel[0].type === 'gate') text = 'Gate — opens for your units, enemies must destroy it';
   else if (sel.length === 1 && sel[0].type === 'wall') text = 'Wall';
