@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.88', date: '30 Nov 2026', title: 'The computer looks after its base',
+    changes: [
+      'A computer left with no Extractors and no money now sells buildings to get going again. If it has more than one Refinery it sells one of those first, then whatever is cheapest that covers the rest, keeping its turrets, its last Barracks and its last War Factory till last. It buys an Extractor at its War Factory, or a new Refinery (which brings one) if it has none, and everything else it was building or training waits until the Extractor is out.',
+      'Once the Ashen have captured the old ruined Barracks in the jungle, they go straight on to capture the ruined Power Plant and Radar next to it, and repair them too.',
+      'The computer now puts its Tech Centre, Nuclear Reactor and Satellite Radar deep in its base, as far as it can from its ways in and from you.',
+      'Fixed: losing a Power Plant while a unit was training could make it cost more than its price.',
+    ],
+  },
+  {
     version: '5.87', date: '30 Nov 2026', title: 'Legion 3: Into the Hills',
     changes: [
       'Campaign: Legion 3 "Into the Hills". A new map of its own: an old dirt road winds from the bottom right, round the forests on the left and back across the top to an Ashen base walled in among the hills, with one way in. Your Settler drives in with 5 Soldiers and 5 Grenadiers and $1,500: set up a base, mine the ore along the road and destroy every Ashen unit and building. Their garrison replaces what it loses, and Stalkers hide in the forests by the road.',

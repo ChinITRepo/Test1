@@ -1313,7 +1313,7 @@ function payStep(team, price, fraction) {
 function owedBy(team) {
   let n = 0;
   for (const b of game.ents) {
-    if (b.team !== team) continue;
+    if (b.team !== team || b.hold) continue;   // (on hold while it restarts its economy: not owed for now, v5.88)
     if (b.payFor && !b.built) n += b.payFor * (1 - (b.progress || 0));
     if (b.qTypes && b.qTypes.length) n += b.qTypes.reduce((t, u) => t + COST[u], 0) - (b.qPaid || 0);
   }
@@ -2693,6 +2693,7 @@ function villagersJoin(derrick, team) {
 function updateBuilding(e, dt) {
   const s = STATS[e.type];
   if (!e.built) {   // construction happens on its own
+    if (e.hold) return;   // (the computer has put it on hold while it restarts its economy, v5.88)
     if (e.payFor && !payStep(e.team, e.payFor, Math.min(dt / (s.buildTime * slowOf(e)), 1 - e.progress))) return;   // (out of money: it waits, v5.86)
     e.progress += dt / (s.buildTime * slowOf(e));
     e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.9 * dt / (s.buildTime * slowOf(e)));
@@ -2705,9 +2706,11 @@ function updateBuilding(e, dt) {
   }
   if (e.type === 'medbay') { updateMedbay(e, dt); return; }
   if (!PRODUCES[e.type] || e.queue <= 0 || !ruinWorks(e)) return;   // a ruined Barracks knocked below half stops training until it's patched up
+  if (e.hold) return;   // (on hold while the computer restarts its economy, v5.88)
   const tt = TRAIN_TIME[e.qTypes[0]] * slowOf(e), part = Math.min(dt, Math.max(0, tt - e.trainT)) / tt;
-  if (!payStep(e.team, COST[e.qTypes[0]], part)) return;   // (paid as it trains, v5.86: out of money, the bar waits)
-  e.qPaid = (e.qPaid || 0) + COST[e.qTypes[0]] * part;
+  const price = COST[e.qTypes[0]], pay = Math.min(part, Math.max(0, price - (e.qPaid || 0)) / price);   // (never more than its price in all, v5.88: a lost Power Plant slows training part way and used to charge it again)
+  if (!payStep(e.team, price, pay)) return;   // (paid as it trains, v5.86: out of money, the bar waits)
+  e.qPaid = (e.qPaid || 0) + price * pay;
   e.trainT += dt;
   if (e.trainT >= tt) {
     e.trainT = 0; e.queue--; e.qPaid = 0;
@@ -3057,8 +3060,46 @@ function insideWalls(x, y, size) {
   const h = size / 2;
   return [[0, 0], [-h, -h], [h, -h], [-h, h], [h, h]].every(([dx, dy]) => set.has(Math.floor((y + dy) / TC) * TCOLS + Math.floor((x + dx) / TC)));
 }
+// Dear buildings that make no units go deep in the base (v5.88, your call): the Tech Centre, Nuclear Reactor and Satellite Radar
+// don't need to be near the fighting, so the computer tries spots all over its build area and takes the one furthest from its
+// ways in and from the enemy (inside its walls if it has them). If none fits, aiPlace carries on as usual.
+const AI_DEEP = ['tech', 'reactor', 'satellite'];
+function aiDeepScore(x, y, ents, foe) {
+  let de = Infinity; for (const c of ents) de = Math.min(de, Math.hypot(c.x - x, c.y - y));
+  if (!ents.length) de = 0;
+  return de + 0.5 * Math.hypot(foe.x - x, foe.y - y);
+}
+function aiDeepSpot(type) {
+  const size = STATS[type].size, ents = findEntrances(1), foe = hqOf(0) || { x: W - START[1].x, y: H - START[1].y };
+  const hq = hqOf(1);
+  const srcs = buildAreaSources(1).filter(s => !s.b.ruin && hq && Math.hypot(s.x - hq.x, s.y - hq.y) < 700);   // (its main base: not a forward Refinery or the jungle ruins)
+  const look = () => {
+    let best = null, bestS = -Infinity;
+    for (const src of srcs) for (let k = 0; k < 300; k++) {
+      const a = Math.random() * Math.PI * 2, d = Math.random() * (src.r + 40);
+      const x = src.x + Math.cos(a) * d, y = src.y + Math.sin(a) * d;
+      const sc = aiDeepScore(x, y, ents, foe);
+      if (sc <= bestS || !insideWalls(x, y, size) || !canPlace(1, type, x, y)) continue;
+      best = { x, y, score: sc, gap: aiGapNow }; bestS = sc;
+    }
+    return best;
+  };
+  const best = look();
+  // a crowded base (Large: about 1 spot in 100 has the full lane round it): it looks with the tighter lane too, as aiPlace does, and takes
+  // that spot when it's clearly deeper (a full-lane spot can be all that's left by an entrance)
+  aiGapNow = AI_GAP_TIGHT;
+  let tight; try { tight = look(); } finally { aiGapNow = AI_GAP; }
+  return tight && (!best || tight.score > best.score + 150) ? tight : best;
+}
+function aiPlaceDeep(type) {
+  const best = aiDeepSpot(type);
+  if (!best) return false;
+  aiGapNow = best.gap;   // (placed with the lane it was found with)
+  try { return placeBuilding(1, type, best.x, best.y); } finally { aiGapNow = AI_GAP; }
+}
 function aiPlace(hq, type) {
   if (game.credits[1] < COST[type]) return false;
+  if (AI_DEEP.includes(type) && aiPlaceDeep(type)) return true;
   const bases = buildAreaSources(1);
   const inside = !!aiInside(), most = inside ? 200 : 90;   // (with walls it looks harder for room inside them, v5.73)
   for (let tries = 0; tries < most; tries++) {
@@ -3383,12 +3424,79 @@ function defendBuildings() {
   }
 }
 
+// Restarting a dead economy (v5.88, your call): a computer with no Extractors and not enough money left for one sells buildings
+// until it can buy one: an Extractor at its War Factory if it has a finished Refinery and War Factory, otherwise a Refinery (which
+// comes with a free one). One spare Refinery goes first (it keeps the one with the most ore by it); then the cheapest building that
+// covers what's missing (or the dearest, if none does), keeping its turrets, then its last Barracks, then its last War Factory till last.
+// While it restarts, everything else it's building or training waits (b.hold) so the money goes to the Extractor.
+const RESTART_THINK = 0.5, RESTART_SELL_GAP = 2;
+function aiRestartEconomy(dt) {
+  const ai = game.ai, hq = hqOf(1);
+  if (!ai || !hq || game.mission) return;
+  ai.restartT = (ai.restartT || 0) - dt;
+  if (ai.restartT > 0) return;
+  ai.restartT = RESTART_THINK;
+  const mine = game.ents.filter(e => e.team === 1 && e.hp > 0);
+  if (mine.some(e => e.type === 'extractor')) {   // running (again): lift any holds
+    ai.hadExtractor = true;
+    if (ai.restart) { ai.restart = null; for (const b of mine) b.hold = false; }
+    return;
+  }
+  if (!ai.hadExtractor) return;   // (still getting going at the start: not a restart)
+  const refs = mine.filter(e => e.type === 'refinery' && !e.ruin), built = refs.filter(r => r.built);
+  const factories = mine.filter(e => e.type === 'factory' && e.built && !e.ruin && ruinWorks(e));
+  const viaFactory = built.length > 0 && factories.length > 0 && unlocked(1, 'extractor');
+  const oreBy = r => game.ore.reduce((n, o) => n + (o.amount > 0 && Math.hypot(o.x - r.x, o.y - r.y) < 700 ? o.amount : 0), 0);
+  let keepRef = null, f = null, need;
+  if (viaFactory) {
+    keepRef = built.reduce((a, b) => oreBy(b) > oreBy(a) ? b : a);
+    f = factories.find(x => x.qTypes[0] === 'extractor') || factories.find(x => x.qTypes.includes('extractor')) || factories[0];
+    need = COST.extractor - (f.qTypes[0] === 'extractor' ? f.qPaid || 0 : 0);
+  } else {
+    keepRef = refs.filter(r => !r.built).sort((a, b) => b.progress - a.progress)[0] || null;   // one going up already: finish that
+    need = keepRef ? keepRef.payFor * (1 - keepRef.progress) : COST.refinery;
+  }
+  if (!ai.restart) {
+    if (game.credits[1] >= need) return;   // the money's there: the usual plan buys it
+    ai.restart = { since: game.time, lastSell: -99 };
+  }
+  // the Extractor goes to the front of its War Factory's queue (whatever was training there gets its money back)
+  if (viaFactory && f.qTypes[0] !== 'extractor') {
+    const i = f.qTypes.indexOf('extractor');
+    if (i >= 0) f.qTypes.splice(i, 1); else if (f.queue >= STATS.factory.maxQueue) f.qTypes.pop(); else f.queue++;
+    game.credits[1] += f.qPaid || 0;
+    f.qTypes.unshift('extractor'); f.trainT = 0; f.qPaid = 0;
+  }
+  // everything else waits
+  for (const b of mine) if (isBuilding(b)) b.hold = b !== f && b !== keepRef && (!b.built || b.queue > 0);
+  // no Refinery going up: put one down once it can
+  if (!viaFactory && !keepRef && canStartBuilding(1) && game.credits[1] >= COST.refinery && aiPlaceRefinery(hq)) return;
+  const short = need - game.credits[1];
+  if (short <= 0 || game.time - ai.restart.lastSell < RESTART_SELL_GAP) return;
+  const lastOf = t => mine.filter(e => e.type === t && !e.ruin).length <= 1;
+  const spare = mine.filter(b => canSell(b) && b !== keepRef && b !== f && !isWallType(b.type));
+  const tiers = [
+    !viaFactory && !keepRef && !canStartBuilding(1) ? spare.filter(b => !b.built && countsAsConstruction(b.type)) : [],   // something half-built is in the way of a new Refinery
+    refs.length > 1 && !(ai.restart.sold || []).includes('refinery') ? spare.filter(b => b.type === 'refinery') : [],       // a spare Refinery first (your call; one, then the rest as below)
+    spare.filter(b => !isTurretType(b.type) && b.type !== 'sam' && !((b.type === 'barracks' || b.type === 'factory') && lastOf(b.type))),
+    spare.filter(b => isTurretType(b.type) || b.type === 'sam'),
+    spare.filter(b => b.type !== 'factory'),   // its last Barracks
+    spare,                                     // and last of all its last War Factory (Extractors are bought there)
+  ];
+  const pool = tiers.find(t => t.length);
+  if (!pool) return;   // nothing left to sell: wait for an Oil Derrick's money
+  const covers = pool.filter(b => sellValue(b) >= short).sort((a, b) => sellValue(a) - sellValue(b));
+  const pick = covers[0] || pool.reduce((a, b) => sellValue(b) > sellValue(a) ? b : a);
+  if (sellBuilding(pick)) { ai.restart.lastSell = game.time; ai.restart.sold = (ai.restart.sold || []).concat(pick.type); }
+}
+
 // The computer plans with what it has left after what it still owes (v5.86): during its turn its money reads that much lower,
 // and each thing it starts takes its price off at once, so it never starts more than it can pay for. Afterwards it's put back.
 let aiBudget = null;
 function aiCommit(team, n) { if (aiBudget && aiBudget.team === team) { game.credits[team] -= n; aiBudget.n += n; } }
 function runAI(dt) {
-  const owed = owedBy(1);
+  aiRestartEconomy(dt);
+  const owed = game.ai && game.ai.restart ? game.credits[1] : owedBy(1);   // (restarting its economy, v5.88: every dollar is for the Extractor, so its usual plan sees none, walls and gates included)
   game.credits[1] -= owed; aiBudget = { team: 1, n: 0 };
   try { runAIInner(dt); } finally { game.credits[1] += owed + aiBudget.n; aiBudget = null; }
 }
@@ -3584,6 +3692,10 @@ function runAIInner(dt) {
   if (D.ownHalf) for (let i = retake.length - 1; i >= 0; i--) if ((retake[i].type === 'derrick' || retake[i].ruin) && !onMySide(retake[i])) retake.splice(i, 1);
   if (D.derricks && game.time > D.derrickAfter) for (const d of game.ents) if (d.type === 'derrick' && d.team !== 1 && !retake.includes(d) && (!D.ownHalf || onMySide(d))) retake.push(d);
   if (factionOf(1) === 'ashen' && D.label !== 'Mission' && game.time > Math.min(D.ruinAfter || Infinity, 150)) for (const r of game.ents) if (r.ruin && r.type === 'barracks' && r.team !== 1 && onMySide(r) && canCapture(r) && !retake.includes(r)) retake.unshift(r);   // (v5.84: the Ashen need their jungle Barracks for Stalkers, so they go for it first, from 2:30)
+  // (v5.88, your call) once the jungle Barracks is theirs, the rest of that ruined base (its Power Plant and Radar) comes straight after, ahead of
+  // Oil Derricks, instead of waiting for ruinAfter; its Engineers then patch them up like the Barracks
+  const myRuinBarracks = factionOf(1) === 'ashen' && D.label !== 'Mission' ? mine.filter(b => b.ruin && b.type === 'barracks') : [];
+  for (const rb of myRuinBarracks) for (const r of game.ents) if (r.ruin && r.team !== 1 && r !== rb && Math.hypot(r.x - rb.x, r.y - rb.y) < 600 && canCapture(r) && !retake.includes(r)) retake.splice(retake[0] && retake[0].ruin && retake[0].type === 'barracks' ? 1 : 0, 0, r);
   if (game.time > (D.ruinAfter || Infinity)) for (const r of game.ents) if (r.ruin && r.team !== 1 && (r.x - W / 2) * (hq.x - W / 2) > 0 && canCapture(r) && !retake.includes(r)) retake.push(r);   // the old ruined base on its own half (yours it leaves alone), one building at a time, without rushing
   // an Oil Derrick it held and lost: leave it for a minute before going back for it (a longer wait cost it too much income)
   ai.heldDerricks = ai.heldDerricks || {};
@@ -7576,7 +7688,8 @@ ui.harvest.addEventListener('click', () => {
 });
 ui.deselect.addEventListener('click', () => { game.selected.clear(); game.placing = null; });
 // Selling: tap Sell, then tap again to confirm. You get half the building's price back (plus anything still queued in it).
-const sellable = b => b && b.team === 0 && isBuilding(b) && COST[b.type] > 0 && !b.ruin;   // captured ruins can't be sold (turrets can, since v5.64)
+const canSell = b => b && isBuilding(b) && COST[b.type] > 0 && !b.ruin && b.type !== 'hq';
+const sellable = b => canSell(b) && b.team === 0;   // captured ruins can't be sold (turrets can, since v5.64)
 const sellValue = b => Math.floor((b.payFor && !b.built ? b.payFor * b.progress : COST[b.type]) / 2) + Math.floor(b.qPaid || 0);   // (v5.86: only what's been paid comes back)
 let sellArmed = null;
 // guard against selling by accident (clicking on after placing a building lands on Sell, which sits where the build buttons were):
@@ -7584,10 +7697,10 @@ let sellArmed = null;
 const SELL_SETTLE = 1000, SELL_CONFIRM_GAP = 500;
 let sellFor = null, sellShownAt = 0, sellArmedAt = 0;
 function sellBuilding(b) {
-  if (!sellable(b)) return false;
+  if (!canSell(b)) return false;
   const value = sellValue(b);
   earn(b.team, value);
-  game.effects.push({ kind: 'text', x: b.x, y: b.y - 20, text: 'Sold +$' + value, t: 0, color: '#ffd86b' });
+  if (b.team === 0 || game.spectate || visibleAt(b.x, b.y, 0)) game.effects.push({ kind: 'text', x: b.x, y: b.y - 20, text: 'Sold +$' + value, t: 0, color: '#ffd86b' });
   game.effects.push({ kind: 'dust', x: b.x, y: b.y, t: 0 });
   b.hp = 0; b.deployed = true; b.sold = true;   // removed this frame, without an explosion
   game.selected.delete(b.id);

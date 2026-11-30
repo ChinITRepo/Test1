@@ -2,7 +2,7 @@
 # - capturing a village's Derrick the first time brings 2 civilians out of each house, on the capturer's side; not again after
 # - civilians are weaker than soldiers: 1 soldier beats 1 civilian
 # - the clock shows game time as m:ss
-# - selling refunds half the price (plus queued units), needs a second tap, and the HQ can't be sold
+# - selling refunds half the price (plus what's been paid toward the unit in training, since v5.86), needs a second tap, and the HQ can't be sold
 # Usage: python3 tests/test_civ_sell.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -40,8 +40,9 @@ with sync_playwright() as p:
       out.sellLabel = btn.textContent; btn.click(); updateHUD(); out.armedLabel = btn.textContent;
       out.stillThereAfterOneTap = !!byId(bar.id);
       sellArmedAt -= SELL_CONFIRM_GAP + 1;   // (and the second tap comes a moment later, not as a double-click)
+      const paidToward = Math.floor(bar.qPaid || 0), before2 = game.credits[0];   // (since v5.86 a queued unit is paid as it trains: what's been paid toward it comes back)
       btn.click(); step(0.1);
-      out.soldGone = !byId(bar.id); out.refund = Math.round(game.credits[0] - before - 0.1 * 1); out.expected = 150 + queued;
+      out.soldGone = !byId(bar.id); out.refund = Math.round(game.credits[0] - before2); out.expected = 150 + paidToward;
       game.selected = new Set([hq.id]); updateHUD(); out.hqSellShown = btn.style.display !== 'none';
       return out; })()""")
     print(json.dumps(r, indent=1)); print('errors', errs[:3])
