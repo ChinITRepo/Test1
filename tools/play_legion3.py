@@ -16,13 +16,14 @@ out = args[0]; speed = int(args[1]) if len(args) > 1 else 4; record = '--norec' 
 os.makedirs(out, exist_ok=True)
 BOT = """(()=>{ const SPEED=%d; window.realUpdate=update; window.update=()=>{};   // the page's own loop only draws; we step it
   const WP=[[2300,1450],[1650,1250],[1300,820],[760,740],[560,480],[700,230],[1300,250],[1850,300],[2150,420],[2500,450],[2750,400]];
-  const ORDER=['barracks','power','refinery','factory','refinery','barracks','power'];
+  const ORDER=['barracks','power','refinery','refinery','factory','barracks','power'];   // (two Refineries early: two Extractors' worth of income)
   const bot=window.bot={phase:'defend', i:0, b:0, log:[], wpAt:0, grenNext:false};
   const say=t=>bot.log.push(Math.round(game.time)+' '+t);
   const placeNear=(type,tx,ty)=>{ let best=null; const hq=hqOf(0);
     for(let k=0;k<400;k++){ const src=buildAreaSources(0)[Math.floor(Math.random()*buildAreaSources(0).length)]; const a=Math.random()*6.283, d=Math.random()*src.r;
       const x=src.x+Math.cos(a)*d, y=src.y+Math.sin(a)*d; if(!canPlace(0,type,x,y)) continue; const s=Math.hypot(x-tx,y-ty); if(!best||s<best.s) best={x,y,s}; }
     return best && placeBuilding(0,type,best.x,best.y); };
+  const army0=()=>game.ents.filter(e=>e.team===0&&isCombat(e)&&e.hp>0&&e.type!=='engineer').length;
   const step=()=>{ if(game.over) return;
     const st=game.ents.find(e=>e.team===0&&e.type==='settler'); if(st && game.time>=11) deploy(st);
     const hq=hqOf(0); if(!hq) return;
@@ -33,8 +34,9 @@ BOT = """(()=>{ const SPEED=%d; window.realUpdate=update; window.update=()=>{}; 
       if(placeNear(t,tx,ty)){ say('placed '+t); bot.b++; } }
     // train (not until a Refinery is finished: missions have no trickle income, and spending the $1,500 on troops first can leave the Refinery stuck unfinished)
     const refDone=game.ents.some(e=>e.team===0&&e.type==='refinery'&&e.built);
-    for(const br of game.ents.filter(e=>e.team===0&&e.type==='barracks'&&e.built)) if(br.queue<2 && game.credits[0]>=60 && refDone){ const u=bot.grenNext&&unlocked(0,'grenadier')?'grenadier':'soldier'; if(produce(br,u)) bot.grenNext=!bot.grenNext; }
-    for(const f of game.ents.filter(e=>e.team===0&&e.type==='factory'&&e.built)) if(f.queue<1 && game.credits[0]>=300 && refDone) produce(f,'buggy');
+    const saving=bot.b<5 && game.credits[0]<COST[ORDER[bot.b]];   // (troops wait while it saves for its second Refinery and War Factory)
+    for(const br of game.ents.filter(e=>e.team===0&&e.type==='barracks'&&e.built)) if(br.queue<2 && game.credits[0]>=60 && refDone && (!saving || army0()<10)){ const u=bot.grenNext&&unlocked(0,'grenadier')?'grenadier':'soldier'; if(produce(br,u)) bot.grenNext=!bot.grenNext; }
+    for(const f of game.ents.filter(e=>e.team===0&&e.type==='factory'&&e.built)) if(f.queue<1 && game.credits[0]>=300 && refDone && !saving) produce(f,'buggy');
     for(const x of game.ents.filter(e=>e.team===0&&e.type==='extractor'&&!e.order)){ const o=findOre(x.x,x.y,Infinity,0,false); if(o) startHarvest(x,o); }   // (as a player tapping ore: even ore not yet seen)
     const army=game.ents.filter(e=>e.team===0&&isCombat(e)&&e.hp>0&&e.type!=='engineer');
     const foes=game.ents.filter(e=>e.team===1&&e.hp>0&&(isUnit(e)||isBuilding(e))&&!isWallType(e.type));
@@ -45,7 +47,7 @@ BOT = """(()=>{ const SPEED=%d; window.realUpdate=update; window.update=()=>{}; 
       for(const u of army){ if(near.length){ if(!u.order||u.order.type!=='attack'){ const t=near.reduce((b,e)=>Math.hypot(e.x-u.x,e.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?e:b); u.order={type:'attack',target:t.id}; } }
         else if(!u.order && Math.hypot(u.x-(hq.x-170),u.y-(hq.y-120))>120) u.order={type:'move',x:hq.x-170+(Math.random()-.5)*120,y:hq.y-120+(Math.random()-.5)*120}; }
       camT = near.length ? near[0] : hq;
-      if(army.length>=24 && game.mission.ambushGone && !near.length){ bot.phase='attack'; bot.wpAt=game.time; say('attack with '+army.length); }
+      if(army.length>=35 && game.mission.ambushGone && !near.length){ bot.phase='attack'; bot.wpAt=game.time; say('attack with '+army.length); }
     } else {
       const [wx,wy]=WP[bot.i]; const at=army.filter(u=>Math.hypot(u.x-wx,u.y-wy)<240).length;
       if(bot.i<WP.length-1 && (at>=army.length*0.7 || game.time-bot.wpAt>70)){ bot.i++; bot.wpAt=game.time; say('waypoint '+bot.i+' army '+army.length); }
