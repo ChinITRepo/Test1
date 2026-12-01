@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.91', date: '1 Dec 2026', title: 'Legion 3: guards, guns and oil',
+    changes: [
+      'Legion 3: 2 Rocket Bikes and 5 infantry lie in wait in the wood at the tip of the mountain.',
+      'The Ashen have 3 more Cannon Turrets (one by the mountain\'s tip, two in the south-west) and 4 SAM Sites around the map. Every one has to go before you win.',
+      'The west end of the long southern wood has been cleared, and an Oil Derrick the Ashen hold stands there. Capture it with an Engineer for $100 every 15 seconds.',
+      'Fixed: an Engineer sent to capture or repair a building could stop just short on some sides of it and wait there for ever.',
+    ],
+  },
+  {
     version: '5.90', date: '1 Dec 2026', title: 'Legion 3: ambush',
     changes: [
       'Legion 3: an Ashen ambush waits at the edge of the big wood west of where you set up. At 0:35, 3 Soldiers and 3 Rocket Soldiers come out to attack you, with 2 Buggies 10 seconds behind them, so they all arrive together, at about 0:52. Get a Barracks going before they land.',

@@ -40,7 +40,7 @@ const MAPS = {
       [[[1274, 518], [1512, 593], [1728, 712], [1944, 841]], 50],
       [[[1944, 841], [2268, 938], [2592, 1024], [3040, 1078]], 95],
     ],
-    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0]],
+    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [1040, 1833, 300, 194, 0]],   // (v5.91: the long south wood's west end cleared for an Ashen Oil Derrick, your circle; it was [691, 1833, 648, 194])
     roads: [[[3000, 2016], [2786, 1833], [2484, 1488], [2289, 1413], [1814, 1398], [1685, 1337], [1624, 1208], [1609, 927], [1490, 798], [1296, 755], [1015, 798], [886, 906], [832, 1078], [821, 1402], [713, 1520], [518, 1570], [346, 1520], [248, 1380], [222, 1078], [238, 733], [389, 388], [562, 280], [929, 226], [1296, 259], [1836, 291], [2073, 399], [2246, 550], [2376, 593], [2657, 625]]],
     plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
@@ -2596,9 +2596,11 @@ function updateEngineer(e, dt) {
   if (!b) { e.order = null; return; }
   if (o.type === 'repair' && (b.team !== e.team || b.hp >= b.maxHp)) { e.order = null; return; }
   if (o.type === 'capture' && b.team === e.team) { e.order = null; return; }
-  if (edgeDist(e.x, e.y, b) > e.r + 22) {   // close enough to work (routes keep a small gap from walls)
-    if (navigate(e, b.x, b.y, dt) === 'fail') e.order = null;
-    return;
+  const ed = edgeDist(e.x, e.y, b);
+  if (ed > e.r + 22) {   // close enough to work (routes keep a small gap from walls)
+    const nav = navigate(e, b.x, b.y, dt);
+    if (nav === 'fail') { e.order = null; return; }
+    if (!(nav === true && ed < e.r + 45)) return;   // (v5.91: or as close as he can get: buildings sit on a 25 grid, so on some sides the route stops a few short, and he used to wait there for ever)
   }
   e.facing = Math.atan2(b.y - e.y, b.x - e.x);
   if (o.type === 'repair') {
@@ -8207,7 +8209,11 @@ const L2_RALLY = [520, 2080];   // where a landed wave gathers before it sets of
 const L3_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'engineer', 'buggy'];
 const L3_ASHEN = { hq: [2808, 323], buildings: [['barracks', 2520, 250], ['factory', 2600, 610], ['refinery', 2380, 720], ['power', 2900, 620], ['power', 2900, 800]] };
 const L3_WALL = { x: 2138, pieces: [[0, 259], [556, 880]] };   // the wall line, with the gap for the road between them
-const L3_CANNONS = [[2215, 330], [2215, 500]];
+const L3_CANNONS = [[2215, 330], [2215, 500],
+  [1208, 626], [628, 1603], [215, 1677]];   // (v5.91, your blue dots: one by the mountain's tip, two by the Derrick)
+const L3_SAMS = [[2263, 106], [2664, 853], [1185, 895], [896, 1586]];   // (v5.91, your yellow dots: by the wall, in the base, in the middle, by the Derrick)
+const L3_DERRICK = [472, 1822];   // (v5.91, your black circle: an Oil Derrick the Ashen already hold; capture it with an Engineer)
+const L3_TIP_GUARDS = [['bike', 916, 455], ['bike', 1090, 402], ['soldier', 981, 416], ['soldier', 916, 537], ['soldier', 1000, 470], ['rocket', 964, 511], ['rocket', 1055, 514]];   // (v5.91, your red dots: in the wood at the mountain's tip; not replaced)
 const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement goes)
   ...[[2260, 380], [2290, 430], [2260, 480], [2330, 400], [2330, 460], [2600, 420], [2650, 470], [2700, 420], [2480, 520], [2530, 560]].map(([x, y]) => ['soldier', x, y]),
   ...[[2380, 360], [2380, 520], [2750, 520], [2470, 380]].map(([x, y]) => ['rocket', x, y]),
@@ -8235,6 +8241,9 @@ function legion3Setup(M) {
   const hq = mk('hq', ...L3_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L3_ASHEN.buildings) mk(type, x, y);
   for (const [x, y] of L3_CANNONS) mk('cannon', x, y);
+  for (const [x, y] of L3_SAMS) mk('sam', x, y);
+  { const p = missionSpot(L3_DERRICK[0], L3_DERRICK[1], STATS.derrick.size); const d = spawn('derrick', 1, p.x, p.y); d.villageOut = true; }   // (no village here: no Civilians come out when it's taken)
+  M.tip = L3_TIP_GUARDS.map(([type, x, y]) => { const [gx, gy] = type === 'bike' ? [x, y] : deepForestNear(x, y); const u = spawn(type, 1, gx, gy); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; return u.id; });
   for (const [y0, y1] of L3_WALL.pieces) for (let y = y0 + TC / 2; y < y1; y += TC) {
     const wx = Math.floor(L3_WALL.x / TC) * TC + TC / 2, wy = Math.floor(y / TC) * TC + TC / 2;
     if (terrainAt(wx, wy) !== T.GRASS) break;   // the wall stops where the mountain starts (your report: it ran into the rock)
