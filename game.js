@@ -8148,8 +8148,9 @@ const MISSIONS = {
   legion3: {
     side: 'The Legion', num: 3, title: 'Into the Hills',
     briefing: 'The Ashen have dug in behind a wall at the far end of the old road, in the hills to the north-east. Your Settler is ' +
-      'coming in at the bottom right with 5 Soldiers and 5 Grenadiers, and $1,500. Set up a base, mine the ore along the road and build an army. ' +
-      'Watch the forests by the road: Stalkers hide in them. The Ashen will replace what they lose. Destroy every Ashen unit and building.',
+      'coming in at the bottom right with 5 Soldiers and 5 Grenadiers, and $1,500. Set up a base and mine the ore along the road: you can build Power Plants, ' +
+      'Refineries, Barracks (Soldiers, Grenadiers and Engineers) and a War Factory (Scout Buggies). ' +
+      'Watch the forests by the road: Rocket Soldiers hide in them. The Ashen will replace what they lose. Destroy every Ashen unit and building.',
   },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
@@ -8199,18 +8200,23 @@ const L2_RALLY = [520, 2080];   // where a landed wave gathers before it sets of
 // right (the road goes in through a gap); a fixed garrison (defaults: about 10 Soldiers, 4 Rocket Soldiers, 2 Light Tanks,
 // 2 Rocket Bikes, 2 Cannon Turrets at the gap, 4 Stalkers in the forests by the road) that trains replacements for its
 // losses (your call: a mix) but doesn't come after you. Win: every Ashen unit and building destroyed (walls aside).
+// v5.89 (your calls 1 Dec): the campaign brings in buildings and units a few at a time, so here you can build only Power Plants,
+// Refineries, Barracks (Soldiers, Grenadiers, Engineers) and a War Factory (Scout Buggies only: no extra Extractors). The Ashen
+// keep to their side of that list: Soldiers, Rocket Soldiers, Engineers, Buggies and Rocket Bikes (their Light Tanks became
+// Buggies and their forest Stalkers Rocket Soldiers); they keep their 2 Cannon Turrets at the gap.
+const L3_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'engineer', 'buggy'];
 const L3_ASHEN = { hq: [2808, 323], buildings: [['barracks', 2520, 250], ['factory', 2600, 610], ['refinery', 2380, 720], ['power', 2900, 620], ['power', 2900, 800]] };
 const L3_WALL = { x: 2138, pieces: [[0, 259], [556, 880]] };   // the wall line, with the gap for the road between them
 const L3_CANNONS = [[2215, 330], [2215, 500]];
 const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement goes)
   ...[[2260, 380], [2290, 430], [2260, 480], [2330, 400], [2330, 460], [2600, 420], [2650, 470], [2700, 420], [2480, 520], [2530, 560]].map(([x, y]) => ['soldier', x, y]),
   ...[[2380, 360], [2380, 520], [2750, 520], [2470, 380]].map(([x, y]) => ['rocket', x, y]),
-  ['light', 2340, 600], ['light', 2420, 300], ['bike', 2560, 760], ['bike', 2700, 700],
+  ['buggy', 2340, 600], ['buggy', 2420, 300], ['bike', 2560, 760], ['bike', 2700, 700],   // (Light Tanks until v5.89)
 ];
-const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // in the forests along the road (not replaced)
+const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // in the forests along the road (not replaced): Rocket Soldiers since v5.89 (Stalkers before)
 const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pay for replacements (no ore of their own inside the wall)
 function legion3Setup(M) {
-  M.attackers = [];
+  M.attackers = []; M.only = L3_ONLY;
   game.credits[0] = 1500; game.credits[1] = 1500;
   const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
   const hq = mk('hq', ...L3_ASHEN.hq); hq.unfold = 1;
@@ -8228,7 +8234,7 @@ function legion3Setup(M) {
   for (const [x, y] of L3_STALKERS) {   // in among the trees: the nearest spot with forest all round it
     let at = [x, y];
     search: for (let r = 0; r <= 300; r += 12) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (deep(px, py)) { at = [px, py]; break search; } }
-    const u = spawn('stalker', 1, at[0], at[1]); u.mission = true; u.role = 'mission';
+    const u = spawn('rocket', 1, at[0], at[1]); u.mission = true; u.role = 'mission';
   }
   // you: the Settler and 10 infantry drive in from the bottom-right corner
   const settler = spawn('settler', 0, W - 60, H - 40); settler.order = { type: 'move', x: START[0].x, y: START[0].y };
@@ -8238,7 +8244,7 @@ function legion3Setup(M) {
   cam.x = START[0].x - 150; cam.y = START[0].y; clampCam();
   setObjectives([{ id: 'set', text: 'Set up your base (deploy the Settler)' }, { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
   missionRadio('Command: The Ashen are walled in at the end of this road, in the hills to the north-east. Set up camp and build up.', 2);
-  missionRadio('Command: Careful in the forests by the road. Stalkers.', 40);
+  missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 40);
 }
 function legion3Update(M) {
   const dt = M.t - (M.lastT || 0); M.lastT = M.t;
@@ -8252,7 +8258,7 @@ function legion3Update(M) {
     for (const post of M.posts) {
       const u = byId(post.id);
       if (u && u.hp > 0) continue;
-      const maker = ['light', 'bike'].includes(post.type) ? fac : bar;
+      const maker = ['buggy', 'bike', 'light'].includes(post.type) ? fac : bar;
       if (!maker || post.waiting) continue;
       if (maker.queue < 2 && produce(maker, post.type)) post.waiting = true;
     }

@@ -28,16 +28,29 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ U(20*12); const mine=game.ents.filter(e=>e.team===0); const st=mine.find(e=>e.type==='settler');
       const theirs=game.ents.filter(e=>e.team===1&&!isWallType(e.type)); const walls=game.ents.filter(e=>e.team===1&&isWallType(e.type));
       const gapOpen = !walls.some(w=>w.y>300&&w.y<540);
-      const stalkers=theirs.filter(e=>e.type==='stalker').map(s=>terrainAt(s.x,s.y)===T.FOREST);
+      const postIds=new Set(game.mission.posts.map(p=>p.id)); const stalkers=theirs.filter(e=>isUnit(e)&&!postIds.has(e.id)&&e.type==='rocket').map(s=>terrainAt(s.x,s.y)===T.FOREST);
+      const kinds=[...new Set(theirs.filter(e=>isUnit(e)).map(e=>e.type))].sort();
       return JSON.stringify({ map: mapChoice, cash: Math.round(game.credits[0]), units: mine.filter(e=>isUnit(e)).map(e=>e.type).sort(), settlerAt: st&&[Math.round(st.x),Math.round(st.y)],
-        start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers }); })()"""))
+        start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers, kinds }); })()"""))
     print(r)
     check(r['map'] == 'legion3' and r['cash'] == 1500, 'its own map, $1,500')
     check(r['units'].count('soldier') == 5 and r['units'].count('grenadier') == 5 and 'settler' in r['units'], 'a Settler, 5 Soldiers and 5 Grenadiers')
     check(r['settlerAt'] and abs(r['settlerAt'][0] - r['start'][0]) < 120 and abs(r['settlerAt'][1] - r['start'][1]) < 120, 'the Settler drives in from the bottom-right corner to the start (%s)' % r['settlerAt'])
     check(r['walls'] >= 15 and r['gapOpen'], 'the Ashen wall (%d pieces) with the gap for the road' % r['walls'])
     check(set(['hq', 'barracks', 'factory', 'refinery', 'cannon']).issubset(set(r['b'])) and r['b'].count('cannon') == 2, 'the Ashen base: %s' % r['b'])
-    check(r['army'] >= 20 and len(r['stalkers']) == 4 and all(r['stalkers']), 'their garrison (%d) and 4 Stalkers in the forests' % r['army'])
+    check(r['army'] >= 20 and len(r['stalkers']) == 4 and all(r['stalkers']), 'their garrison (%d) and 4 Rocket Soldiers in the forests' % r['army'])
+    check(set(r['kinds']).issubset({'soldier', 'rocket', 'engineer', 'buggy', 'bike', 'extractor'}), 'the Ashen have only Soldiers, Rocket Soldiers, Buggies and Rocket Bikes (v5.89): %s' % r['kinds'])
+    # v5.89: what you can build (your list): Power Plant, Refinery, Barracks (Soldier, Grenadier, Engineer), War Factory (Buggy)
+    r2 = json.loads(pg.evaluate("""(()=>{ const all=Object.keys(COST); const can=all.filter(t=>allowed(0,t)).sort();
+      const h=game.ents.find(e=>e.team===0&&e.type==='settler'); const p={x:h.x,y:h.y};
+      const mk=t=>{ const b=spawn(t,0,p.x+(t==='barracks'?-200:t==='power'?0:200),p.y-200); b.built=true; b.progress=1; return b; };
+      const pw=mk('power'), br=mk('barracks'), wf=mk('factory'); spawn('refinery',0,p.x,p.y+400).built=true;
+      const res={ can, barracks: PRODUCES.barracks.filter(u=>unlocked(0,u)), factory: PRODUCES.factory.filter(u=>unlocked(0,u)), extractor: produce(wf,'extractor'), walls: allowed(0,'wall'), mg: allowed(0,'mg') };
+      for (const b of [pw,br,wf]) b.hp=0; U(2); return JSON.stringify(res); })()"""))
+    print(r2)
+    check(r2['can'] == sorted(['barracks', 'buggy', 'engineer', 'factory', 'grenadier', 'power', 'refinery', 'soldier']), 'you can build only Power Plants, Refineries, Barracks, War Factories, Soldiers, Grenadiers, Engineers and Buggies: %s' % r2['can'])
+    check(sorted(r2['barracks']) == ['engineer', 'grenadier', 'soldier'] and r2['factory'] == ['buggy'] and not r2['extractor'], 'Barracks: Soldier, Grenadier, Engineer; War Factory: Buggy only, no Extractor')
+    check(not r2['walls'] and not r2['mg'], 'no walls, gates or turrets')
     r = json.loads(pg.evaluate("""(()=>{ const st=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(st); U(20*3);
       const set=game.mission.obj.find(o=>o.id==='set').done;
       // kill a garrison Soldier: one should come out of the Barracks and walk to its post

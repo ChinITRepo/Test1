@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.89', date: '1 Dec 2026', title: 'Legion 3: the basics',
+    changes: [
+      'The campaign now brings in buildings and units a few at a time. In Legion 3 you can build only Power Plants, Refineries, Barracks and a War Factory. The Barracks trains Soldiers, Grenadiers and Engineers, and the War Factory builds Scout Buggies (no extra Extractors: each Refinery still comes with one).',
+      'The Ashen in Legion 3 keep to the same basics: Soldiers, Rocket Soldiers, Engineers, Buggies and Rocket Bikes. Their Light Tanks are now Buggies, and Rocket Soldiers lie in wait in the forests by the road instead of Stalkers. They still have their 2 Cannon Turrets at the gap.',
+    ],
+  },
+  {
     version: '5.88', date: '30 Nov 2026', title: 'The computer looks after its base',
     changes: [
       'A computer left with no Extractors and no money now sells buildings to get going again. If it has more than one Refinery it sells one of those first, then whatever is cheapest that covers the rest, keeping its turrets, its last Barracks and its last War Factory till last. It buys an Extractor at its War Factory, or a new Refinery (which brings one) if it has none, and everything else it was building or training waits until the Extractor is out.',
