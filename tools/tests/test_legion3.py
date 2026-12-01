@@ -28,11 +28,11 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ U(20*12); const mine=game.ents.filter(e=>e.team===0); const st=mine.find(e=>e.type==='settler');
       const theirs=game.ents.filter(e=>e.team===1&&!isWallType(e.type)); const walls=game.ents.filter(e=>e.team===1&&isWallType(e.type));
       const gapOpen = !walls.some(w=>w.y>300&&w.y<540);
-      const postIds=new Set([...game.mission.posts.map(p=>p.id), ...game.mission.ambush, ...game.mission.tip]); const stalkers=theirs.filter(e=>isUnit(e)&&!postIds.has(e.id)&&e.type==='rocket').map(s=>terrainAt(s.x,s.y)===T.FOREST);
-      const tip=game.mission.tip.map(byId).map(u=>u.type).sort(); const tipHidden=game.mission.tip.map(byId).filter(u=>u.type!=='bike').every(u=>terrainAt(u.x,u.y)===T.FOREST);
+      const postIds=new Set([...game.mission.posts.map(p=>p.id), ...game.mission.ambush, ...game.mission.tip, ...game.mission.road]); const stalkers=theirs.filter(e=>isUnit(e)&&!postIds.has(e.id)&&e.type==='rocket').map(s=>terrainAt(s.x,s.y)===T.FOREST);
+      const tip=game.mission.tip.map(byId).map(u=>u.type).sort(); const road=game.mission.road.map(byId).filter(u=>u&&u.hp>0).map(u=>u.type).sort(); const d=game.ents.find(e=>e.type==='derrick'); const roadNear=game.mission.road.map(byId).every(u=>u&&Math.hypot(u.x-d.x,u.y-d.y)<350&&u.y<d.y); const tipHidden=game.mission.tip.map(byId).filter(u=>u.type!=='bike').every(u=>terrainAt(u.x,u.y)===T.FOREST);
       const kinds=[...new Set(theirs.filter(e=>isUnit(e)).map(e=>e.type))].sort();
       return JSON.stringify({ map: mapChoice, cash: Math.round(game.credits[0]), units: mine.filter(e=>isUnit(e)).map(e=>e.type).sort(), settlerAt: st&&[Math.round(st.x),Math.round(st.y)],
-        start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers, kinds, tip, tipHidden }); })()"""))
+        start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers, kinds, tip, tipHidden, road, roadNear }); })()"""))
     print(r)
     check(r['map'] == 'legion3' and r['cash'] == 1500, 'its own map, $1,500')
     check(r['units'].count('soldier') == 5 and r['units'].count('grenadier') == 5 and 'settler' in r['units'], 'a Settler, 5 Soldiers and 5 Grenadiers')
@@ -41,6 +41,7 @@ with sync_playwright() as p:
     check(set(['hq', 'barracks', 'factory', 'refinery', 'cannon', 'sam', 'derrick']).issubset(set(r['b'])) and r['b'].count('cannon') == 5 and r['b'].count('sam') == 4 and r['b'].count('derrick') == 1, 'the Ashen buildings (v5.91: 5 Cannon Turrets, 4 SAM Sites, an Oil Derrick): %s' % r['b'])
     check(r['army'] >= 20 and len(r['stalkers']) == 4 and all(r['stalkers']), 'their garrison (%d) and 4 Rocket Soldiers in the forests' % r['army'])
     check(r['tip'] == ['bike', 'bike', 'rocket', 'rocket', 'soldier', 'soldier', 'soldier'] and r['tipHidden'], 'v5.91: 2 Rocket Bikes and 5 infantry (hidden in the trees) in the wood at the mountain tip')
+    check(r['road'] == ['buggy', 'soldier', 'soldier', 'soldier'] and r['roadNear'], 'a Buggy and 3 Soldiers on the road just above the Oil Derrick')
     check(set(r['kinds']).issubset({'soldier', 'rocket', 'engineer', 'buggy', 'bike', 'extractor'}), 'the Ashen have only Soldiers, Rocket Soldiers, Buggies and Rocket Bikes (v5.89): %s' % r['kinds'])
     # v5.89: what you can build (your list): Power Plant, Refinery, Barracks (Soldier, Grenadier, Engineer), War Factory (Buggy)
     r2 = json.loads(pg.evaluate("""(()=>{ const all=Object.keys(COST); const can=all.filter(t=>allowed(0,t)).sort();

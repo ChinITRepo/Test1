@@ -6,7 +6,7 @@ const PATCH_NOTES = [
     changes: [
       'Legion 3: 2 Rocket Bikes and 5 infantry lie in wait in the wood at the tip of the mountain.',
       'The Ashen have 3 more Cannon Turrets (one by the mountain\'s tip, two in the south-west) and 4 SAM Sites around the map. Every one has to go before you win.',
-      'The west end of the long southern wood has been cleared, and an Oil Derrick the Ashen hold stands there. Capture it with an Engineer for $100 every 15 seconds.',
+      'The west end of the long southern wood has been cleared, and an Oil Derrick the Ashen hold stands there. A Buggy and 3 Soldiers guard the road just above it. Capture it with an Engineer for $100 every 15 seconds.',
       'Fixed: an Engineer sent to capture or repair a building could stop just short on some sides of it and wait there for ever.',
     ],
   },

@@ -8213,6 +8213,7 @@ const L3_CANNONS = [[2215, 330], [2215, 500],
   [1208, 626], [628, 1603], [215, 1677]];   // (v5.91, your blue dots: one by the mountain's tip, two by the Derrick)
 const L3_SAMS = [[2263, 106], [2664, 853], [1185, 895], [896, 1586]];   // (v5.91, your yellow dots: by the wall, in the base, in the middle, by the Derrick)
 const L3_DERRICK = [472, 1822];   // (v5.91, your black circle: an Oil Derrick the Ashen already hold; capture it with an Engineer)
+const L3_ROAD_GUARDS = [['buggy', 470, 1555], ['soldier', 430, 1530], ['soldier', 450, 1575], ['soldier', 505, 1550]];   // (your call: on the road just above the Derrick; not replaced)
 const L3_TIP_GUARDS = [['bike', 916, 455], ['bike', 1090, 402], ['soldier', 981, 416], ['soldier', 916, 537], ['soldier', 1000, 470], ['rocket', 964, 511], ['rocket', 1055, 514]];   // (v5.91, your red dots: in the wood at the mountain's tip; not replaced)
 const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement goes)
   ...[[2260, 380], [2290, 430], [2260, 480], [2330, 400], [2330, 460], [2600, 420], [2650, 470], [2700, 420], [2480, 520], [2530, 560]].map(([x, y]) => ['soldier', x, y]),
@@ -8243,6 +8244,7 @@ function legion3Setup(M) {
   for (const [x, y] of L3_CANNONS) mk('cannon', x, y);
   for (const [x, y] of L3_SAMS) mk('sam', x, y);
   { const p = missionSpot(L3_DERRICK[0], L3_DERRICK[1], STATS.derrick.size); const d = spawn('derrick', 1, p.x, p.y); d.villageOut = true; }   // (no village here: no Civilians come out when it's taken)
+  M.road = L3_ROAD_GUARDS.map(([type, x, y]) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; return u.id; });
   M.tip = L3_TIP_GUARDS.map(([type, x, y]) => { const [gx, gy] = type === 'bike' ? [x, y] : deepForestNear(x, y); const u = spawn(type, 1, gx, gy); u.mission = true; u.role = 'mission'; u.facing = Math.PI / 2; return u.id; });
   for (const [y0, y1] of L3_WALL.pieces) for (let y = y0 + TC / 2; y < y1; y += TC) {
     const wx = Math.floor(L3_WALL.x / TC) * TC + TC / 2, wy = Math.floor(y / TC) * TC + TC / 2;
