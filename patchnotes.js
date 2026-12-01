@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.90', date: '1 Dec 2026', title: 'Legion 3: ambush',
+    changes: [
+      'Legion 3: two small woods now stand near where you set up. At 0:15, 2 Ashen Buggies, 3 Soldiers and 3 Rocket Soldiers come out of them to attack you.',
+      'Beat all 8 and 2 Scout Buggies and a Light Tank drive in from the bottom right as reinforcements.',
+    ],
+  },
+  {
     version: '5.89', date: '1 Dec 2026', title: 'Legion 3: the basics',
     changes: [
       'The campaign now brings in buildings and units a few at a time. In Legion 3 you can build only Power Plants, Refineries, Barracks and a War Factory. The Barracks trains Soldiers, Grenadiers and Engineers, and the War Factory builds Scout Buggies (no extra Extractors: each Refinery still comes with one).',

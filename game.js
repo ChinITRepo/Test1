@@ -40,7 +40,8 @@ const MAPS = {
       [[[1274, 518], [1512, 593], [1728, 712], [1944, 841]], 50],
       [[[1944, 841], [2268, 938], [2592, 1024], [3040, 1078]], 95],
     ],
-    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0]],
+    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0],
+      [2250, 1780, 170, 130, 0], [2480, 1250, 120, 90, 0]],   // (v5.90: two small woods near your start, where the opening ambush waits)
     roads: [[[3000, 2016], [2786, 1833], [2484, 1488], [2289, 1413], [1814, 1398], [1685, 1337], [1624, 1208], [1609, 927], [1490, 798], [1296, 755], [1015, 798], [886, 906], [832, 1078], [821, 1402], [713, 1520], [518, 1570], [346, 1520], [248, 1380], [222, 1078], [238, 733], [389, 388], [562, 280], [929, 226], [1296, 259], [1836, 291], [2073, 399], [2246, 550], [2376, 593], [2657, 625]]],
     plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
@@ -8214,6 +8215,13 @@ const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement go
   ['buggy', 2340, 600], ['buggy', 2420, 300], ['bike', 2560, 760], ['bike', 2700, 700],   // (Light Tanks until v5.89)
 ];
 const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // in the forests along the road (not replaced): Rocket Soldiers since v5.89 (Stalkers before)
+// The opening ambush (v5.90, your call): hidden in the two small woods near your start, 2 Buggies, 3 Soldiers and 3 Rocket Soldiers
+// come for you at 0:15. Once all 8 are gone, 2 Buggies and a Light Tank drive in from the bottom-right corner as your reinforcements.
+const L3_AMBUSH_AT = 15;
+const L3_AMBUSH = [['soldier', 2215, 1750], ['soldier', 2250, 1800], ['soldier', 2290, 1760], ['buggy', 2120, 1790],   // the west wood
+  ['rocket', 2450, 1240], ['rocket', 2500, 1265], ['rocket', 2480, 1215], ['buggy', 2390, 1250]];                   // the north-west wood
+const L3_REINF = ['buggy', 'buggy', 'light'];
+const L3_BASE_BOTTOM = 1000;   // (the walled base lies above this, north of the mountain: only a hit up there calls out the garrison, not one on the ambush in the woods by your start)
 const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pay for replacements (no ore of their own inside the wall)
 function legion3Setup(M) {
   M.attackers = []; M.only = L3_ONLY;
@@ -8240,16 +8248,33 @@ function legion3Setup(M) {
   const settler = spawn('settler', 0, W - 60, H - 40); settler.order = { type: 'move', x: START[0].x, y: START[0].y };
   const inf = ['soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'grenadier', 'grenadier', 'grenadier', 'grenadier', 'grenadier'];
   inf.forEach((t, i) => { const u = spawn(t, 0, W - 40 - (i % 5) * 26, H - 20 - Math.floor(i / 5) * 26 + 40 * 0); u.order = { type: 'move', x: START[0].x - 90 + (i % 5) * 30, y: START[0].y + 70 + Math.floor(i / 5) * 30 }; });
+  M.ambush = L3_AMBUSH.map(([type, x, y]) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.atan2(START[0].y - y, START[0].x - x); return u.id; });
   M.hq = hq.id;
   cam.x = START[0].x - 150; cam.y = START[0].y; clampCam();
   setObjectives([{ id: 'set', text: 'Set up your base (deploy the Settler)' }, { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
   missionRadio('Command: The Ashen are walled in at the end of this road, in the hills to the north-east. Set up camp and build up.', 2);
-  missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 40);
+  missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 60);
 }
 function legion3Update(M) {
   const dt = M.t - (M.lastT || 0); M.lastT = M.t;
   game.credits[1] += L3_INCOME * dt;
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  // the opening ambush: out of the woods at 0:15, after whatever of yours is nearest; when all 8 are gone, your reinforcements drive in
+  if (M.ambush && M.t >= L3_AMBUSH_AT) {
+    const live = M.ambush.map(byId).filter(u => u && u.hp > 0 && u.team === 1);
+    if (!M.ambushGone && !M.ambushOut) { M.ambushOut = true; missionRadio('Command: Movement in the woods! Ashen troops coming your way!'); }
+    for (const u of live) if (!u.order || u.order.type === 'move' || (u.order.type === 'attack' && !(byId(u.order.target) && byId(u.order.target).hp > 0))) {
+      const mine = game.ents.filter(e => e.team === 0 && e.hp > 0 && (isUnit(e) || isBuilding(e)) && !isWallType(e.type));
+      const t = mine.reduce((b, e) => !b || Math.hypot(e.x - u.x, e.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? e : b, null);
+      if (t) u.order = { type: 'attack', target: t.id };
+    }
+    if (!live.length && !M.ambushGone) {
+      M.ambushGone = true;
+      missionRadio('Command: Good work. Reinforcements are on their way: 2 Scout Buggies and a Light Tank.');
+      L3_REINF.forEach((type, i) => { const u = spawn(type, 0, W - 50 - i * 45, H - 30); u.order = { type: 'move', x: START[0].x + 40 - i * 45, y: START[0].y + 110 }; });
+      reinforcementsArrived();
+    }
+  }
   // replacements: an empty post gets a new unit from the Barracks or War Factory, which walks to it
   if ((M.repT = (M.repT || 0) - dt) <= 0) {
     M.repT = L3_REPLACE_EVERY;
@@ -8271,7 +8296,7 @@ function legion3Update(M) {
     for (const x of game.ents) if (x.team === 1 && x.type === 'extractor' && !x.order) autoHarvest(x);
   }
   // the base fights back: when something of theirs inside the wall is hit, the garrison goes for the attacker
-  const hit = game.ents.find(e => e.team === 1 && e.hp > 0 && e.x > L3_WALL.x - 60 && e.hitAt && game.time - e.hitAt < 2 && byId(e.hitBy) && byId(e.hitBy).team === 0);
+  const hit = game.ents.find(e => e.team === 1 && e.hp > 0 && e.x > L3_WALL.x - 60 && e.y < L3_BASE_BOTTOM && !(M.ambush || []).includes(e.id) && e.hitAt && game.time - e.hitAt < 2 && byId(e.hitBy) && byId(e.hitBy).team === 0);
   if (hit) { const foe = byId(hit.hitBy); for (const p of M.posts) { const u = byId(p.id); if (u && u.hp > 0 && (!u.order || u.order.type !== 'attack')) u.order = { type: 'attack', target: foe.id }; } }
   else for (const p of M.posts) { const u = byId(p.id); if (u && u.hp > 0 && !u.order && Math.hypot(u.x - p.x, u.y - p.y) > 60) u.order = { type: 'move', x: p.x, y: p.y }; }   // back to their posts
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one way in.'); }

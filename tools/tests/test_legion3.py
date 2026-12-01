@@ -28,7 +28,7 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ U(20*12); const mine=game.ents.filter(e=>e.team===0); const st=mine.find(e=>e.type==='settler');
       const theirs=game.ents.filter(e=>e.team===1&&!isWallType(e.type)); const walls=game.ents.filter(e=>e.team===1&&isWallType(e.type));
       const gapOpen = !walls.some(w=>w.y>300&&w.y<540);
-      const postIds=new Set(game.mission.posts.map(p=>p.id)); const stalkers=theirs.filter(e=>isUnit(e)&&!postIds.has(e.id)&&e.type==='rocket').map(s=>terrainAt(s.x,s.y)===T.FOREST);
+      const postIds=new Set([...game.mission.posts.map(p=>p.id), ...game.mission.ambush]); const stalkers=theirs.filter(e=>isUnit(e)&&!postIds.has(e.id)&&e.type==='rocket').map(s=>terrainAt(s.x,s.y)===T.FOREST);
       const kinds=[...new Set(theirs.filter(e=>isUnit(e)).map(e=>e.type))].sort();
       return JSON.stringify({ map: mapChoice, cash: Math.round(game.credits[0]), units: mine.filter(e=>isUnit(e)).map(e=>e.type).sort(), settlerAt: st&&[Math.round(st.x),Math.round(st.y)],
         start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers, kinds }); })()"""))
@@ -68,6 +68,25 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ for(const e of game.ents) if(e.team===1&&!isWallType(e.type)) e.hp=0; U(20*3);
       return JSON.stringify({ over: game.over, title: ui.ovTitle.textContent }); })()"""))
     check(r['over'] == 'win' and r['title'] == 'Mission complete', 'destroying every Ashen unit and building (walls aside) wins: %s' % r)
+    check(not errs, 'no page errors %s' % errs[:3]); pg.close()
+    # v5.90: the opening ambush (2 Buggies, 3 Soldiers, 3 Rocket Soldiers in the woods by your start, out at 0:15); once it's gone,
+    # 2 Buggies and a Light Tank drive in for you; fighting it doesn't call out the garrison
+    pg, errs, _ = start()
+    r = json.loads(pg.evaluate("""(()=>{ const M=game.mission; const amb=()=>M.ambush.map(byId).filter(u=>u&&u.hp>0);
+      const kinds=amb().map(u=>u.type).sort(); const inWoods=amb().every(u=>terrainAt(u.x,u.y)===T.FOREST || u.type==='buggy');
+      const near=Math.max(...amb().map(u=>Math.hypot(u.x-START[0].x,u.y-START[0].y)));
+      let moved=null, still14=true; const at0=amb().map(u=>[u.x,u.y]);
+      for(let i=0;i<20*11;i++) U(1); const st=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(st);
+      for(let i=0;i<20*60;i++){ U(1); if(game.time<14 && amb().some((u,k)=>Math.hypot(u.x-at0[k][0],u.y-at0[k][1])>5)) still14=false;
+        if(moved===null && game.time>=14 && amb().some((u,k)=>u.order)) moved=Math.round(game.time); }
+      const reinf=game.ents.filter(e=>e.team===0&&['buggy','light'].includes(e.type)).map(e=>e.type).sort();
+      const garrisonHome=M.posts.every(p=>{ const u=byId(p.id); return !u||u.y<1000; });
+      return JSON.stringify({ kinds, inWoods, near: Math.round(near), still14, moved, gone: !!M.ambushGone, reinf, garrisonHome, hq: Math.round(hqOf(0)?hqOf(0).hp:0), over: game.over||null }); })()"""))
+    print(r)
+    check(r['kinds'] == ['buggy', 'buggy', 'rocket', 'rocket', 'rocket', 'soldier', 'soldier', 'soldier'] and r['inWoods'] and r['near'] < 750, 'the ambush: 2 Buggies, 3 Soldiers, 3 Rocket Soldiers in the woods within %d of your start' % r['near'])
+    check(r['still14'] and r['moved'] is not None and r['moved'] <= 16, 'it waits, then comes out at 0:15 (%ss)' % r['moved'])
+    check(r['gone'] and r['reinf'] == ['buggy', 'buggy', 'light'], 'beaten by your opening troops; 2 Buggies and a Light Tank drive in (%s, HQ at %d)' % (r['reinf'], r['hq']))
+    check(r['garrisonHome'] and not r['over'], 'the garrison stays in its base')
     check(not errs, 'no page errors %s' % errs[:3]); pg.close()
     pg, errs, _ = start()
     r = json.loads(pg.evaluate("""(()=>{ U(20*5); for(const e of game.ents) if(e.team===0&&(e.type==='settler'||e.type==='hq')) e.hp=0; U(20*7); return JSON.stringify({ over: game.over, title: ui.ovTitle.textContent }); })()"""))
