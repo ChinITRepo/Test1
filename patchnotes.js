@@ -4,7 +4,7 @@ const PATCH_NOTES = [
   {
     version: '5.90', date: '1 Dec 2026', title: 'Legion 3: ambush',
     changes: [
-      'Legion 3: two small woods now stand near where you set up. At 0:15, 2 Ashen Buggies, 3 Soldiers and 3 Rocket Soldiers come out of them to attack you.',
+      'Legion 3: an Ashen ambush waits at the edge of the big wood west of where you set up. At 0:35, 3 Soldiers and 3 Rocket Soldiers come out to attack you, with 2 Buggies 10 seconds behind them, so they all arrive together, at about 0:52. Get a Barracks going before they land.',
       'Beat all 8 and 2 Scout Buggies and a Light Tank drive in from the bottom right as reinforcements.',
     ],
   },

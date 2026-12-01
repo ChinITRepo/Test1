@@ -40,8 +40,7 @@ const MAPS = {
       [[[1274, 518], [1512, 593], [1728, 712], [1944, 841]], 50],
       [[[1944, 841], [2268, 938], [2592, 1024], [3040, 1078]], 95],
     ],
-    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0],
-      [2250, 1780, 170, 130, 0], [2480, 1250, 120, 90, 0]],   // (v5.90: two small woods near your start, where the opening ambush waits)
+    forests: [[950, 496, 302, 173, 0], [475, 970, 194, 345, 0], [1242, 1467, 259, 539, 0], [691, 1833, 648, 194, 0]],
     roads: [[[3000, 2016], [2786, 1833], [2484, 1488], [2289, 1413], [1814, 1398], [1685, 1337], [1624, 1208], [1609, 927], [1490, 798], [1296, 755], [1015, 798], [886, 906], [832, 1078], [821, 1402], [713, 1520], [518, 1570], [346, 1520], [248, 1380], [222, 1078], [238, 733], [389, 388], [562, 280], [929, 226], [1296, 259], [1836, 291], [2073, 399], [2246, 550], [2376, 593], [2657, 625]]],
     plateaus: [], river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
@@ -8215,14 +8214,20 @@ const L3_GARRISON = [   // [type, x, y]: their posts (and where a replacement go
   ['buggy', 2340, 600], ['buggy', 2420, 300], ['bike', 2560, 760], ['bike', 2700, 700],   // (Light Tanks until v5.89)
 ];
 const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // in the forests along the road (not replaced): Rocket Soldiers since v5.89 (Stalkers before)
-// The opening ambush (v5.90, your call): hidden in the two small woods near your start, 2 Buggies, 3 Soldiers and 3 Rocket Soldiers
-// come for you at 0:15. Once all 8 are gone, 2 Buggies and a Light Tank drive in from the bottom-right corner as your reinforcements.
-const L3_AMBUSH_AT = 15;
-const L3_AMBUSH = [['soldier', 2215, 1750], ['soldier', 2250, 1800], ['soldier', 2290, 1760], ['buggy', 2120, 1790],   // the west wood
-  ['rocket', 2450, 1240], ['rocket', 2500, 1265], ['rocket', 2480, 1215], ['buggy', 2390, 1250]];                   // the north-west wood
+// The opening ambush (v5.90, your calls): at the east edge of the big wood west of your start (about 1,290 away), 3 Soldiers and
+// 3 Rocket Soldiers set off (at L3_AMBUSH_AT) and 2 Buggies 10 s later, so they arrive together (measured: Buggies 11-12 s on the way,
+// infantry 21-25 s). Since your call they set off at 0:35 (Buggies 0:45), arriving about 0:51-0:54. Once all 8 are gone, 2 Buggies and a Light Tank drive in from the bottom-right corner as your reinforcements.
+const L3_AMBUSH_AT = 35;   // (15 at first; pushed back 20 s, your call, so you can deploy and get going before it lands)
+const L3_AMBUSH = [['soldier', 1410, 1700], ['soldier', 1405, 1640], ['soldier', 1400, 1760], ['rocket', 1420, 1580], ['rocket', 1380, 1670], ['rocket', 1375, 1730],   // in among the trees
+  ['buggy', 1475, 1700, 10], ['buggy', 1475, 1760, 10]];   // at the wood's edge (Buggies can't hide), setting off 10 s after the infantry
 const L3_REINF = ['buggy', 'buggy', 'light'];
 const L3_BASE_BOTTOM = 1000;   // (the walled base lies above this, north of the mountain: only a hit up there calls out the garrison, not one on the ambush in the woods by your start)
 const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pay for replacements (no ore of their own inside the wall)
+function deepForestNear(x, y) {   // the nearest spot with forest all round it (to hide infantry in)
+  const deep = (px, py) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (terrainAt(px + dx * TC, py + dy * TC) !== T.FOREST) return false; return true; };
+  for (let r = 0; r <= 300; r += 12) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (deep(px, py)) return [px, py]; }
+  return [x, y];
+}
 function legion3Setup(M) {
   M.attackers = []; M.only = L3_ONLY;
   game.credits[0] = 1500; game.credits[1] = 1500;
@@ -8238,17 +8243,15 @@ function legion3Setup(M) {
   bldDirty = true;
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
   M.posts = L3_GARRISON.map(([type, x, y], i) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.post = i; u.facing = Math.PI; return { type, x, y, id: u.id }; });
-  const deep = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (terrainAt(x + dx * TC, y + dy * TC) !== T.FOREST) return false; return true; };
   for (const [x, y] of L3_STALKERS) {   // in among the trees: the nearest spot with forest all round it
-    let at = [x, y];
-    search: for (let r = 0; r <= 300; r += 12) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (deep(px, py)) { at = [px, py]; break search; } }
+    const at = deepForestNear(x, y);
     const u = spawn('rocket', 1, at[0], at[1]); u.mission = true; u.role = 'mission';
   }
   // you: the Settler and 10 infantry drive in from the bottom-right corner
   const settler = spawn('settler', 0, W - 60, H - 40); settler.order = { type: 'move', x: START[0].x, y: START[0].y };
   const inf = ['soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'grenadier', 'grenadier', 'grenadier', 'grenadier', 'grenadier'];
   inf.forEach((t, i) => { const u = spawn(t, 0, W - 40 - (i % 5) * 26, H - 20 - Math.floor(i / 5) * 26 + 40 * 0); u.order = { type: 'move', x: START[0].x - 90 + (i % 5) * 30, y: START[0].y + 70 + Math.floor(i / 5) * 30 }; });
-  M.ambush = L3_AMBUSH.map(([type, x, y]) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.atan2(START[0].y - y, START[0].x - x); return u.id; });
+  M.ambush = L3_AMBUSH.map(([type, x, y, wait]) => { if (type !== 'buggy') [x, y] = deepForestNear(x, y); const u = spawn(type, 1, x, y); u.ambushWait = wait || 0; u.mission = true; u.role = 'mission'; u.facing = Math.atan2(START[0].y - y, START[0].x - x); return u.id; });
   M.hq = hq.id;
   cam.x = START[0].x - 150; cam.y = START[0].y; clampCam();
   setObjectives([{ id: 'set', text: 'Set up your base (deploy the Settler)' }, { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
@@ -8263,7 +8266,7 @@ function legion3Update(M) {
   if (M.ambush && M.t >= L3_AMBUSH_AT) {
     const live = M.ambush.map(byId).filter(u => u && u.hp > 0 && u.team === 1);
     if (!M.ambushGone && !M.ambushOut) { M.ambushOut = true; missionRadio('Command: Movement in the woods! Ashen troops coming your way!'); }
-    for (const u of live) if (!u.order || u.order.type === 'move' || (u.order.type === 'attack' && !(byId(u.order.target) && byId(u.order.target).hp > 0))) {
+    for (const u of live) if (M.t >= L3_AMBUSH_AT + u.ambushWait) if (!u.order || u.order.type === 'move' || (u.order.type === 'attack' && !(byId(u.order.target) && byId(u.order.target).hp > 0))) {
       const mine = game.ents.filter(e => e.team === 0 && e.hp > 0 && (isUnit(e) || isBuilding(e)) && !isWallType(e.type));
       const t = mine.reduce((b, e) => !b || Math.hypot(e.x - u.x, e.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? e : b, null);
       if (t) u.order = { type: 'attack', target: t.id };

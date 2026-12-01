@@ -69,23 +69,24 @@ with sync_playwright() as p:
       return JSON.stringify({ over: game.over, title: ui.ovTitle.textContent }); })()"""))
     check(r['over'] == 'win' and r['title'] == 'Mission complete', 'destroying every Ashen unit and building (walls aside) wins: %s' % r)
     check(not errs, 'no page errors %s' % errs[:3]); pg.close()
-    # v5.90: the opening ambush (2 Buggies, 3 Soldiers, 3 Rocket Soldiers in the woods by your start, out at 0:15); once it's gone,
+    # v5.90: the opening ambush (3 Soldiers, 3 Rocket Soldiers in the big wood west of your start, out at 0:35; 2 Buggies at its edge, out at 0:45); once it's gone,
     # 2 Buggies and a Light Tank drive in for you; fighting it doesn't call out the garrison
     pg, errs, _ = start()
     r = json.loads(pg.evaluate("""(()=>{ const M=game.mission; const amb=()=>M.ambush.map(byId).filter(u=>u&&u.hp>0);
       const kinds=amb().map(u=>u.type).sort(); const inWoods=amb().every(u=>terrainAt(u.x,u.y)===T.FOREST || u.type==='buggy');
       const near=Math.max(...amb().map(u=>Math.hypot(u.x-START[0].x,u.y-START[0].y)));
-      let moved=null, still14=true; const at0=amb().map(u=>[u.x,u.y]);
+      let moved=null, bmoved=null, still14=true; const at0=amb().map(u=>[u.x,u.y]);
       for(let i=0;i<20*11;i++) U(1); const st=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(st);
-      for(let i=0;i<20*60;i++){ U(1); if(game.time<14 && amb().some((u,k)=>Math.hypot(u.x-at0[k][0],u.y-at0[k][1])>5)) still14=false;
-        if(moved===null && game.time>=14 && amb().some((u,k)=>u.order)) moved=Math.round(game.time); }
+      for(let i=0;i<20*36&&!game.over;i++){ U(1); if(game.time<34 && amb().some((u,k)=>Math.hypot(u.x-at0[k][0],u.y-at0[k][1])>5)) still14=false;
+        if(moved===null && game.time>=34 && amb().some((u,k)=>u.order)) moved=Math.round(game.time); if(bmoved===null && amb().some(u=>u.type==='buggy'&&u.order)) bmoved=Math.round(game.time); }
+      for (const u of amb()) u.hp=0; U(20*5);   // (the ambush beaten: the reinforcements should drive in)
       const reinf=game.ents.filter(e=>e.team===0&&['buggy','light'].includes(e.type)).map(e=>e.type).sort();
       const garrisonHome=M.posts.every(p=>{ const u=byId(p.id); return !u||u.y<1000; });
-      return JSON.stringify({ kinds, inWoods, near: Math.round(near), still14, moved, gone: !!M.ambushGone, reinf, garrisonHome, hq: Math.round(hqOf(0)?hqOf(0).hp:0), over: game.over||null }); })()"""))
+      return JSON.stringify({ kinds, inWoods, near: Math.round(near), still14, moved, bmoved, gone: !!M.ambushGone, reinf, garrisonHome, hq: Math.round(hqOf(0)?hqOf(0).hp:0), over: game.over||null }); })()"""))
     print(r)
-    check(r['kinds'] == ['buggy', 'buggy', 'rocket', 'rocket', 'rocket', 'soldier', 'soldier', 'soldier'] and r['inWoods'] and r['near'] < 750, 'the ambush: 2 Buggies, 3 Soldiers, 3 Rocket Soldiers in the woods within %d of your start' % r['near'])
-    check(r['still14'] and r['moved'] is not None and r['moved'] <= 16, 'it waits, then comes out at 0:15 (%ss)' % r['moved'])
-    check(r['gone'] and r['reinf'] == ['buggy', 'buggy', 'light'], 'beaten by your opening troops; 2 Buggies and a Light Tank drive in (%s, HQ at %d)' % (r['reinf'], r['hq']))
+    check(r['kinds'] == ['buggy', 'buggy', 'rocket', 'rocket', 'rocket', 'soldier', 'soldier', 'soldier'] and r['inWoods'] and 1100 < r['near'] < 1400, 'the ambush: 2 Buggies, 3 Soldiers, 3 Rocket Soldiers at the big wood, %d from your start' % r['near'])
+    check(r['still14'] and r['moved'] == 35 and r['bmoved'] == 45, 'the infantry come out at 0:35 (%ss), the Buggies at 0:45 (%ss)' % (r['moved'], r['bmoved']))
+    check(r['gone'] and r['reinf'] == ['buggy', 'buggy', 'light'], 'once the ambush is gone, 2 Buggies and a Light Tank drive in (%s)' % r['reinf'])
     check(r['garrisonHome'] and not r['over'], 'the garrison stays in its base')
     check(not errs, 'no page errors %s' % errs[:3]); pg.close()
     pg, errs, _ = start()
