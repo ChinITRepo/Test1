@@ -1,4 +1,6 @@
 [
+{"game":"legion3 2026-12-02 03:19","source":"Your report","faction":"Legion","side":"you","won":1,"finished":1,"earned":19702,"troopsMade":109,"buildingsMade":6,"troopsLost":103,"buildingsLost":0,"kills":68,"destroyed":14},
+{"game":"legion3 2026-12-02 03:19","source":"Your report","faction":"Ashen","side":"enemy","won":0,"finished":1,"earned":4614,"troopsMade":27,"buildingsMade":0,"troopsLost":68,"buildingsLost":14,"kills":103,"destroyed":0},
 {"game":"random-huge #108110 2026-11-30 03:04","source":"Your report","faction":"Legion","side":"blue","won":0,"finished":1,"earned":42685,"troopsMade":122,"buildingsMade":32,"troopsLost":105,"buildingsLost":25,"kills":94,"destroyed":1},
 {"game":"random-huge #108110 2026-11-30 03:04","source":"Your report","faction":"Ashen","side":"red","won":1,"finished":1,"earned":59297,"troopsMade":116,"buildingsMade":24,"troopsLost":94,"buildingsLost":1,"kills":105,"destroyed":25},
 {"game":"random-huge #230570 2026-11-29 23:44","source":"Your report","faction":"Legion","side":"blue","won":1,"finished":1,"earned":34884,"troopsMade":96,"buildingsMade":25,"troopsLost":38,"buildingsLost":0,"kills":62,"destroyed":15},
