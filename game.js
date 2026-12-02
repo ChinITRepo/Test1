@@ -3399,15 +3399,15 @@ function defendBuildings() {
   for (const b of game.ents) {
     if (!isBuilding(b) || b.team === NEUTRAL || !b.hitAt || game.time - b.hitAt > 2) continue;
     const foe = byId(b.hitBy);
-    if (foe && foe.hp > 0 && foe.team !== b.team) alarms.push({ b, foe });
+    if (foe && foe.hp > 0 && foe.team !== b.team) alarms.push({ b, foe, hit: true });
   }
   // enemy fighters walking into your base (close to one of your buildings) raise the alarm too, before they start shooting
   for (const foe of game.ents) {
     if (!isCombat(foe) || alarms.some(a => a.foe === foe)) continue;
     const b = game.ents.find(b => isBuilding(b) && b.team !== foe.team && b.team !== NEUTRAL && !isWallType(b.type) && b.built && Math.hypot(b.x - foe.x, b.y - foe.y) < 250);
-    if (b && visibleAt(foe.x, foe.y, b.team) && !hiddenFrom(foe, b.team)) alarms.push({ b, foe });
+    if (b && visibleAt(foe.x, foe.y, b.team) && !hiddenFrom(foe, b.team) && clearShot(b.x, b.y, foe.x, foe.y)) alarms.push({ b, foe });   // (not from behind a mountain or cliff, v5.93: your report, Legion 2)
   }
-  for (const { b, foe } of alarms) {
+  for (const { b, foe, hit } of alarms) {
     for (const u of game.ents) {
       // anyone busy within 300 comes; units standing idle within 500
       const d = Math.hypot(u.x - b.x, u.y - b.y);
@@ -3420,6 +3420,7 @@ function defendBuildings() {
       if (o && o.type === 'attack' && byId(o.target) && byId(o.target).hp > 0 && !isBuilding(byId(o.target))) continue;   // already fighting a unit
       if (o && o.type === 'move' && u.team === 0 && game.time - (o.given || 0) < 3) continue;   // you only just told it where to go
       if (u.role === 'wave' && Math.hypot(u.x - b.x, u.y - b.y) > 300) continue;
+      if (!clearShot(u.x, u.y, foe.x, foe.y) && (!hit || u.order)) continue;   // (v5.93, your report: units can't see through rock; one with no line to the enemy only comes when a building is actually being hit, and only if it's idle)
       u.order = visibleAt(foe.x, foe.y, u.team) ? { type: 'attack', target: foe.id, defend: true } : { type: 'attackmove', x: foe.x, y: foe.y };   // (defend: it fights whatever it meets on the way, v5.78)
       u.passive = false;
     }

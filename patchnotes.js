@@ -8,6 +8,7 @@ const PATCH_NOTES = [
       'Rocket Bikes were too strong: their rockets now do plain damage to every vehicle (they did double, and 1.6 times to Heavy Tanks), and less to infantry (0.35 times, was 0.5). One bike now takes about half a minute to destroy a Light Tank (was 7.6 seconds) and 10 to destroy a Buggy (was 2.7), and 5 Soldiers now beat 2 bikes.',
       'Rocket Soldiers and Cannon Turrets do slightly less to vehicles: 1.3 times damage instead of 1.5 (52 a rocket, 65 a shell). Rocket Soldiers still hit aircraft just as hard.',
       'The Veil, Artillery, Rocket Launcher, Settler and Attack Helicopter are unchanged.',
+      'Units no longer see through mountains: when one of your buildings is attacked, units already on their way somewhere only turn to fight if there is no rock between them and the attacker (in Legion 2, with the whole map in view, they used to run round the mountain after it). Idle units still come to defend.',
     ],
   },
   {

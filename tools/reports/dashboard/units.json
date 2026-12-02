@@ -1,4 +1,12 @@
 [
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Legion","type":"barracks","name":"Barracks","kind":"building","made":2,"lost":2,"kills":0,"killValue":0,"cost":300},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Legion","type":"extractor","name":"Extractor","kind":"unit","made":1,"lost":0,"kills":0,"killValue":0,"cost":350},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Legion","type":"refinery","name":"Refinery","kind":"building","made":1,"lost":0,"kills":0,"killValue":0,"cost":500},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Legion","type":"soldier","name":"Soldier","kind":"unit","made":48,"lost":23,"kills":37,"killValue":8200,"cost":100},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Ashen","type":"bike","name":"Rocket Bike","kind":"unit","made":0,"lost":5,"kills":8,"killValue":1000,"cost":400},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Ashen","type":"buggy","name":"Scout Buggy","kind":"unit","made":0,"lost":5,"kills":9,"killValue":900,"cost":400},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Ashen","type":"light","name":"Light Tank","kind":"unit","made":0,"lost":2,"kills":1,"killValue":100,"cost":850},
+{"game":"legion2 2026-12-02 04:07","source":"Your report","faction":"Ashen","type":"soldier","name":"Soldier","kind":"unit","made":0,"lost":25,"kills":7,"killValue":900,"cost":100},
 {"game":"legion3 2026-12-02 03:19","source":"Your report","faction":"Legion","type":"barracks","name":"Barracks","kind":"building","made":2,"lost":0,"kills":0,"killValue":0,"cost":300},
 {"game":"legion3 2026-12-02 03:19","source":"Your report","faction":"Legion","type":"buggy","name":"Scout Buggy","kind":"unit","made":10,"lost":9,"kills":1,"killValue":200,"cost":400},
 {"game":"legion3 2026-12-02 03:19","source":"Your report","faction":"Legion","type":"engineer","name":"Engineer","kind":"unit","made":2,"lost":0,"kills":0,"killValue":0,"cost":200},

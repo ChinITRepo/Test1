@@ -1,0 +1,591 @@
+{
+ "game": "Mini RTS",
+ "version": "5.92",
+ "saved": "2026-12-02T04:07:00.621Z",
+ "map": "legion1",
+ "mission": "legion2",
+ "difficulty": "mission",
+ "factions": {
+  "you": "legion",
+  "enemy": "ashen"
+ },
+ "sandbox": false,
+ "secondsPlayed": 340,
+ "result": "win",
+ "stats": {
+  "you": {
+   "units": 49,
+   "buildings": 3,
+   "walls": 0,
+   "kills": 37,
+   "destroyed": 0,
+   "unitsLost": 23,
+   "buildingsLost": 2,
+   "earned": 5500,
+   "spent": 5900.000000000176,
+   "captured": 0
+  },
+  "enemy": {
+   "units": 0,
+   "buildings": 0,
+   "walls": 0,
+   "kills": 23,
+   "destroyed": 2,
+   "unitsLost": 37,
+   "buildingsLost": 0,
+   "earned": 0,
+   "spent": 0,
+   "captured": 0
+  }
+ },
+ "made": {
+  "you": {
+   "extractor": 1,
+   "soldier": 48
+  },
+  "enemy": {}
+ },
+ "built": {
+  "you": {
+   "barracks": 2,
+   "refinery": 1
+  },
+  "enemy": {}
+ },
+ "lost": {
+  "you": {
+   "barracks": 2,
+   "soldier": 23
+  },
+  "enemy": {
+   "bike": 5,
+   "buggy": 5,
+   "soldier": 25,
+   "light": 2
+  }
+ },
+ "byUnit": {
+  "you": {
+   "soldier": {
+    "kills": 37,
+    "killValue": 8200,
+    "damageValue": 8071
+   }
+  },
+  "enemy": {
+   "bike": {
+    "kills": 8,
+    "killValue": 1000,
+    "damageValue": 1347
+   },
+   "buggy": {
+    "kills": 9,
+    "killValue": 900,
+    "damageValue": 740
+   },
+   "soldier": {
+    "kills": 7,
+    "killValue": 900,
+    "damageValue": 1235
+   },
+   "light": {
+    "kills": 1,
+    "killValue": 100,
+    "damageValue": 164
+   }
+  }
+ },
+ "whoKilled": {
+  "you": {
+   "soldier": {
+    "bike": 5,
+    "buggy": 5,
+    "soldier": 25,
+    "light": 2
+   }
+  },
+  "enemy": {
+   "bike": {
+    "barracks": 1,
+    "soldier": 7
+   },
+   "buggy": {
+    "soldier": 9
+   },
+   "soldier": {
+    "soldier": 6,
+    "barracks": 1
+   },
+   "light": {
+    "soldier": 1
+   }
+  }
+ },
+ "now": {
+  "t": 340,
+  "you": {
+   "money": 600,
+   "earned": 5500,
+   "spent": 5900,
+   "army": 30,
+   "armyByType": {
+    "soldier": 30
+   },
+   "buildings": 2,
+   "walls": 0,
+   "extractors": 1,
+   "derricks": 0,
+   "ruinsWorking": 0,
+   "ruinsBroken": 0,
+   "turrets": 0
+  },
+  "enemy": {
+   "money": 1000,
+   "earned": 0,
+   "spent": 0,
+   "army": 0,
+   "armyByType": {},
+   "buildings": 0,
+   "walls": 0,
+   "extractors": 0,
+   "derricks": 0,
+   "ruinsWorking": 0,
+   "ruinsBroken": 0,
+   "turrets": 0
+  },
+  "enemyWavesSent": 0
+ },
+ "enemyAI": {
+  "wavesSent": 0,
+  "nextWaveSize": 0,
+  "turretsBuilt": 0
+ },
+ "timeline": [
+  {
+   "t": 0,
+   "you": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 1,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 30,
+   "you": {
+    "money": 381,
+    "earned": 0,
+    "spent": 619,
+    "army": 5,
+    "armyByType": {
+     "soldier": 5
+    },
+    "buildings": 2,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 60,
+   "you": {
+    "money": 299,
+    "earned": 396,
+    "spent": 1097,
+    "army": 5,
+    "armyByType": {
+     "soldier": 5
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 12,
+    "armyByType": {
+     "soldier": 10,
+     "buggy": 2
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 90,
+   "you": {
+    "money": 400,
+    "earned": 1000,
+    "spent": 1600,
+    "army": 10,
+    "armyByType": {
+     "soldier": 10
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 12,
+    "armyByType": {
+     "soldier": 10,
+     "buggy": 2
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 120,
+   "you": {
+    "money": 400,
+    "earned": 1500,
+    "spent": 2100,
+    "army": 12,
+    "armyByType": {
+     "soldier": 12
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 2,
+    "armyByType": {
+     "soldier": 2
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 150,
+   "you": {
+    "money": 178,
+    "earned": 2000,
+    "spent": 2822,
+    "army": 19,
+    "armyByType": {
+     "soldier": 19
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 6,
+    "armyByType": {
+     "bike": 3,
+     "buggy": 3
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 180,
+   "you": {
+    "money": 103,
+    "earned": 2500,
+    "spent": 3397,
+    "army": 9,
+    "armyByType": {
+     "soldier": 9
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 210,
+   "you": {
+    "money": 90,
+    "earned": 3090,
+    "spent": 4000,
+    "army": 16,
+    "armyByType": {
+     "soldier": 16
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 240,
+   "you": {
+    "money": 104,
+    "earned": 3706,
+    "spent": 4602,
+    "army": 22,
+    "armyByType": {
+     "soldier": 22
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 270,
+   "you": {
+    "money": 158,
+    "earned": 4314,
+    "spent": 5156,
+    "army": 27,
+    "armyByType": {
+     "soldier": 27
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 17,
+    "armyByType": {
+     "soldier": 15,
+     "light": 2
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 300,
+   "you": {
+    "money": 529,
+    "earned": 4929,
+    "spent": 5400,
+    "army": 30,
+    "armyByType": {
+     "soldier": 30
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 17,
+    "armyByType": {
+     "soldier": 15,
+     "light": 2
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 330,
+   "you": {
+    "money": 545,
+    "earned": 5445,
+    "spent": 5900,
+    "army": 31,
+    "armyByType": {
+     "soldier": 31
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1000,
+    "earned": 0,
+    "spent": 0,
+    "army": 15,
+    "armyByType": {
+     "soldier": 14,
+     "light": 1
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  }
+ ]
+}
