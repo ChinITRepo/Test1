@@ -3418,7 +3418,7 @@ function defendBuildings() {
       // anyone busy within 300 comes; units standing idle within 500
       const d = Math.hypot(u.x - b.x, u.y - b.y);
       if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : field ? 800 : 500)) continue;   // (an Extractor out in the fields: idle units come from further, v5.94)   // (was 450 / 1000: units ran too far to help)
-      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && d > 300) continue;
+      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'fieldguard') && d > 300) continue;
       if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (off to the Medbay nearly dead: let it go, v5.78)
       if (!u.order && holdsGround(u) && d > rangeOf(u) + 60) continue;   // snipers and units on high ground stay put unless the fight is right there   // they hold their post unless the fight is right there
       const o = u.order;
@@ -3853,6 +3853,8 @@ function runAIInner(dt) {
     scout.order = { type: 'move', x: rally.x, y: rally.y }; scout.passive = false; scout.role = null; ai.scout = null;
   }
 
+  // field guards first (v5.94): a raided field gets the next units out, ahead of the home guard, the next wave, hills and Derricks
+  aiGuardFields(army, () => army.filter(u => !u.role && u.type !== 'stalker' && !(u.order && u.order.type === 'attack')), D);
   // home guard: keep a few units at home (the first wave gets priority, so guards are picked from what's left over)
   const guards = army.filter(u => u.role === 'guard');
   const free = army.filter(u => !u.role);
@@ -3894,7 +3896,7 @@ function runAIInner(dt) {
       if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (nearly dead, on its way to the Medbay: let it go, v5.78)
       // posted units and waves out in the field stay put, unless the HQ itself is under threat: then waves within reach come home
       const far = Math.hypot(u.x - hq.x, u.y - hq.y);
-      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost') && far > 700) continue;   // (the forest Stalkers come home from any post, v5.79: they stood in the trees while the HQ fell; back to their posts afterwards)
+      if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'fieldguard') && far > 700) continue;   // (the forest Stalkers come home from any post, v5.79: they stood in the trees while the HQ fell; back to their posts afterwards)
       if (u.role === 'wave' && far > (hqThreat ? 1600 : 700)) continue;
       if (u.order && u.order.type === 'attack' && byId(u.order.target)) continue;
       const t = nearest(u, intruders);
@@ -3915,7 +3917,7 @@ function runAIInner(dt) {
       if (Math.hypot(u.x - x, u.y - y) > 60) u.order = { type: 'move', x, y };
     });
     const spots = D.spread ? aiWaitSpots(hq) : [], vehSpots = spots.map((o, i) => i).filter(i => spots[i].veh);
-    const waiting = army.filter(u => !(u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length));
+    const waiting = army.filter(u => !(u.role === 'wave' || u.role === 'scout' || AI_ERRANDS.includes(u.role) || u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'fieldguard' || u.role === 'forest' || u.role === 'heal' || u.role === 'hqguard' || u.role === 'guard' && ents.length));
     if (spots.length) {   // waiting units share out over the spots, a few at each (v5.83); vehicles only where there's open ground
       const count = spots.map((o, i) => waiting.filter(u => u.wait === i).length);
       for (const u of waiting) {
@@ -4460,7 +4462,7 @@ function aiHeal(army, med) {
   if (!med) return;
   const now = army.filter(u => u.role === 'heal');
   const vehicleIn = now.some(u => !isInfantry(u));
-  const away = u => u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'wave';   // posted out, or on a wave: only when badly hurt and not far off
+  const away = u => u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'fieldguard' || u.role === 'wave';   // posted out, or on a wave: only when badly hurt and not far off
   const critical = u => u.hp < u.maxHp * 0.35 && Math.hypot(u.x - med.x, u.y - med.y) < 500;   // nearly dead with the Medbay close by: go now, even out of a fight (v5.78: your report, a tank dying right beside one)
   const wounded = army.filter(u => u.role !== 'mission' && critical(u) || !(u.order && u.order.type === 'attack') && (
       ((!u.role || u.role === 'guard' || u.role === 'hqguard') && u.hp < u.maxHp * 0.55 && Math.hypot(u.x - med.x, u.y - med.y) < 900) ||
@@ -4487,6 +4489,35 @@ function aiGarrisonDerricks(army, spare, size) {
     g.forEach((u, j) => {
       const a = 1.2 + j * 2.1, rr = 70 + Math.floor(j / 3) * 26, x = d.x + Math.cos(a) * rr, y = d.y + Math.sin(a) * rr;
       if (!u.order && Math.hypot(u.x - x, u.y - y) > 40) u.order = { type: 'move', x, y };
+    });
+  }
+}
+
+// Field guards (v5.94, your call: "guard extractors properly"): where one of its Extractors is attacked, the computer posts a few spare
+// units (Hard 3, Normal 2) at that spot and keeps them there until 5 minutes after the last attack, up to 3 fields at once. They hold
+// their spot like its Derrick guards: the base alarm only pulls them in if it's close, and waves don't take them.
+const FIELD_GUARDS = { Hard: 3, Normal: 2 }, FIELD_GUARD_FOR = 300, FIELD_GUARD_MAX = 3;
+function aiGuardFields(army, spare, D) {
+  const ai = game.ai, size = FIELD_GUARDS[D.label] || 0;
+  if (!size) return;
+  ai.fields = (ai.fields || []).filter(f => game.time - f.t < FIELD_GUARD_FOR);
+  for (const x of game.ents) {   // a raid on one of its Extractors: note the spot (or freshen one close by)
+    if (x.type !== 'extractor' || x.team !== 1 || !x.hitAt || game.time - x.hitAt > 2) continue;
+    const foe = byId(x.hitBy), by = foe ? foe.team : x.lastHitTeam;   // (the raider may be dead or gone by now: the hit still counts)
+    if (by !== 0 && by !== 1 || by === 1) continue;
+    const f = ai.fields.find(f => Math.hypot(f.x - x.x, f.y - x.y) < 300);
+    if (f) f.t = game.time; else if (ai.fields.length < FIELD_GUARD_MAX) ai.fields.push({ id: (ai.fieldN = (ai.fieldN || 0) + 1), x: x.x, y: x.y, t: game.time });
+  }
+  for (const u of army) if (u.role === 'fieldguard' && !ai.fields.some(f => f.id === u.post)) { u.role = null; u.post = null; }   // all quiet there: back to the pool
+  for (const f of ai.fields) {
+    const g = army.filter(u => u.role === 'fieldguard' && u.post === f.id);
+    if (g.length < size) {
+      const pick = spare().filter(u => !isVehicle(u) || u.type === 'buggy' || u.type === 'light' || u.type === 'bike').sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y)).slice(0, size - g.length);
+      for (const u of pick) { u.role = 'fieldguard'; u.post = f.id; u.passive = false; u.order = null; g.push(u); }
+    }
+    g.forEach((u, j) => {
+      const a = j * 2.1, x = f.x + Math.cos(a) * 60, y = f.y + Math.sin(a) * 60;
+      if (!u.order && Math.hypot(u.x - x, u.y - y) > 40) u.order = { type: 'attackmove', x, y };
     });
   }
 }
