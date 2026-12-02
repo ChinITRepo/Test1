@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.96', date: '2 Dec 2026', title: 'Fewer early Engineers',
+    changes: [
+      'The computer trains no more than 3 Engineers in the first 6 minutes, including any it loses. The Ashen were spending $1,800 on 9 Engineers early to take ruins and Oil Derricks, and fell well behind on Extractors.',
+    ],
+  },
+  {
     version: '5.95', date: '2 Dec 2026', title: 'A tougher Headquarters',
     changes: [
       'The Headquarters has 2,000 health (was 900), so an early tank rush can\'t end a game in a few minutes. This goes for the campaign too.',

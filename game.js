@@ -3065,6 +3065,7 @@ function insideWalls(x, y, size) {
 // Dear buildings that make no units go deep in the base (v5.88, your call): the Tech Centre, Nuclear Reactor and Satellite Radar
 // don't need to be near the fighting, so the computer tries spots all over its build area and takes the one furthest from its
 // ways in and from the enemy (inside its walls if it has them). If none fits, aiPlace carries on as usual.
+const EARLY_ENG_MAX = 3, EARLY_ENG_UNTIL = 360;   // computer: Engineers it may train before 6:00
 const AI_DEEP = ['tech', 'reactor', 'satellite'];
 function aiDeepScore(x, y, ents, foe) {
   let de = Infinity; for (const c of ents) de = Math.min(de, Math.hypot(c.x - x, c.y - y));
@@ -3723,7 +3724,10 @@ function runAIInner(dt) {
   const idleEng = of('engineer').find(en => !en.raid && !en.retake && !en.turretAt && (!en.order || en.order.type === 'move'));
   if (turretDue && idleEng) { const spot = entranceNext ? aiEntranceTurretSpot(hq, nextKind) : aiTurretSpot(hq, nextKind); if (spot) { idleEng.turretAt = { ...spot, kind: nextKind, entrance: entranceNext }; idleEng.order = null; ai.lastTurret = game.time; } }
   const engCount = of('engineer').length + qOf('engineer');
-  const wantEngineer = engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) && (((D.engineers > 0 || brokenRuin) && needsFix && repairers < D.engineers + (brokenRuin ? 1 : 0)) || raidDue || retakeDue || (turretSoon && !idleEng));
+  // (v5.96, your call) no more than 3 Engineers trained in the first 6 minutes: the Ashen were spending $1,800 on 9 early on ruins and
+  // Oil Derricks and falling behind on Extractors (lost Engineers count, so it can't keep replacing them)
+  const earlyEngCapped = D.label !== 'Mission' && game.time < EARLY_ENG_UNTIL && (ai.engMade || 0) >= EARLY_ENG_MAX;
+  const wantEngineer = !earlyEngCapped && engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) && (((D.engineers > 0 || brokenRuin) && needsFix && repairers < D.engineers + (brokenRuin ? 1 : 0)) || raidDue || retakeDue || (turretSoon && !idleEng));
   // War Factory first: buggies (about one per two soldiers) and tanks (a share of its army; heavies once it has a Tech Centre).
   // While it wants a vehicle, the barracks hold back so the money can build up.
   const qF = t => of('factory').reduce((n, f) => n + f.qTypes.filter(q => q === t).length, 0);
@@ -3770,6 +3774,7 @@ function runAIInner(dt) {
   for (const b of barracks) {
     if (b.queue >= 2) continue;
     if (wantEngineer && game.credits[1] >= COST.engineer && produce(b, 'engineer')) {
+      ai.engMade = (ai.engMade || 0) + 1;
       if (retakeDue) { ai.retakePending = true; ai.lastRetake = game.time; } else if (raidDue) { ai.raidPending = true; ai.lastRaid = game.time; } else if (turretDue && !idleEng) { ai.turretPending = true; ai.lastTurret = game.time; }
       continue;
     }
