@@ -66,7 +66,7 @@ with sync_playwright() as p:
         for (const foe of ['soldier','light','heli']) {
           const {x:tx,y:ty}=window.openSpot; const t=spawn(kind,0,tx,ty); t.built=true; t.progress=1; t.cooldown=0; t.hp=t.maxHp=1e9;
           const f=spawn(foe,1,tx+120,ty); f.passive=true; const hp0=f.hp; let k=0;
-          while(k<20*15 && f.hp>0){   // (15 s since v5.93: a Light Tank has 450 HP and Cannon shells do 1.3x, so 7 shots, about 12 s)
+          while(k<20*22 && f.hp>0){   // (22 s since v5.93: a Light Tank has 600 HP and Cannon shells do 1.3x, so 10 shots, about 18 s)
             f.x=tx+120; f.y=ty; f.order=null; if(f.air) f.ammo=0; update(0.05); k++; }
           out[kind][foe]= f.hp>0 ? 'lived, took '+Math.round(hp0-f.hp) : 'dead in '+(k/20).toFixed(1)+'s';
           t.hp=0; f.hp=0; update(0.05);

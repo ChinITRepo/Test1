@@ -4,8 +4,8 @@ const PATCH_NOTES = [
   {
     version: '5.93', date: '2 Dec 2026', title: 'Tougher vehicles, tamer bikes',
     changes: [
-      'Vehicles were the worst value in the game, so these have about 30% more health: Scout Buggy 190 (was 140), Light Tank 450 (350), Heavy Tank 1,300 (1,000), Flame Tank 580 (450), Bulwark 520 (400) and Extractor 400 (300).',
-      'Rocket Bikes were too strong: their rockets now do plain damage to every vehicle (they did double, and 1.6 times to Heavy Tanks), and less to infantry (0.35 times, was 0.5). One bike now takes about 25 seconds to destroy a Light Tank (was 7.6) and 10 to destroy a Buggy (was 2.7), and 5 Soldiers now beat 2 bikes.',
+      'Vehicles were the worst value in the game, so these have more health: Scout Buggy 190 (was 140), Light Tank 600 (350), Heavy Tank 1,300 (1,000), Flame Tank 580 (450), Bulwark 520 (400) and Extractor 400 (300).',
+      'Rocket Bikes were too strong: their rockets now do plain damage to every vehicle (they did double, and 1.6 times to Heavy Tanks), and less to infantry (0.35 times, was 0.5). One bike now takes about half a minute to destroy a Light Tank (was 7.6 seconds) and 10 to destroy a Buggy (was 2.7), and 5 Soldiers now beat 2 bikes.',
       'Rocket Soldiers and Cannon Turrets do slightly less to vehicles: 1.3 times damage instead of 1.5 (52 a rocket, 65 a shell). Rocket Soldiers still hit aircraft just as hard.',
       'The Veil, Artillery, Rocket Launcher, Settler and Attack Helicopter are unchanged.',
     ],
