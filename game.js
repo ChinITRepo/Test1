@@ -3757,6 +3757,7 @@ function runAIInner(dt) {
   const techWait = !defended ? 0 : wantReactor && reactorDue ? COST.reactor : wantSatellite && satelliteDue ? COST.satellite : 0;
   for (const f of of('factory')) {
     if (!vehicle || !f.built || f.queue >= 1 || army.length + queued >= D.maxArmy) continue;
+    if (wantStalker && ruinBarracks.some(b => b.queue < 2) && game.credits[1] < COST.stalker + COST[vehicle] * 0.5 + vReserve) continue;   // (the Ashen saving for a Stalker at the jungle Barracks: its War Factories wait as well as its other Barracks, v5.94; starting vehicles at half price had left it 1 Stalker instead of 6)
     if (game.credits[1] >= COST[vehicle] * 0.5 + vReserve + techWait) produce(f, vehicle);   // (half the price in hand, v5.94: since money trickles it's paid as it's built and counts as owed from then on, so the Barracks hold back; waiting for the whole price, its War Factories stood idle 74-92% of the time and the Legion made 2-4 tanks a game)
   }
   if (vehicle && defended && !of('factory').some(f => f.queue > 0)) reserve += COST[vehicle];

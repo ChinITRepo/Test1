@@ -90,7 +90,7 @@ with sync_playwright() as p:
     check(r['forest']['secs'] < r['open']['secs'], 'and kills faster from the trees: %s s vs %s s in the open' % (r['forest']['secs'], r['open']['secs']))
     check(r['stalkerForest'] >= 75 and r['stalkerForest'] > r['soldierForest'] * 2, 'it moves faster in a forest than in the open, 90 instead of 60 since v5.84 (%d vs a Soldier %d in 1 s)' % (r['stalkerForest'], r['soldierForest']))
     check(r['veilMoving'] is True and r['veilStill1s'] is True and r['veilStill'] is True, 'the Veil stays invisible while moving and standing still (since v5.76)')
-    check(r['volley'] >= 180, 'its rocket pair hits a Light Tank for %d (60 each since v5.76, x1.6 vs vehicles)' % r['volley'])
+    check(r['volley'] >= 160, 'its rocket pair hits a Light Tank for %d (60 each since v5.76, x1.4 vs vehicles since v5.94)' % r['volley'])
     check(r['veilAfterFiring'] is False and r['veilLater'] is True, 'firing gives it away for a moment, then it hides again')
     check(r['veilClose'] is True and r['veilHit'] is False and r['veilAfterHit'] is True, 'an enemy right next to it still can\'t see it; taking a hit gives it away for 2 s, then it vanishes again')
     if pics:

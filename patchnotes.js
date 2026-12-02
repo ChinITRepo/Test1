@@ -2,6 +2,14 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.94', date: '2 Dec 2026', title: 'Veils, Extractors and tanks',
+    changes: [
+      'The Veil hits vehicles a little less hard: 1.4 times damage instead of 1.6. It was the strongest unit in the game, and the quickest Extractor-killer.',
+      'The computer now defends its Extractors out in the fields: when one comes under fire, its idle units within 800 come to drive off the raiders (it used to come only if they were close to its buildings).',
+      'The computer builds vehicles more often: its War Factories start one with half the price in hand, as money now trickles in as it\'s built. They used to wait for the whole price and stood idle most of the game, so the Legion built hardly any tanks.',
+    ],
+  },
+  {
     version: '5.93', date: '2 Dec 2026', title: 'Tougher vehicles, tamer bikes',
     changes: [
       'Vehicles were the worst value in the game, so these have more health: Scout Buggy 190 (was 140), Light Tank 600 (350), Heavy Tank 1,300 (1,000), Flame Tank 700 (450), Bulwark 520 (400) and Extractor 400 (300).',

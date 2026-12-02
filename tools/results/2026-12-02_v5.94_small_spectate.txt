@@ -1,0 +1,38 @@
+v5.94 Small spectated test (2 Dec 2026): 10 Legion vs Ashen computer games, Huge, Hard, the first 10 maps of the v5.93 Medium test (seeds from random.seed(593)), 40-minute cap. Game as of the wip v5.94 commit: Veil 1.4x vs vehicles, the computer defends its Extractors in the fields, War Factories start vehicles with half the price (before the Stalker fix that makes Ashen War Factories wait for a Stalker).
+Raw results: reports/batches/2026-12-02_v5.94_small.jsonl. Compare: the same 10 maps in 2026-12-02_v5.93_medium_spectate.txt.
+
+games 10 (errors 0), timeouts at 40 min 1
+wins: {'ashen': 3, 'legion': 6}  median length 28:57
+  legion: income per 10 min median $24774
+  ashen: income per 10 min median $21103
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   rocket     2.11  made 334  lost 263 (78%)  kills 330
+   heli       1.63  made  33  lost  17 (51%)  kills 121
+   soldier    1.47  made 239  lost 189 (79%)  kills 115
+   sniper     1.38  made  96  lost  69 (71%)  kills 154
+   heavy      1.27  made  76  lost  13 (17%)  kills 252
+   mrl        1.00  made  34  lost  22 (64%)  kills 91
+   artillery  0.91  made  38  lost  26 (68%)  kills 46
+   light      0.85  made 117  lost  53 (45%)  kills 236
+   bulwark    0.80  made  71  lost  45 (63%)  kills 140
+   grenadier  0.54  made 109  lost  65 (59%)  kills 28
+   buggy      0.52  made 100  lost  78 (78%)  kills 81
+ ashen:
+   veil       2.12  made  44  lost  31 (70%)  kills 181
+   soldier    1.26  made  50  lost 119 (238%)  kills 34
+   rocket     1.14  made 350  lost 359 (102%)  kills 220
+   flametank  0.94  made  27  lost  20 (74%)  kills 62
+   light      0.81  made 137  lost  84 (61%)  kills 276
+   bike       0.75  made 186  lost 163 (87%)  kills 173
+   artillery  0.70  made  35  lost  28 (80%)  kills 52
+   buggy      0.51  made  95  lost  79 (83%)  kills 97
+   stalker    0.41  made  43  lost  34 (79%)  kills 29
+   flamer     0.04  made   9  lost   5 (55%)  kills 1
+
+tech (games where it came / median time):
+  legion: reactor 8/10 @9:39, satellite 8/10 @11:43, missile 9/10 @9:01, heavy 7/10 @10:56; strikes per game 2.8
+  ashen: reactor 8/10 @9:31, satellite 8/10 @11:45, laser 8/10 @11:38, veil 8/10 @8:00; strikes per game 2.6
+
+Same 10 maps, v5.93 -> v5.94: wins Legion 5 -> 6, Ashen 3 -> 3; tanks made Legion 150 -> 193, Ashen 57 -> 137; Extractors lost Legion 91 -> 99, Ashen 161 -> 147; median length 22:44 -> 28:57.
