@@ -1,0 +1,37 @@
+v5.94 Small spectated test #2 (2 Dec 2026, live v5.94, main 78ca82c): 10 new maps (seeds from random.seed(594)), Huge, Hard, factions alternating, 40-minute cap. Raw: reports/batches/2026-12-02_v5.94_small2.jsonl.
+
+games 10 (errors 0), timeouts at 40 min 2
+wins: {'legion': 5, 'ashen': 3}  median length 10:03
+  legion: income per 10 min median $22007
+  ashen: income per 10 min median $17239
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   heli       2.26  made  38  lost  26 (68%)  kills 217
+   soldier    1.42  made 301  lost 248 (82%)  kills 183
+   rocket     1.40  made 254  lost 229 (90%)  kills 211
+   bulwark    1.08  made  22  lost  12 (54%)  kills 86
+   mrl        1.04  made   9  lost   4 (44%)  kills 19
+   sniper     0.97  made 168  lost 126 (75%)  kills 217
+   heavy      0.86  made  22  lost   5 (22%)  kills 49
+   buggy      0.67  made  66  lost  66 (100%)  kills 76
+   light      0.54  made  48  lost  19 (39%)  kills 91
+   grenadier  0.53  made 150  lost 110 (73%)  kills 56
+   artillery  0.29  made  21  lost  15 (71%)  kills 16
+ ashen:
+   veil       1.51  made  27  lost  18 (66%)  kills 111
+   soldier    1.10  made 281  lost 341 (121%)  kills 154
+   rocket     1.09  made 294  lost 281 (95%)  kills 201
+   flamer     0.68  made  56  lost  50 (89%)  kills 62
+   light      0.67  made  62  lost  43 (69%)  kills 141
+   stalker    0.66  made  69  lost  56 (81%)  kills 75
+   bike       0.64  made 120  lost 101 (84%)  kills 109
+   flametank  0.56  made  22  lost  16 (72%)  kills 45
+   buggy      0.54  made  60  lost  65 (108%)  kills 69
+   artillery  0.31  made  27  lost  21 (77%)  kills 19
+
+tech (games where it came / median time):
+  legion: reactor 6/10 @11:21, satellite 5/10 @14:21, missile 6/10 @8:24, heavy 4/10 @15:49; strikes per game 2.2
+  ashen: reactor 5/10 @8:40, satellite 5/10 @11:34, laser 3/10 @12:13, veil 5/10 @7:47; strikes per game 2.2
+
+5 of 10 games ended by 11 minutes (202726 7 min, 778178 6, 491743 5, 955473 8, 652418 11); in 4 of them Light Tanks killed the HQ; the losers had made 4-15 combat units (one 13 Engineers) and earned about half the winner. v5.93 Medium: 4 of 25 ended by 15 minutes. Replays of 491743 and 778178 went past 12 minutes with both HQs untouched (it depends on how a game goes). Extractors lost Legion 94, Ashen 74; tanks made Legion 70, Ashen 62.
