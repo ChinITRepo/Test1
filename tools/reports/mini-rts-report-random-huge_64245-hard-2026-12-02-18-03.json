@@ -1,0 +1,3537 @@
+{
+ "game": "Mini RTS",
+ "version": "5.94",
+ "saved": "2026-12-02T18:03:20.888Z",
+ "map": "random-huge #64245",
+ "difficulty": "hard",
+ "factions": {
+  "blue": "ashen",
+  "red": "legion"
+ },
+ "sandbox": false,
+ "secondsPlayed": 1878,
+ "result": "The Ashen won (blue)",
+ "stats": {
+  "blue": {
+   "units": 187,
+   "buildings": 26,
+   "walls": 0,
+   "kills": 132,
+   "destroyed": 13,
+   "unitsLost": 137,
+   "buildingsLost": 2,
+   "earned": 85835,
+   "spent": 88792.54675924827,
+   "captured": 5
+  },
+  "red": {
+   "units": 129,
+   "buildings": 27,
+   "walls": 0,
+   "kills": 137,
+   "destroyed": 2,
+   "unitsLost": 132,
+   "buildingsLost": 13,
+   "earned": 50778,
+   "spent": 54154.60000000234,
+   "captured": 5
+  }
+ },
+ "made": {
+  "blue": {
+   "extractor": 14,
+   "soldier": 14,
+   "light": 34,
+   "bike": 22,
+   "engineer": 14,
+   "rocket": 49,
+   "buggy": 12,
+   "stalker": 8,
+   "flamer": 3,
+   "veil": 8,
+   "artillery": 4,
+   "flametank": 5
+  },
+  "red": {
+   "extractor": 25,
+   "rocket": 30,
+   "grenadier": 6,
+   "soldier": 9,
+   "light": 3,
+   "bulwark": 2,
+   "engineer": 23,
+   "buggy": 9,
+   "sniper": 7,
+   "artillery": 3,
+   "mrl": 2,
+   "heli": 9,
+   "heavy": 1
+  }
+ },
+ "built": {
+  "blue": {
+   "refinery": 4,
+   "barracks": 4,
+   "power": 3,
+   "factory": 2,
+   "cannon": 5,
+   "medbay": 1,
+   "radar": 1,
+   "tech": 1,
+   "reactor": 1,
+   "sam": 2,
+   "satellite": 1,
+   "laser": 1
+  },
+  "red": {
+   "refinery": 4,
+   "barracks": 3,
+   "power": 2,
+   "factory": 1,
+   "mg": 6,
+   "medbay": 1,
+   "radar": 1,
+   "missile": 2,
+   "helipad": 4,
+   "tech": 1,
+   "reactor": 1,
+   "satellite": 1
+  }
+ },
+ "lost": {
+  "blue": {
+   "soldier": 13,
+   "buggy": 10,
+   "bike": 17,
+   "light": 16,
+   "engineer": 8,
+   "rocket": 46,
+   "extractor": 7,
+   "cannon": 1,
+   "barracks": 1,
+   "civilian": 4,
+   "stalker": 4,
+   "veil": 4,
+   "flamer": 3,
+   "flametank": 3,
+   "artillery": 2
+  },
+  "red": {
+   "soldier": 14,
+   "buggy": 10,
+   "grenadier": 6,
+   "bulwark": 2,
+   "rocket": 30,
+   "light": 3,
+   "sniper": 7,
+   "engineer": 18,
+   "civilian": 4,
+   "heli": 8,
+   "mrl": 2,
+   "extractor": 24,
+   "artillery": 3,
+   "mg": 6,
+   "heavy": 1,
+   "missile": 1,
+   "helipad": 2,
+   "medbay": 1,
+   "barracks": 1,
+   "power": 1,
+   "hq": 1
+  }
+ },
+ "byUnit": {
+  "blue": {
+   "soldier": {
+    "kills": 8,
+    "killValue": 820,
+    "damageValue": 900
+   },
+   "buggy": {
+    "kills": 6,
+    "killValue": 1400,
+    "damageValue": 1938
+   },
+   "bike": {
+    "kills": 12,
+    "killValue": 4450,
+    "damageValue": 4885
+   },
+   "light": {
+    "kills": 31,
+    "killValue": 10100,
+    "damageValue": 11335
+   },
+   "rocket": {
+    "kills": 24,
+    "killValue": 7670,
+    "damageValue": 13361
+   },
+   "cannon": {
+    "kills": 2,
+    "killValue": 800,
+    "damageValue": 621
+   },
+   "civilian": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 101
+   },
+   "stalker": {
+    "kills": 10,
+    "killValue": 1710,
+    "damageValue": 1610
+   },
+   "sam": {
+    "kills": 8,
+    "killValue": 6400,
+    "damageValue": 4720
+   },
+   "veil": {
+    "kills": 28,
+    "killValue": 7600,
+    "damageValue": 6038
+   },
+   "flamer": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 172
+   },
+   "napalm": {
+    "kills": 10,
+    "killValue": 1660,
+    "damageValue": 3364
+   },
+   "flametank": {
+    "kills": 6,
+    "killValue": 2700,
+    "damageValue": 2416
+   },
+   "artillery": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 114
+   }
+  },
+  "red": {
+   "soldier": {
+    "kills": 9,
+    "killValue": 3500,
+    "damageValue": 1685
+   },
+   "buggy": {
+    "kills": 10,
+    "killValue": 1900,
+    "damageValue": 3052
+   },
+   "rocket": {
+    "kills": 19,
+    "killValue": 8300,
+    "damageValue": 12520
+   },
+   "light": {
+    "kills": 9,
+    "killValue": 2050,
+    "damageValue": 3490
+   },
+   "bulwark": {
+    "kills": 4,
+    "killValue": 1250,
+    "damageValue": 1323
+   },
+   "grenadier": {
+    "kills": 3,
+    "killValue": 400,
+    "damageValue": 686
+   },
+   "mg": {
+    "kills": 2,
+    "killValue": 600,
+    "damageValue": 1138
+   },
+   "sniper": {
+    "kills": 18,
+    "killValue": 2900,
+    "damageValue": 2884
+   },
+   "civilian": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 117
+   },
+   "heli": {
+    "kills": 41,
+    "killValue": 19000,
+    "damageValue": 18553
+   },
+   "missile": {
+    "kills": 17,
+    "killValue": 6200,
+    "damageValue": 4335
+   },
+   "artillery": {
+    "kills": 5,
+    "killValue": 950,
+    "damageValue": 1225
+   },
+   "mrl": {
+    "kills": 1,
+    "killValue": 850,
+    "damageValue": 783
+   },
+   "barrage": {
+    "kills": 1,
+    "killValue": 200,
+    "damageValue": 2971
+   },
+   "heavy": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 425
+   }
+  }
+ },
+ "whoKilled": {
+  "blue": {
+   "soldier": {
+    "soldier": 3,
+    "rocket": 1,
+    "grenadier": 2,
+    "civilian": 2
+   },
+   "buggy": {
+    "buggy": 1,
+    "engineer": 3,
+    "rocket": 2
+   },
+   "bike": {
+    "soldier": 2,
+    "extractor": 3,
+    "mg": 1,
+    "rocket": 2,
+    "heavy": 1,
+    "artillery": 1,
+    "buggy": 1,
+    "helipad": 1
+   },
+   "rocket": {
+    "grenadier": 2,
+    "bulwark": 2,
+    "buggy": 1,
+    "soldier": 4,
+    "light": 2,
+    "rocket": 2,
+    "sniper": 2,
+    "engineer": 4,
+    "extractor": 5
+   },
+   "cannon": {
+    "buggy": 2
+   },
+   "stalker": {
+    "sniper": 1,
+    "buggy": 1,
+    "engineer": 1,
+    "soldier": 3,
+    "civilian": 1,
+    "grenadier": 1,
+    "rocket": 2
+   },
+   "sam": {
+    "heli": 8
+   },
+   "veil": {
+    "mrl": 1,
+    "engineer": 4,
+    "rocket": 10,
+    "extractor": 6,
+    "buggy": 1,
+    "soldier": 1,
+    "artillery": 1,
+    "sniper": 2,
+    "barracks": 1,
+    "hq": 1
+   },
+   "light": {
+    "extractor": 10,
+    "artillery": 1,
+    "rocket": 7,
+    "sniper": 1,
+    "mg": 4,
+    "buggy": 3,
+    "engineer": 1,
+    "missile": 1,
+    "helipad": 1,
+    "medbay": 1,
+    "power": 1
+   },
+   "napalm": {
+    "civilian": 1,
+    "engineer": 5,
+    "rocket": 2,
+    "grenadier": 1,
+    "soldier": 1
+   },
+   "flametank": {
+    "light": 1,
+    "mg": 1,
+    "mrl": 1,
+    "rocket": 2,
+    "sniper": 1
+   }
+  },
+  "red": {
+   "buggy": {
+    "soldier": 2,
+    "buggy": 1,
+    "rocket": 4,
+    "civilian": 1,
+    "stalker": 1,
+    "engineer": 1
+   },
+   "soldier": {
+    "buggy": 2,
+    "bike": 2,
+    "light": 1,
+    "rocket": 2,
+    "extractor": 1,
+    "stalker": 1
+   },
+   "rocket": {
+    "soldier": 2,
+    "rocket": 4,
+    "veil": 1,
+    "flametank": 3,
+    "bike": 6,
+    "artillery": 1,
+    "light": 1,
+    "buggy": 1
+   },
+   "light": {
+    "soldier": 2,
+    "engineer": 3,
+    "bike": 1,
+    "cannon": 1,
+    "extractor": 1,
+    "civilian": 1
+   },
+   "grenadier": {
+    "soldier": 2,
+    "rocket": 1
+   },
+   "bulwark": {
+    "bike": 1,
+    "barracks": 1,
+    "rocket": 1,
+    "extractor": 1
+   },
+   "sniper": {
+    "soldier": 3,
+    "rocket": 13,
+    "civilian": 2
+   },
+   "missile": {
+    "engineer": 1,
+    "rocket": 10,
+    "veil": 2,
+    "buggy": 2,
+    "light": 2
+   },
+   "heli": {
+    "rocket": 8,
+    "light": 11,
+    "bike": 7,
+    "soldier": 1,
+    "flamer": 2,
+    "engineer": 1,
+    "veil": 1,
+    "buggy": 3,
+    "stalker": 2,
+    "artillery": 1,
+    "extractor": 4
+   },
+   "mg": {
+    "engineer": 1,
+    "buggy": 1
+   },
+   "artillery": {
+    "rocket": 2,
+    "engineer": 1,
+    "soldier": 1,
+    "flamer": 1
+   },
+   "mrl": {
+    "light": 1
+   },
+   "barrage": {
+    "rocket": 1
+   }
+  }
+ },
+ "now": {
+  "t": 1878,
+  "blue": {
+   "money": 421,
+   "earned": 85835,
+   "spent": 88793,
+   "army": 48,
+   "armyByType": {
+    "stalker": 4,
+    "soldier": 6,
+    "buggy": 3,
+    "rocket": 3,
+    "bike": 5,
+    "veil": 4,
+    "flametank": 2,
+    "light": 18,
+    "artillery": 2,
+    "engineer": 1
+   },
+   "buildings": 30,
+   "walls": 0,
+   "extractors": 7,
+   "derricks": 2,
+   "ruinsWorking": 3,
+   "ruinsBroken": 0,
+   "turrets": 5
+  },
+  "red": {
+   "money": 2,
+   "earned": 50778,
+   "spent": 54155,
+   "army": 1,
+   "armyByType": {
+    "heli": 1
+   },
+   "buildings": 14,
+   "walls": 0,
+   "extractors": 1,
+   "derricks": 0,
+   "ruinsWorking": 3,
+   "ruinsBroken": 0,
+   "turrets": 1
+  },
+  "enemyWavesSent": 2
+ },
+ "enemyAI": {
+  "wavesSent": 2,
+  "nextWaveSize": 14,
+  "turretsBuilt": 8
+ },
+ "timeline": [
+  {
+   "t": 0,
+   "blue": {
+    "money": 1500,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 1500,
+    "earned": 0,
+    "spent": 0,
+    "army": 0,
+    "armyByType": {},
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 30,
+   "blue": {
+    "money": 615,
+    "earned": 72,
+    "spent": 987,
+    "army": 6,
+    "armyByType": {
+     "soldier": 5,
+     "buggy": 1
+    },
+    "buildings": 4,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 532,
+    "earned": 0,
+    "spent": 998,
+    "army": 6,
+    "armyByType": {
+     "soldier": 5,
+     "buggy": 1
+    },
+    "buildings": 4,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 60,
+   "blue": {
+    "money": 1,
+    "earned": 761,
+    "spent": 2320,
+    "army": 8,
+    "armyByType": {
+     "soldier": 7,
+     "buggy": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 1,
+    "earned": 500,
+    "spent": 2059,
+    "army": 6,
+    "armyByType": {
+     "soldier": 4,
+     "buggy": 1,
+     "rocket": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 90,
+   "blue": {
+    "money": 310,
+    "earned": 1418,
+    "spent": 2698,
+    "army": 8,
+    "armyByType": {
+     "soldier": 7,
+     "buggy": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 0,
+    "earned": 1000,
+    "spent": 2590,
+    "army": 5,
+    "armyByType": {
+     "soldier": 4,
+     "rocket": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 2,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 120,
+   "blue": {
+    "money": 172,
+    "earned": 2500,
+    "spent": 3948,
+    "army": 9,
+    "armyByType": {
+     "soldier": 7,
+     "light": 1,
+     "bike": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 419,
+    "earned": 1819,
+    "spent": 3020,
+    "army": 7,
+    "armyByType": {
+     "soldier": 4,
+     "rocket": 1,
+     "grenadier": 2
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 150,
+   "blue": {
+    "money": 402,
+    "earned": 3500,
+    "spent": 4748,
+    "army": 10,
+    "armyByType": {
+     "soldier": 6,
+     "light": 1,
+     "bike": 3
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 349,
+    "earned": 2648,
+    "spent": 3949,
+    "army": 8,
+    "armyByType": {
+     "soldier": 4,
+     "rocket": 1,
+     "grenadier": 2,
+     "light": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 180,
+   "blue": {
+    "money": 337,
+    "earned": 4730,
+    "spent": 6073,
+    "army": 11,
+    "armyByType": {
+     "soldier": 5,
+     "light": 1,
+     "bike": 3,
+     "engineer": 2
+    },
+    "buildings": 7,
+    "walls": 0,
+    "extractors": 5,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "red": {
+    "money": 160,
+    "earned": 3806,
+    "spent": 5326,
+    "army": 6,
+    "armyByType": {
+     "soldier": 2,
+     "light": 1,
+     "bulwark": 1,
+     "engineer": 1,
+     "buggy": 1
+    },
+    "buildings": 6,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 210,
+   "blue": {
+    "money": 104,
+    "earned": 6274,
+    "spent": 7880,
+    "army": 15,
+    "armyByType": {
+     "soldier": 7,
+     "light": 1,
+     "bike": 3,
+     "engineer": 2,
+     "rocket": 2
+    },
+    "buildings": 9,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 1,
+    "turrets": 1
+   },
+   "red": {
+    "money": 76,
+    "earned": 4946,
+    "spent": 6580,
+    "army": 8,
+    "armyByType": {
+     "soldier": 3,
+     "light": 1,
+     "bulwark": 1,
+     "engineer": 1,
+     "buggy": 1,
+     "grenadier": 1
+    },
+    "buildings": 8,
+    "walls": 0,
+    "extractors": 5,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 240,
+   "blue": {
+    "money": 206,
+    "earned": 7314,
+    "spent": 8848,
+    "army": 16,
+    "armyByType": {
+     "soldier": 6,
+     "light": 1,
+     "bike": 3,
+     "rocket": 3,
+     "engineer": 2,
+     "buggy": 1
+    },
+    "buildings": 10,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 2,
+    "turrets": 1
+   },
+   "red": {
+    "money": 311,
+    "earned": 6401,
+    "spent": 7830,
+    "army": 12,
+    "armyByType": {
+     "soldier": 4,
+     "light": 1,
+     "bulwark": 1,
+     "engineer": 1,
+     "buggy": 1,
+     "grenadier": 3,
+     "rocket": 1
+    },
+    "buildings": 10,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "enemyWavesSent": 1
+  },
+  {
+   "t": 270,
+   "blue": {
+    "money": 154,
+    "earned": 8382,
+    "spent": 9998,
+    "army": 8,
+    "armyByType": {
+     "soldier": 3,
+     "bike": 1,
+     "rocket": 2,
+     "engineer": 1,
+     "buggy": 1
+    },
+    "buildings": 10,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 1,
+    "ruinsBroken": 1,
+    "turrets": 1
+   },
+   "red": {
+    "money": 68,
+    "earned": 8378,
+    "spent": 10080,
+    "army": 11,
+    "armyByType": {
+     "soldier": 3,
+     "light": 2,
+     "engineer": 1,
+     "grenadier": 1,
+     "sniper": 2,
+     "rocket": 1,
+     "bulwark": 1
+    },
+    "buildings": 10,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "enemyWavesSent": 1
+  },
+  {
+   "t": 300,
+   "blue": {
+    "money": 202,
+    "earned": 9000,
+    "spent": 10598,
+    "army": 9,
+    "armyByType": {
+     "soldier": 2,
+     "bike": 1,
+     "rocket": 4,
+     "engineer": 2
+    },
+    "buildings": 10,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 371,
+    "earned": 10561,
+    "spent": 11990,
+    "army": 9,
+    "armyByType": {
+     "engineer": 1,
+     "sniper": 2,
+     "rocket": 1,
+     "light": 2,
+     "bulwark": 1,
+     "buggy": 1,
+     "grenadier": 1
+    },
+    "buildings": 11,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "enemyWavesSent": 1
+  },
+  {
+   "t": 330,
+   "blue": {
+    "money": 466,
+    "earned": 10034,
+    "spent": 11398,
+    "army": 11,
+    "armyByType": {
+     "soldier": 2,
+     "bike": 1,
+     "rocket": 4,
+     "engineer": 4
+    },
+    "buildings": 11,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 127,
+    "earned": 11737,
+    "spent": 13440,
+    "army": 10,
+    "armyByType": {
+     "engineer": 2,
+     "sniper": 2,
+     "rocket": 1,
+     "light": 2,
+     "bulwark": 1,
+     "buggy": 1,
+     "grenadier": 1
+    },
+    "buildings": 13,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 2
+   },
+   "enemyWavesSent": 1
+  },
+  {
+   "t": 360,
+   "blue": {
+    "money": 574,
+    "earned": 11612,
+    "spent": 12898,
+    "army": 14,
+    "armyByType": {
+     "soldier": 2,
+     "bike": 1,
+     "rocket": 4,
+     "engineer": 3,
+     "civilian": 4
+    },
+    "buildings": 16,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 2
+   },
+   "red": {
+    "money": 381,
+    "earned": 12561,
+    "spent": 14040,
+    "army": 15,
+    "armyByType": {
+     "engineer": 2,
+     "sniper": 2,
+     "rocket": 1,
+     "light": 2,
+     "bulwark": 1,
+     "buggy": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "civilian": 4
+    },
+    "buildings": 15,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 390,
+   "blue": {
+    "money": 217,
+    "earned": 13375,
+    "spent": 15048,
+    "army": 9,
+    "armyByType": {
+     "engineer": 2,
+     "rocket": 2,
+     "civilian": 4,
+     "stalker": 1
+    },
+    "buildings": 16,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 566,
+    "earned": 14216,
+    "spent": 15540,
+    "army": 14,
+    "armyByType": {
+     "sniper": 2,
+     "rocket": 1,
+     "light": 2,
+     "bulwark": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "civilian": 4,
+     "engineer": 1,
+     "buggy": 1
+    },
+    "buildings": 19,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 1,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 420,
+   "blue": {
+    "money": 442,
+    "earned": 15220,
+    "spent": 16698,
+    "army": 9,
+    "armyByType": {
+     "engineer": 2,
+     "civilian": 2,
+     "stalker": 2,
+     "rocket": 3
+    },
+    "buildings": 16,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 341,
+    "earned": 15461,
+    "spent": 17040,
+    "army": 12,
+    "armyByType": {
+     "light": 1,
+     "soldier": 1,
+     "civilian": 4,
+     "engineer": 2,
+     "buggy": 1,
+     "artillery": 1,
+     "sniper": 2
+    },
+    "buildings": 19,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 1,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 450,
+   "blue": {
+    "money": 578,
+    "earned": 16976,
+    "spent": 18348,
+    "army": 13,
+    "armyByType": {
+     "engineer": 3,
+     "stalker": 6,
+     "rocket": 3,
+     "flamer": 1
+    },
+    "buildings": 16,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 659,
+    "earned": 16649,
+    "spent": 17940,
+    "army": 14,
+    "armyByType": {
+     "light": 1,
+     "soldier": 1,
+     "civilian": 4,
+     "buggy": 1,
+     "engineer": 3,
+     "artillery": 2,
+     "sniper": 2
+    },
+    "buildings": 20,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 1,
+    "ruinsBroken": 1,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 480,
+   "blue": {
+    "money": 821,
+    "earned": 19175,
+    "spent": 20334,
+    "army": 22,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "rocket": 3,
+     "flamer": 3,
+     "buggy": 2,
+     "soldier": 6
+    },
+    "buildings": 17,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 1,
+    "turrets": 1
+   },
+   "red": {
+    "money": 359,
+    "earned": 17679,
+    "spent": 19300,
+    "army": 17,
+    "armyByType": {
+     "light": 1,
+     "soldier": 2,
+     "civilian": 4,
+     "buggy": 1,
+     "engineer": 3,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 1,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 510,
+   "blue": {
+    "money": 1087,
+    "earned": 21271,
+    "spent": 22194,
+    "army": 25,
+    "armyByType": {
+     "engineer": 4,
+     "stalker": 5,
+     "rocket": 3,
+     "flamer": 3,
+     "buggy": 2,
+     "soldier": 8
+    },
+    "buildings": 20,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 2,
+    "ruinsBroken": 1,
+    "turrets": 1
+   },
+   "red": {
+    "money": 105,
+    "earned": 18395,
+    "spent": 20300,
+    "army": 19,
+    "armyByType": {
+     "light": 1,
+     "soldier": 2,
+     "civilian": 4,
+     "buggy": 1,
+     "engineer": 4,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "heli": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 540,
+   "blue": {
+    "money": 571,
+    "earned": 23174,
+    "spent": 24643,
+    "army": 29,
+    "armyByType": {
+     "engineer": 4,
+     "stalker": 5,
+     "rocket": 6,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 8
+    },
+    "buildings": 22,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 1
+   },
+   "red": {
+    "money": 511,
+    "earned": 19595,
+    "spent": 21124,
+    "army": 12,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 3,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1
+    },
+    "buildings": 22,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 570,
+   "blue": {
+    "money": 312,
+    "earned": 24530,
+    "spent": 26288,
+    "army": 31,
+    "armyByType": {
+     "engineer": 4,
+     "stalker": 5,
+     "rocket": 6,
+     "flamer": 3,
+     "buggy": 4,
+     "soldier": 8,
+     "veil": 1
+    },
+    "buildings": 23,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 2
+   },
+   "red": {
+    "money": 499,
+    "earned": 20329,
+    "spent": 21900,
+    "army": 11,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 2,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1
+    },
+    "buildings": 23,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 600,
+   "blue": {
+    "money": 738,
+    "earned": 25431,
+    "spent": 26793,
+    "army": 30,
+    "armyByType": {
+     "engineer": 3,
+     "stalker": 5,
+     "rocket": 6,
+     "flamer": 3,
+     "buggy": 4,
+     "soldier": 8,
+     "veil": 1
+    },
+    "buildings": 24,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "red": {
+    "money": 275,
+    "earned": 21675,
+    "spent": 23500,
+    "army": 13,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 2,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 2
+    },
+    "buildings": 23,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 630,
+   "blue": {
+    "money": 1296,
+    "earned": 26659,
+    "spent": 27493,
+    "army": 28,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 5,
+     "rocket": 5,
+     "flamer": 3,
+     "buggy": 4,
+     "soldier": 8,
+     "veil": 1
+    },
+    "buildings": 25,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "red": {
+    "money": 980,
+    "earned": 23047,
+    "spent": 24197,
+    "army": 13,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 2,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 2
+    },
+    "buildings": 26,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 660,
+   "blue": {
+    "money": 1219,
+    "earned": 28602,
+    "spent": 29543,
+    "army": 32,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 5,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 8,
+     "rocket": 9,
+     "veil": 1,
+     "light": 1
+    },
+    "buildings": 25,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "red": {
+    "money": 2,
+    "earned": 23895,
+    "spent": 26053,
+    "army": 14,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 2,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 2,
+     "buggy": 1
+    },
+    "buildings": 26,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 690,
+   "blue": {
+    "money": 765,
+    "earned": 30322,
+    "spent": 31747,
+    "army": 32,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 5,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 8,
+     "rocket": 9,
+     "veil": 1,
+     "light": 1
+    },
+    "buildings": 27,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 4
+   },
+   "red": {
+    "money": 885,
+    "earned": 25095,
+    "spent": 26400,
+    "army": 15,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "engineer": 2,
+     "artillery": 2,
+     "sniper": 2,
+     "mrl": 2,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 2,
+     "buggy": 1
+    },
+    "buildings": 26,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 720,
+   "blue": {
+    "money": 818,
+    "earned": 32246,
+    "spent": 33648,
+    "army": 36,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 9,
+     "rocket": 9,
+     "veil": 1,
+     "light": 1,
+     "artillery": 2
+    },
+    "buildings": 27,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 4
+   },
+   "red": {
+    "money": 210,
+    "earned": 26390,
+    "spent": 28400,
+    "army": 17,
+    "armyByType": {
+     "light": 1,
+     "civilian": 1,
+     "artillery": 2,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 1,
+     "buggy": 1,
+     "rocket": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 750,
+   "blue": {
+    "money": 178,
+    "earned": 33471,
+    "spent": 35543,
+    "army": 33,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 9,
+     "rocket": 6,
+     "light": 1,
+     "artillery": 2,
+     "flametank": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 27635,
+    "spent": 29884,
+    "army": 15,
+    "armyByType": {
+     "light": 1,
+     "artillery": 2,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 1,
+     "rocket": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 780,
+   "blue": {
+    "money": 258,
+    "earned": 34671,
+    "spent": 36693,
+    "army": 35,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 9,
+     "rocket": 8,
+     "artillery": 2,
+     "flametank": 1,
+     "veil": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 589,
+    "earned": 28609,
+    "spent": 30300,
+    "army": 16,
+    "armyByType": {
+     "light": 1,
+     "artillery": 2,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 2,
+     "rocket": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 810,
+   "blue": {
+    "money": 1,
+    "earned": 35936,
+    "spent": 38245,
+    "army": 36,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "flamer": 3,
+     "buggy": 3,
+     "soldier": 9,
+     "rocket": 8,
+     "artillery": 2,
+     "flametank": 1,
+     "veil": 1,
+     "light": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 105,
+    "earned": 28895,
+    "spent": 31100,
+    "army": 17,
+    "armyByType": {
+     "light": 1,
+     "artillery": 2,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 3,
+     "rocket": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 840,
+   "blue": {
+    "money": 145,
+    "earned": 36948,
+    "spent": 39143,
+    "army": 38,
+    "armyByType": {
+     "engineer": 2,
+     "stalker": 6,
+     "flamer": 3,
+     "soldier": 9,
+     "buggy": 2,
+     "rocket": 8,
+     "artillery": 2,
+     "flametank": 2,
+     "veil": 1,
+     "light": 1,
+     "bike": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 566,
+    "earned": 29926,
+    "spent": 31700,
+    "army": 20,
+    "armyByType": {
+     "light": 1,
+     "artillery": 2,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 3,
+     "rocket": 5
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 870,
+   "blue": {
+    "money": 89,
+    "earned": 38062,
+    "spent": 40343,
+    "army": 39,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 3,
+     "soldier": 9,
+     "buggy": 2,
+     "engineer": 1,
+     "rocket": 8,
+     "artillery": 2,
+     "flametank": 2,
+     "veil": 1,
+     "bike": 5
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 369,
+    "earned": 31249,
+    "spent": 33250,
+    "army": 19,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "engineer": 4,
+     "mrl": 1,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 4,
+     "rocket": 5
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 900,
+   "blue": {
+    "money": 16,
+    "earned": 38909,
+    "spent": 41293,
+    "army": 34,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 2,
+     "engineer": 1,
+     "rocket": 9,
+     "artillery": 2,
+     "flametank": 1,
+     "bike": 3,
+     "veil": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 984,
+    "earned": 32184,
+    "spent": 33600,
+    "army": 18,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "engineer": 4,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 4,
+     "rocket": 5
+    },
+    "buildings": 27,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 930,
+   "blue": {
+    "money": 58,
+    "earned": 40171,
+    "spent": 42543,
+    "army": 29,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 3,
+     "engineer": 1,
+     "rocket": 4,
+     "artillery": 2,
+     "bike": 2,
+     "veil": 1,
+     "light": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 623,
+    "earned": 32973,
+    "spent": 34780,
+    "army": 17,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "grenadier": 1,
+     "soldier": 1,
+     "heli": 4,
+     "engineer": 3,
+     "rocket": 5
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 960,
+   "blue": {
+    "money": 388,
+    "earned": 40871,
+    "spent": 42943,
+    "army": 31,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 3,
+     "engineer": 1,
+     "rocket": 6,
+     "artillery": 2,
+     "bike": 2,
+     "veil": 1,
+     "light": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 133,
+    "earned": 33473,
+    "spent": 35800,
+    "army": 16,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "grenadier": 1,
+     "soldier": 2,
+     "engineer": 3,
+     "rocket": 6,
+     "buggy": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 990,
+   "blue": {
+    "money": 1,
+    "earned": 42071,
+    "spent": 44560,
+    "army": 33,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 3,
+     "engineer": 2,
+     "rocket": 6,
+     "artillery": 2,
+     "bike": 2,
+     "veil": 1,
+     "light": 1,
+     "flametank": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 219,
+    "earned": 34529,
+    "spent": 36800,
+    "army": 20,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "grenadier": 1,
+     "soldier": 2,
+     "engineer": 5,
+     "rocket": 8,
+     "buggy": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1020,
+   "blue": {
+    "money": 1,
+    "earned": 43271,
+    "spent": 45790,
+    "army": 35,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 2,
+     "engineer": 2,
+     "rocket": 6,
+     "artillery": 2,
+     "bike": 4,
+     "veil": 1,
+     "light": 1,
+     "flametank": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 762,
+    "earned": 35842,
+    "spent": 37600,
+    "army": 20,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "grenadier": 1,
+     "soldier": 2,
+     "engineer": 5,
+     "rocket": 8,
+     "heli": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1050,
+   "blue": {
+    "money": 328,
+    "earned": 44471,
+    "spent": 46693,
+    "army": 36,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 2,
+     "engineer": 1,
+     "rocket": 6,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 2,
+     "light": 1,
+     "flametank": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 29,
+    "earned": 36979,
+    "spent": 39500,
+    "army": 16,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 2,
+     "grenadier": 1,
+     "soldier": 2,
+     "rocket": 7,
+     "heli": 2,
+     "heavy": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1080,
+   "blue": {
+    "money": 74,
+    "earned": 45337,
+    "spent": 47843,
+    "army": 39,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 2,
+     "soldier": 7,
+     "buggy": 2,
+     "engineer": 1,
+     "rocket": 8,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 3,
+     "light": 1,
+     "flametank": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 139,
+    "earned": 38119,
+    "spent": 40560,
+    "army": 21,
+    "armyByType": {
+     "artillery": 2,
+     "sniper": 2,
+     "grenadier": 2,
+     "soldier": 4,
+     "rocket": 7,
+     "heli": 2,
+     "heavy": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 1,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1110,
+   "blue": {
+    "money": 36,
+    "earned": 46719,
+    "spent": 49293,
+    "army": 38,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 1,
+     "soldier": 7,
+     "buggy": 2,
+     "rocket": 9,
+     "artillery": 2,
+     "bike": 4,
+     "veil": 3,
+     "light": 2,
+     "flametank": 2
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 70,
+    "earned": 38420,
+    "spent": 40960,
+    "army": 15,
+    "armyByType": {
+     "artillery": 1,
+     "sniper": 1,
+     "grenadier": 2,
+     "soldier": 3,
+     "rocket": 4,
+     "heli": 2,
+     "heavy": 1,
+     "engineer": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1140,
+   "blue": {
+    "money": 2,
+    "earned": 48184,
+    "spent": 50822,
+    "army": 32,
+    "armyByType": {
+     "stalker": 6,
+     "flamer": 1,
+     "soldier": 7,
+     "buggy": 3,
+     "rocket": 5,
+     "artillery": 2,
+     "bike": 3,
+     "veil": 2,
+     "light": 2,
+     "flametank": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 181,
+    "earned": 39408,
+    "spent": 41867,
+    "army": 12,
+    "armyByType": {
+     "artillery": 1,
+     "grenadier": 2,
+     "soldier": 3,
+     "rocket": 2,
+     "heli": 2,
+     "heavy": 1,
+     "engineer": 1
+    },
+    "buildings": 27,
+    "walls": 0,
+    "extractors": 5,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 4
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1170,
+   "blue": {
+    "money": 138,
+    "earned": 49361,
+    "spent": 51893,
+    "army": 30,
+    "armyByType": {
+     "stalker": 6,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 2,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 2,
+     "light": 2,
+     "flametank": 2
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 40420,
+    "spent": 43089,
+    "army": 14,
+    "armyByType": {
+     "grenadier": 2,
+     "soldier": 3,
+     "rocket": 5,
+     "heli": 2,
+     "engineer": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1200,
+   "blue": {
+    "money": 418,
+    "earned": 50761,
+    "spent": 53043,
+    "army": 32,
+    "armyByType": {
+     "stalker": 6,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 4,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "light": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 40420,
+    "spent": 43119,
+    "army": 13,
+    "armyByType": {
+     "grenadier": 2,
+     "soldier": 3,
+     "rocket": 5,
+     "heli": 2,
+     "engineer": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1230,
+   "blue": {
+    "money": 175,
+    "earned": 52188,
+    "spent": 54743,
+    "army": 32,
+    "armyByType": {
+     "stalker": 6,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 4,
+     "artillery": 2,
+     "bike": 4,
+     "veil": 3,
+     "flametank": 2,
+     "light": 3
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 140,
+    "earned": 40920,
+    "spent": 43510,
+    "army": 12,
+    "armyByType": {
+     "grenadier": 2,
+     "soldier": 3,
+     "rocket": 5,
+     "heli": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1260,
+   "blue": {
+    "money": 606,
+    "earned": 53689,
+    "spent": 55843,
+    "army": 32,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 4,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "light": 3,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 192,
+    "earned": 41877,
+    "spent": 44445,
+    "army": 13,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 9,
+     "heli": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1290,
+   "blue": {
+    "money": 495,
+    "earned": 55248,
+    "spent": 57543,
+    "army": 33,
+    "armyByType": {
+     "stalker": 3,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 4,
+     "artillery": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "light": 5,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 173,
+    "earned": 42911,
+    "spent": 45528,
+    "army": 16,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 12,
+     "heli": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1320,
+   "blue": {
+    "money": 486,
+    "earned": 56720,
+    "spent": 59054,
+    "army": 33,
+    "armyByType": {
+     "stalker": 3,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 4,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "light": 6,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 80,
+    "earned": 43920,
+    "spent": 46660,
+    "army": 19,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 10,
+     "heli": 2,
+     "sniper": 3,
+     "engineer": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1350,
+   "blue": {
+    "money": 318,
+    "earned": 58261,
+    "spent": 60793,
+    "army": 34,
+    "armyByType": {
+     "stalker": 3,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 4,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "light": 5,
+     "engineer": 1,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 44420,
+    "spent": 47269,
+    "army": 11,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 4,
+     "heli": 2,
+     "sniper": 2,
+     "engineer": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 4,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1380,
+   "blue": {
+    "money": 700,
+    "earned": 59663,
+    "spent": 61843,
+    "army": 30,
+    "armyByType": {
+     "stalker": 3,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 4,
+     "bike": 5,
+     "veil": 2,
+     "flametank": 2,
+     "engineer": 1,
+     "light": 2,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 207,
+    "earned": 45388,
+    "spent": 48061,
+    "army": 8,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 2,
+     "engineer": 1
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 4,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1410,
+   "blue": {
+    "money": 928,
+    "earned": 61061,
+    "spent": 63043,
+    "army": 29,
+    "armyByType": {
+     "stalker": 3,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 3,
+     "bike": 5,
+     "veil": 2,
+     "flametank": 2,
+     "engineer": 1,
+     "light": 3,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 0,
+    "earned": 45420,
+    "spent": 48330,
+    "army": 8,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 2
+    },
+    "buildings": 28,
+    "walls": 0,
+    "extractors": 4,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1440,
+   "blue": {
+    "money": 436,
+    "earned": 62039,
+    "spent": 64543,
+    "army": 30,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 2,
+     "bike": 5,
+     "veil": 2,
+     "flametank": 2,
+     "engineer": 1,
+     "light": 4,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 0,
+    "earned": 45420,
+    "spent": 48360,
+    "army": 7,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1470,
+   "blue": {
+    "money": 569,
+    "earned": 64142,
+    "spent": 66543,
+    "army": 33,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "engineer": 2,
+     "light": 5,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 45928,
+    "spent": 48897,
+    "army": 7,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 4,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1500,
+   "blue": {
+    "money": 168,
+    "earned": 65761,
+    "spent": 68593,
+    "army": 35,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "engineer": 2,
+     "light": 7,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 45928,
+    "spent": 48927,
+    "army": 7,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 4,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1530,
+   "blue": {
+    "money": 596,
+    "earned": 66826,
+    "spent": 69260,
+    "army": 36,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "engineer": 2,
+     "light": 7,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 2,
+    "earned": 46428,
+    "spent": 49456,
+    "army": 7,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 5,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1560,
+   "blue": {
+    "money": 562,
+    "earned": 69045,
+    "spent": 71543,
+    "army": 39,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 2,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "engineer": 2,
+     "light": 10,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 0,
+    "earned": 46553,
+    "spent": 49613,
+    "army": 7,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1590,
+   "blue": {
+    "money": 262,
+    "earned": 70646,
+    "spent": 73474,
+    "army": 42,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 3,
+     "bike": 5,
+     "veil": 3,
+     "flametank": 2,
+     "engineer": 2,
+     "light": 12,
+     "artillery": 2
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 65,
+    "earned": 47635,
+    "spent": 50660,
+    "army": 8,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "buggy": 2
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1620,
+   "blue": {
+    "money": 425,
+    "earned": 72098,
+    "spent": 74793,
+    "army": 45,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 6,
+     "bike": 6,
+     "veil": 3,
+     "flametank": 2,
+     "light": 12,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 137,
+    "earned": 48191,
+    "spent": 51174,
+    "army": 9,
+    "armyByType": {
+     "grenadier": 1,
+     "soldier": 1,
+     "rocket": 3,
+     "heli": 1,
+     "buggy": 3
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1650,
+   "blue": {
+    "money": 218,
+    "earned": 73761,
+    "spent": 76693,
+    "army": 46,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 6,
+     "bike": 6,
+     "veil": 3,
+     "flametank": 2,
+     "light": 14,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 68,
+    "earned": 48928,
+    "spent": 52010,
+    "army": 8,
+    "armyByType": {
+     "heli": 1,
+     "rocket": 2,
+     "buggy": 4,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 6,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1680,
+   "blue": {
+    "money": 492,
+    "earned": 75952,
+    "spent": 78640,
+    "army": 48,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 2,
+     "rocket": 7,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 14,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 52,
+    "earned": 49232,
+    "spent": 52360,
+    "army": 8,
+    "armyByType": {
+     "heli": 1,
+     "rocket": 2,
+     "buggy": 4,
+     "engineer": 1
+    },
+    "buildings": 29,
+    "walls": 0,
+    "extractors": 3,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 6
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1710,
+   "blue": {
+    "money": 447,
+    "earned": 77350,
+    "spent": 80113,
+    "army": 47,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 3,
+     "rocket": 4,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 15,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 49428,
+    "spent": 52637,
+    "army": 4,
+    "armyByType": {
+     "heli": 1,
+     "rocket": 2,
+     "buggy": 1
+    },
+    "buildings": 26,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1740,
+   "blue": {
+    "money": 592,
+    "earned": 78945,
+    "spent": 81593,
+    "army": 46,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 4,
+     "rocket": 4,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 13,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 0,
+    "earned": 50028,
+    "spent": 53268,
+    "army": 1,
+    "armyByType": {
+     "heli": 1
+    },
+    "buildings": 22,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1770,
+   "blue": {
+    "money": 388,
+    "earned": 80861,
+    "spent": 83743,
+    "army": 46,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 4,
+     "rocket": 4,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 13,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 50028,
+    "spent": 53297,
+    "army": 1,
+    "armyByType": {
+     "heli": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1800,
+   "blue": {
+    "money": 606,
+    "earned": 82091,
+    "spent": 84785,
+    "army": 47,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 4,
+     "rocket": 4,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 14,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 50028,
+    "spent": 53327,
+    "army": 1,
+    "armyByType": {
+     "heli": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1830,
+   "blue": {
+    "money": 641,
+    "earned": 83604,
+    "spent": 86293,
+    "army": 49,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 4,
+     "rocket": 4,
+     "bike": 6,
+     "veil": 4,
+     "flametank": 2,
+     "light": 16,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 1,
+    "earned": 50028,
+    "spent": 53357,
+    "army": 1,
+    "armyByType": {
+     "heli": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  },
+  {
+   "t": 1860,
+   "blue": {
+    "money": 417,
+    "earned": 85050,
+    "spent": 87993,
+    "army": 49,
+    "armyByType": {
+     "stalker": 4,
+     "soldier": 6,
+     "buggy": 4,
+     "rocket": 3,
+     "bike": 5,
+     "veil": 4,
+     "flametank": 2,
+     "light": 18,
+     "artillery": 2,
+     "engineer": 1
+    },
+    "buildings": 30,
+    "walls": 0,
+    "extractors": 7,
+    "derricks": 2,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "red": {
+    "money": 0,
+    "earned": 50528,
+    "spent": 53888,
+    "army": 1,
+    "armyByType": {
+     "heli": 1
+    },
+    "buildings": 21,
+    "walls": 0,
+    "extractors": 2,
+    "derricks": 0,
+    "ruinsWorking": 3,
+    "ruinsBroken": 0,
+    "turrets": 3
+   },
+   "enemyWavesSent": 2
+  }
+ ],
+ "spectated": true
+}
