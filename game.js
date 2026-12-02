@@ -307,7 +307,7 @@ const STATS = {
   buggy:     { hp: 190, speed: 119, r: 13, sight: 220, range: 110, dmg: 4,  cooldown: 0.25 },   // (v5.93, your call: health 140 -> 190, about +30%: vehicles were the worst value per $1)
   bulwark:   { hp: 520, speed: 85, r: 16, sight: 190, range: 120, dmg: 4, cooldown: 0.25, tank: true, carry: 5 },   // (v5.79, your call: health 500 -> 400, damage 5 -> 4 a shot, the Buggy's) // Bulwark (v5.73, the Legion's, your design; speed 85 and $700 since v5.74, were 62 and $650: faster than a Light Tank, your call): an armoured carrier for 5 infantry, a light machine gun like the Buggy's, crushes infantry (tank armour)   // (v5.93, your call: health 400 -> 520, about +30%: vehicles were the worst value per $1)
   stalker:   { hp: 55,  speed: 60, r: 9,  sight: 180, range: 140, dmg: 22, cooldown: 1.4, vsVehicle: 0.3, vsBuilding: 0.3 },   // Stalker (v5.75, the Ashen's, your pick): a forest hunter with a silenced rifle; in a forest it stays hidden even when firing, moves at full speed, sees normally and does +50% damage
-  veil:      { hp: 300, speed: 90, r: 14, sight: 210, range: 170, dmg: 60, cooldown: 4, rocket: true, rockets: 2, reveal: 2, vsVehicle: 1.6, vsHeavy: 1.6, vsBuilding: 1, vsInfantry: 0.3 },   // Veil (v5.75, the Ashen's, your pick): an ambush truck under camouflage netting; hidden once still for 2 s or in a forest; a big pair of anti-tank rockets, then a long reload
+  veil:      { hp: 300, speed: 90, r: 14, sight: 210, range: 170, dmg: 60, cooldown: 4, rocket: true, rockets: 2, reveal: 2, vsVehicle: 1.4, vsHeavy: 1.4, vsBuilding: 1, vsInfantry: 0.3 },   // Veil (v5.75, the Ashen's, your pick): an ambush truck under camouflage netting; hidden once still for 2 s or in a forest; a big pair of anti-tank rockets, then a long reload   // (v5.94, your call: 1.6x -> 1.4x vs vehicles; it was the best Ashen unit, 1.78-1.88 per $1, and killed Extractors fastest)
   bike:      { hp: 120, speed: 132, r: 11, sight: 210, range: 135, dmg: 22, cooldown: 2.4, rocket: true, rockets: 2, vsVehicle: 1, vsHeavy: 1, vsBuilding: 1.5, vsInfantry: 0.35 },   // Rocket Bike (v5.74, the Ashen's, your idea): a fast motorbike with a light rocket pod each side; fires both at once, vehicles first; rides through forests; no anti-air   // (speed 95 until v5.62, +25%) // fast, machine gun (damage 5 until v5.41)   // (v5.93, your call: too strong; 2x vs vehicles and 1.6x vs Heavy Tanks -> plain damage to every vehicle (1.5x / 1.2x for a moment first), and 0.5x vs infantry -> 0.35x (2 bikes beat 5 Soldiers every time; now the Soldiers win, losing 3); health stays 120 (it went to 140 and back the same day))
   light:     { hp: 600, speed: 75, r: 15, sight: 200, range: 130, dmg: 30, cooldown: 1.5, tank: true },   // (speed 60 until v5.62, +25%) // light tank: all-rounder   // (v5.93, your call: health 350 -> 450, about +30%: vehicles were the worst value per $1; then 600, your call)
   heavy:     { hp: 1300, speed: 50, r: 19, sight: 210, range: 140, dmg: 60, cooldown: 2.0, tank: true },   // (speed 40 until v5.62, +25%) // heavy tank: slow, very tough   // (v5.93, your call: health 1000 -> 1300, about +30%: vehicles were the worst value per $1)
@@ -3401,17 +3401,23 @@ function defendBuildings() {
     const foe = byId(b.hitBy);
     if (foe && foe.hp > 0 && foe.team !== b.team) alarms.push({ b, foe, hit: true });
   }
+  // (v5.94, your call) the computer's Extractors under fire raise the alarm too: its units come to drive off the raiders (it lost 32 of 34 in one game)
+  for (const x of game.ents) {
+    if (x.type !== 'extractor' || !aiSide(x.team) || !x.hitAt || game.time - x.hitAt > 2) continue;
+    const foe = byId(x.hitBy);
+    if (foe && foe.hp > 0 && foe.team !== x.team && foe.team !== NEUTRAL) alarms.push({ b: x, foe, hit: true, field: true });
+  }
   // enemy fighters walking into your base (close to one of your buildings) raise the alarm too, before they start shooting
   for (const foe of game.ents) {
     if (!isCombat(foe) || alarms.some(a => a.foe === foe)) continue;
     const b = game.ents.find(b => isBuilding(b) && b.team !== foe.team && b.team !== NEUTRAL && !isWallType(b.type) && b.built && Math.hypot(b.x - foe.x, b.y - foe.y) < 250);
     if (b && visibleAt(foe.x, foe.y, b.team) && !hiddenFrom(foe, b.team) && clearShot(b.x, b.y, foe.x, foe.y)) alarms.push({ b, foe });   // (not from behind a mountain or cliff, v5.93: your report, Legion 2)
   }
-  for (const { b, foe, hit } of alarms) {
+  for (const { b, foe, hit, field } of alarms) {
     for (const u of game.ents) {
       // anyone busy within 300 comes; units standing idle within 500
       const d = Math.hypot(u.x - b.x, u.y - b.y);
-      if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : 500)) continue;   // (was 450 / 1000: units ran too far to help)
+      if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : field ? 800 : 500)) continue;   // (an Extractor out in the fields: idle units come from further, v5.94)   // (was 450 / 1000: units ran too far to help)
       if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest') && d > 300) continue;
       if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (off to the Medbay nearly dead: let it go, v5.78)
       if (!u.order && holdsGround(u) && d > rangeOf(u) + 60) continue;   // snipers and units on high ground stay put unless the fight is right there   // they hold their post unless the fight is right there
@@ -3751,7 +3757,7 @@ function runAIInner(dt) {
   const techWait = !defended ? 0 : wantReactor && reactorDue ? COST.reactor : wantSatellite && satelliteDue ? COST.satellite : 0;
   for (const f of of('factory')) {
     if (!vehicle || !f.built || f.queue >= 1 || army.length + queued >= D.maxArmy) continue;
-    if (game.credits[1] >= COST[vehicle] + vReserve + techWait) produce(f, vehicle);
+    if (game.credits[1] >= COST[vehicle] * 0.5 + vReserve + techWait) produce(f, vehicle);   // (half the price in hand, v5.94: since money trickles it's paid as it's built and counts as owed from then on, so the Barracks hold back; waiting for the whole price, its War Factories stood idle 74-92% of the time and the Legion made 2-4 tanks a game)
   }
   if (vehicle && defended && !of('factory').some(f => f.queue > 0)) reserve += COST[vehicle];
   aiHelis(D);
