@@ -2,9 +2,10 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '5.93', date: '2 Dec 2026', title: 'Tougher vehicles',
+    version: '5.93', date: '2 Dec 2026', title: 'Tougher vehicles, tamer bikes',
     changes: [
-      'Vehicles were the worst value in the game, so these have about 30% more health: Scout Buggy 190 (was 140), Rocket Bike 140 (120), Light Tank 450 (350), Heavy Tank 1,300 (1,000), Flame Tank 580 (450), Bulwark 520 (400) and Extractor 400 (300).',
+      'Vehicles were the worst value in the game, so these have about 30% more health: Scout Buggy 190 (was 140), Light Tank 450 (350), Heavy Tank 1,300 (1,000), Flame Tank 580 (450), Bulwark 520 (400) and Extractor 400 (300).',
+      'Rocket Bikes were too strong against vehicles: their rockets now do 1.5 times damage to vehicles (was double) and 1.2 times to Heavy Tanks (was 1.6). One bike now takes about 15 seconds to destroy a Light Tank instead of 7.6.',
       'The Veil, Artillery, Rocket Launcher, Settler and Attack Helicopter are unchanged.',
     ],
   },
