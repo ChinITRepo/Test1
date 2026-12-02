@@ -36,3 +36,40 @@ tech (games where it came / median time):
   ashen: reactor 8/10 @9:31, satellite 8/10 @11:45, laser 8/10 @11:38, veil 8/10 @8:00; strikes per game 2.6
 
 Same 10 maps, v5.93 -> v5.94: wins Legion 5 -> 6, Ashen 3 -> 3; tanks made Legion 150 -> 193, Ashen 57 -> 137; Extractors lost Legion 91 -> 99, Ashen 161 -> 147; median length 22:44 -> 28:57.
+
+=== Second run with field guards (final v5.94; same 10 maps; reports/batches/2026-12-02_v5.94b_small.jsonl):
+games 10 (errors 0), timeouts at 40 min 3
+wins: {'legion': 4, 'ashen': 3}  median length 24:21
+  legion: income per 10 min median $23953
+  ashen: income per 10 min median $22145
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   heli       2.93  made  32  lost  17 (53%)  kills 221
+   heavy      2.49  made  61  lost  10 (16%)  kills 388
+   soldier    1.67  made 276  lost 190 (68%)  kills 153
+   rocket     1.60  made 381  lost 337 (88%)  kills 338
+   sniper     1.49  made 141  lost 111 (78%)  kills 260
+   light      1.24  made  87  lost  35 (40%)  kills 245
+   bulwark    0.91  made  53  lost  29 (54%)  kills 140
+   grenadier  0.79  made 149  lost  83 (55%)  kills 66
+   buggy      0.76  made 146  lost 125 (85%)  kills 155
+   mrl        0.54  made  33  lost  22 (66%)  kills 77
+   artillery  0.37  made  42  lost  28 (66%)  kills 30
+ ashen:
+   veil       1.88  made  46  lost  32 (69%)  kills 192
+   soldier    1.43  made 149  lost 238 (159%)  kills 101
+   rocket     0.91  made 530  lost 503 (94%)  kills 271
+   bike       0.86  made 135  lost 115 (85%)  kills 149
+   light      0.85  made 108  lost  52 (48%)  kills 251
+   buggy      0.67  made  71  lost  72 (101%)  kills 83
+   artillery  0.48  made  42  lost  34 (80%)  kills 37
+   flametank  0.47  made  39  lost  31 (79%)  kills 61
+   stalker    0.42  made 105  lost  88 (83%)  kills 65
+   flamer     0.39  made  45  lost  42 (93%)  kills 21
+
+tech (games where it came / median time):
+  legion: reactor 9/10 @9:47, satellite 8/10 @12:13, missile 8/10 @7:53, heavy 8/10 @13:26; strikes per game 3.4
+  ashen: reactor 8/10 @8:58, satellite 7/10 @11:30, laser 6/10 @10:55, veil 8/10 @7:34; strikes per game 2.9
+
+Same 10 maps: Extractors lost Legion/Ashen v5.93 91/161, v5.94 without field guards 99/147, with field guards 138/112; tanks 150/57, 193/137, 148/108; wins Legion-Ashen 5-3, 6-3, 4-3 (3 unfinished); income per 10 min Legion/Ashen $26.6k/$21.1k, $24.8k/$21.1k, $24.0k/$22.1k. Field guards: no clear change in total Extractor losses in 10 games.

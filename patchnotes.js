@@ -5,7 +5,7 @@ const PATCH_NOTES = [
     version: '5.94', date: '2 Dec 2026', title: 'Veils, Extractors and tanks',
     changes: [
       'The Veil hits vehicles a little less hard: 1.4 times damage instead of 1.6. It was the strongest unit in the game, and the quickest Extractor-killer.',
-      'The computer now defends its Extractors out in the fields: when one comes under fire, its idle units within 800 come to drive off the raiders (it used to come only if they were close to its buildings).',
+      'The computer now defends its Extractors out in the fields: when one comes under fire, its idle units within 800 come to drive off the raiders, and it posts guards at that spot (3 on Hard, 2 on Normal) from its next new units, until 5 minutes after the last attack.',
       'The computer builds vehicles more often: its War Factories start one with half the price in hand, as money now trickles in as it\'s built. They used to wait for the whole price and stood idle most of the game, so the Legion built hardly any tanks.',
     ],
   },
