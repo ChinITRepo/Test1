@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.97', date: '2 Dec 2026', title: 'The computer keeps attacking',
+    changes: [
+      'When a wave is due but too few units are free, the computer takes units off its standing jobs, least important first: outposts, forest posts, hills, Oil Derrick guards, Extractor field guards, then entrance guards (2 always stay, and the HQ guards never go). These jobs used to soak up its whole army, so on Hard the Legion stopped attacking after its first few waves.',
+      'After the first 6 minutes, the computer\'s Engineers only go out to capture ruins and Oil Derricks with at least 2 escorts close by. Without them, they wait back at base instead of walking out alone.',
+    ],
+  },
+  {
     version: '5.96', date: '2 Dec 2026', title: 'Continue, Watch again, fewer early Engineers',
     changes: [
       'Continue: your game is saved on your phone every 10 seconds, when you switch away or close the app, and when you exit to the menu. The main menu (and a mission\'s briefing) then shows Continue, which picks it up where you left off: skirmish, campaign or spectating. A finished game isn\'t kept.',

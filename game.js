@@ -3065,6 +3065,8 @@ function insideWalls(x, y, size) {
 // Dear buildings that make no units go deep in the base (v5.88, your call): the Tech Centre, Nuclear Reactor and Satellite Radar
 // don't need to be near the fighting, so the computer tries spots all over its build area and takes the one furthest from its
 // ways in and from the enemy (inside its walls if it has them). If none fits, aiPlace carries on as usual.
+const PECKING_ORDER = ['outpost', 'forest', 'hill', 'garrison', 'fieldguard', 'guard'];   // computer: which standing jobs give up units to a wave first
+const ENGINEER_ESCORTS = 2, ESCORT_NEAR = 220;   // computer, after 6:00: a capture Engineer waits until this many escorts are this close
 const EARLY_ENG_BUILD = 3, EARLY_ENG_REPAIR = 1, EARLY_ENG_UNTIL = 360;   // computer: Engineers it may train before 6:00, for buildings and for repairs
 const AI_DEEP = ['tech', 'reactor', 'satellite'];
 function aiDeepScore(x, y, ents, foe) {
@@ -3801,6 +3803,21 @@ function runAIInner(dt) {
     if (en.retake) {
       const t = retake.sort((a, b) => Math.hypot(a.x - en.x, a.y - en.y) - Math.hypot(b.x - en.x, b.y - en.y))[0];
       if (!t) { en.retake = false; continue; }
+      // (v5.97, your call) after the first 6 minutes a capture Engineer only goes with at least 2 escorts near it; otherwise it waits
+      // where it is. Engineers walking out alone to ruins and Oil Derricks were dying all game (the Legion lost 18 of 23 in one game).
+      if (D.label !== 'Mission' && game.time >= EARLY_ENG_UNTIL) {
+        const near = army.filter(u => (u.role === 'guard' || !u.role) && !u.air && u.type !== 'engineer' && Math.hypot(u.x - en.x, u.y - en.y) < ESCORT_NEAR).length;
+        const pool = army.filter(u => (u.role === 'guard' || !u.role) && !u.air && u.type !== 'engineer').length;
+        if (near < ENGINEER_ESCORTS) {
+          if (en.order && en.order.type === 'capture') en.order = null;
+          if (Math.hypot(en.x - hq.x, en.y - hq.y) > 300 && !en.order) { const rp = aiRally(hq); en.order = { type: 'move', x: (hq.x + rp.x) / 2, y: (hq.y + rp.y) / 2 }; }   // (out on its own: back towards home to wait, not standing in the open)
+          en.waitingEscort = true;
+          if (pool >= ENGINEER_ESCORTS) for (const u of army.filter(u => (u.role === 'guard' || !u.role) && !u.air && u.type !== 'engineer').sort((a, b) => Math.hypot(a.x - en.x, a.y - en.y) - Math.hypot(b.x - en.x, b.y - en.y)).slice(0, ENGINEER_ESCORTS))
+            if (!u.order || u.order.type === 'move') { u.order = { type: 'move', x: en.x + (Math.random() - 0.5) * 50, y: en.y + (Math.random() - 0.5) * 50 }; }   // (call the nearest two over)
+          continue;
+        }
+        en.waitingEscort = false;
+      }
       if (!en.order || en.order.target !== t.id) { en.order = { type: 'capture', target: t.id }; ai.retakeWatch = (ai.retakeWatch || []).filter(w => w.en !== en.id); ai.retakeWatch.push({ en: en.id, t: t.id }); }
       for (const u of army) if (u.order && u.order.type === 'attack' && u.order.target === t.id) u.order = null;   // stop shooting what it's taking back
       // escort: up to four home units clear the way just ahead of it
@@ -3965,7 +3982,25 @@ function runAIInner(dt) {
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
   const riders = gathered.reduce((n, u) => n + (u.cargo && u.cargo.length ? u.cargo.length : 0), 0), gatheredN = gathered.length + riders;   // (infantry riding in Bulwarks count, v5.78)
   const fullWave = Math.max(D.minWave, Math.min(ai.waveSize, army.length + riders - D.guard));
-  const enough = gatheredN >= fullWave || (gatheredN >= D.minWave && game.time >= (ai.nextWave || 0) + (D.waveWait || 0));
+  let enough = gatheredN >= fullWave || (gatheredN >= D.minWave && game.time >= (ai.nextWave || 0) + (D.waveWait || 0));
+  // (v5.97, your call: a pecking order) a wave that's due but short takes units off its standing jobs, least important first:
+  // outposts, the forest posts, hills, Oil Derrick garrisons, field guards, then entrance guards (2 always stay; HQ guards never go).
+  // Posted units used to soak up the whole army, so on Hard the Legion stopped attacking after its first few waves.
+  if (!intruders.length && due && !enough && !allIn && (ai.known.size || lost)) {
+    const pool = [];
+    let guardsLeft = army.filter(u => u.role === 'guard').length;
+    for (const r of PECKING_ORDER) for (const u of army) {
+      if (u.role !== r || u.air || u.type === 'engineer' || (u.order && u.order.type === 'attack' && byId(u.order.target))) continue;
+      if (r === 'guard') { if (guardsLeft <= 2) continue; guardsLeft--; }
+      pool.push(u);
+    }
+    if (gatheredN + pool.length >= D.minWave) {
+      const take = pool.slice(0, Math.max(0, fullWave - gatheredN));
+      for (const u of take) { u.role = null; u.post = undefined; u.hill = undefined; gathered.push(u); }
+      ai.peckPulled = (ai.peckPulled || 0) + take.length;   // (for tests and the game report)
+      enough = true;
+    }
+  }
   if (!intruders.length && due && enough && (ai.known.size || lost)) {
     const target = aiWaveTarget(rally, targets, D.focus) || aiExploreSpot(hq.x, hq.y, true);
     if (target) {
@@ -8151,7 +8186,7 @@ function buildReportRaw() {
     byUnit: { you: reportHits(0), enemy: reportHits(1) },
     whoKilled: { you: game.track.whoKilled[0], enemy: game.track.whoKilled[1] },   // killer type -> { victim type: count }, for each side's killers   // per unit type: kills, value of what it killed, value of the damage it did ($, from prices)
     now: reportSnapshot(),
-    enemyAI: { wavesSent: game.ai.wavesSent || 0, nextWaveSize: game.ai.waveSize || 0, turretsBuilt: game.ai.turretsBuilt || 0 },
+    enemyAI: { wavesSent: game.ai.wavesSent || 0, pulledFromPosts: game.ai.peckPulled || 0, nextWaveSize: game.ai.waveSize || 0, turretsBuilt: game.ai.turretsBuilt || 0 },
     timeline: game.track.timeline,
   };
 }
