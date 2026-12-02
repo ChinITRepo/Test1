@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.93', date: '2 Dec 2026', title: 'Tougher vehicles',
+    changes: [
+      'Vehicles were the worst value in the game, so these have about 30% more health: Scout Buggy 190 (was 140), Rocket Bike 140 (120), Light Tank 450 (350), Heavy Tank 1,300 (1,000), Flame Tank 580 (450), Bulwark 520 (400) and Extractor 400 (300).',
+      'The Veil, Artillery, Rocket Launcher, Settler and Attack Helicopter are unchanged.',
+    ],
+  },
+  {
     version: '5.92', date: '2 Dec 2026', title: 'Legion 3: bigger ore fields',
     changes: [
       'Legion 3: every ore field has 2 more crystals, so each holds about a third more and spreads a little wider.',
