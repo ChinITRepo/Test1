@@ -3065,7 +3065,7 @@ function insideWalls(x, y, size) {
 // Dear buildings that make no units go deep in the base (v5.88, your call): the Tech Centre, Nuclear Reactor and Satellite Radar
 // don't need to be near the fighting, so the computer tries spots all over its build area and takes the one furthest from its
 // ways in and from the enemy (inside its walls if it has them). If none fits, aiPlace carries on as usual.
-const EARLY_ENG_MAX = 3, EARLY_ENG_UNTIL = 360;   // computer: Engineers it may train before 6:00
+const EARLY_ENG_BUILD = 3, EARLY_ENG_REPAIR = 1, EARLY_ENG_UNTIL = 360;   // computer: Engineers it may train before 6:00, for buildings and for repairs
 const AI_DEEP = ['tech', 'reactor', 'satellite'];
 function aiDeepScore(x, y, ents, foe) {
   let de = Infinity; for (const c of ents) de = Math.min(de, Math.hypot(c.x - x, c.y - y));
@@ -3724,10 +3724,14 @@ function runAIInner(dt) {
   const idleEng = of('engineer').find(en => !en.raid && !en.retake && !en.turretAt && (!en.order || en.order.type === 'move'));
   if (turretDue && idleEng) { const spot = entranceNext ? aiEntranceTurretSpot(hq, nextKind) : aiTurretSpot(hq, nextKind); if (spot) { idleEng.turretAt = { ...spot, kind: nextKind, entrance: entranceNext }; idleEng.order = null; ai.lastTurret = game.time; } }
   const engCount = of('engineer').length + qOf('engineer');
-  // (v5.96, your call) no more than 3 Engineers trained in the first 6 minutes: the Ashen were spending $1,800 on 9 early on ruins and
-  // Oil Derricks and falling behind on Extractors (lost Engineers count, so it can't keep replacing them)
-  const earlyEngCapped = D.label !== 'Mission' && game.time < EARLY_ENG_UNTIL && (ai.engMade || 0) >= EARLY_ENG_MAX;
-  const wantEngineer = !earlyEngCapped && engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) && (((D.engineers > 0 || brokenRuin) && needsFix && repairers < D.engineers + (brokenRuin ? 1 : 0)) || raidDue || retakeDue || (turretSoon && !idleEng));
+  // (v5.96, your call) at most 4 Engineers trained in the first 6 minutes: 3 for buildings (capturing ruins, Oil Derricks and your buildings,
+  // and building turrets) and 1 for repairs. The Ashen were spending $1,800 on 9 early and falling behind on Extractors. Lost Engineers
+  // count, so it can't keep replacing them.
+  const early = D.label !== 'Mission' && game.time < EARLY_ENG_UNTIL;
+  const engForBuildings = raidDue || retakeDue || (turretSoon && !idleEng);
+  const engForRepairs = (D.engineers > 0 || brokenRuin) && needsFix && repairers < D.engineers + (brokenRuin ? 1 : 0);
+  const buildOk = engForBuildings && !(early && (ai.engMadeB || 0) >= EARLY_ENG_BUILD), repairOk = engForRepairs && !(early && (ai.engMadeR || 0) >= EARLY_ENG_REPAIR);
+  const wantEngineer = engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) && (buildOk || repairOk);
   // War Factory first: buggies (about one per two soldiers) and tanks (a share of its army; heavies once it has a Tech Centre).
   // While it wants a vehicle, the barracks hold back so the money can build up.
   const qF = t => of('factory').reduce((n, f) => n + f.qTypes.filter(q => q === t).length, 0);
@@ -3774,8 +3778,8 @@ function runAIInner(dt) {
   for (const b of barracks) {
     if (b.queue >= 2) continue;
     if (wantEngineer && game.credits[1] >= COST.engineer && produce(b, 'engineer')) {
-      ai.engMade = (ai.engMade || 0) + 1;
-      if (retakeDue) { ai.retakePending = true; ai.lastRetake = game.time; } else if (raidDue) { ai.raidPending = true; ai.lastRaid = game.time; } else if (turretDue && !idleEng) { ai.turretPending = true; ai.lastTurret = game.time; }
+      if (buildOk) ai.engMadeB = (ai.engMadeB || 0) + 1; else ai.engMadeR = (ai.engMadeR || 0) + 1;
+      if (!buildOk) { /* a repairer */ } else if (retakeDue) { ai.retakePending = true; ai.lastRetake = game.time; } else if (raidDue) { ai.raidPending = true; ai.lastRaid = game.time; } else if (turretDue && !idleEng) { ai.turretPending = true; ai.lastTurret = game.time; }
       continue;
     }
     if (army.length + queued >= D.maxArmy) continue;
@@ -7795,14 +7799,14 @@ pm.restart.addEventListener('click', () => {
     restartArmed = true; pm.restart.textContent = 'Tap again to restart'; pm.restart.classList.add('danger');
     return;
   }
-  spectateNext = !!game.spectate; const wasSpec = game.spectate; newGame(); if (wasSpec) ui.ovBtn.click(); else setPaused(false);   // (a spectated game restarts as one)
+  spectateNext = !!game.spectate; const wasSpec = game.spectate; newGame(); if (wasSpec) ui.ovBtn.click(); else { setPaused(false); game.started = true; }   // (a spectated game restarts as one)
 });
 pm.toMenu.addEventListener('click', () => {
   if (!menuArmed) {   // ask once more: leaving ends this game
     menuArmed = true; pm.toMenu.textContent = 'Tap again to exit'; pm.toMenu.classList.add('danger');
     return;
   }
-  setPaused(false); showMenu();
+  saveGameNow(); setPaused(false); showMenu();   // (saved first: Continue on the menu picks it up, v5.96)
 });
 pm.notes.addEventListener('click', () => { $('notes').style.display = 'flex'; });
 // ---------- Patch notes ----------
@@ -7879,7 +7883,7 @@ $('sandboxBtn').addEventListener('click', () => { sandbox = !sandbox; try { loca
 showSandbox();
 
 ui.ovBtn.addEventListener('click', () => {
-  if (game.over) newGame();
+  if (game.over) { if (game.spectate) spectateNext = true; newGame(); }   // (v5.96, your call: Watch again after a spectated game starts another spectated one, not one you play)
   game.sandbox = sandbox && !spectateNext;   // (the switch as it is when you press Start, v5.72)
   game.spectate = spectateNext; spectateNext = false;   // (Spectate, v5.77)
   if (game.spectate && game.time < 1) {
@@ -7893,6 +7897,7 @@ ui.ovBtn.addEventListener('click', () => {
   updateFog();
   $('ovReport').style.display = 'none';
   game.paused = false; ui.overlay.style.display = 'none'; ui.pause.textContent = '❚❚';
+  game.started = true;   // (from now on it's saved for Continue, v5.96)
   showObjectives();
 });
 
@@ -8097,13 +8102,14 @@ function updateHUD() {
 
 function endGame(won) {
   game.over = won ? 'win' : 'lose';
+  clearSave();   // (a finished game can't be continued)
   game.selected.clear(); game.placing = null;
   ui.ovTitle.textContent = won ? 'You win!' : 'You Lose';
   if (game.spectate) { const w = factionOf(won ? 0 : 1); ui.ovTitle.textContent = (w ? FACTIONS[w].name : (won ? 'Side 1' : 'Side 2')) + ' wins!'; }
   const how = game.hqCaptured ? 'captured' : 'destroyed';
   ui.ovText.textContent = won ? 'You ' + how + ' the enemy Headquarters.' : 'Your Headquarters was ' + how + '.';
   showResults();
-  ui.ovBtn.textContent = 'Play again';
+  ui.ovBtn.textContent = game.spectate ? 'Watch again' : 'Play again';
   showScreen('over');   // results, Play again, Save game report, Main menu
   ui.overlay.style.display = 'flex';
 }
@@ -8579,6 +8585,7 @@ function showScreen(name) {
     ui.ovBtn.textContent = 'Start';
   }
   if (name === 'campaign') { ui.ovTitle.textContent = 'Campaign'; showCampaignSides(); }
+  if (typeof showContinue === 'function') showContinue();
 }
 let campSide = null;
 function showCampaignSides() {
@@ -8630,7 +8637,114 @@ function showMenu() {
   showObjectives();
   ui.overlay.style.display = 'flex';
 }
+// ---------- Continue (v5.96, your call): the game in progress is saved on the phone, so you can pick it up after leaving or closing ----------
+// Saved every 10 s while a game runs, when the page is hidden or closed, and when you exit to the menu; wiped when the game ends.
+// Everything in `game` is plain data or ids, except a few Maps and Sets and an object or two held in two places (an attack target
+// that's also in the computer's memory of what it has seen), so it's stored as JSON with those marked.
+var SAVE_KEY = 'mini-rts-save';   // (var: showScreen can run before this line)
+function encodeState(root) {
+  const count = new Map();
+  const scan = v => { if (v === null || typeof v !== 'object' || ArrayBuffer.isView(v)) return; const c = count.get(v) || 0; count.set(v, c + 1); if (c) return;
+    if (v instanceof Map) { for (const [k, x] of v) { scan(k); scan(x); } } else if (v instanceof Set) { for (const x of v) scan(x); } else for (const k in v) scan(v[k]); };
+  scan(root);
+  const ids = new Map(); let n = 0;
+  const enc = v => {
+    if (typeof v === 'number') return isFinite(v) ? v : { __n: String(v) };
+    if (typeof v === 'function') return undefined;
+    if (v === null || typeof v !== 'object') return v;
+    if (ids.has(v)) return { __r: ids.get(v) };
+    const shared = count.get(v) > 1, id = shared ? n++ : -1; if (shared) ids.set(v, id);
+    let out;
+    if (v instanceof Map) out = { __map: [...v].map(([k, x]) => [enc(k), enc(x)]) };
+    else if (v instanceof Set) out = { __set: [...v].map(enc) };
+    else if (ArrayBuffer.isView(v)) out = { __ta: v.constructor.name, d: Array.from(v) };
+    else if (Array.isArray(v)) out = v.map(x => { const y = enc(x); return y === undefined ? null : y; });
+    else { out = {}; for (const k in v) { const x = enc(v[k]); if (x !== undefined) out[k] = x; } }
+    return shared ? { __o: id, v: out } : out;
+  };
+  return enc(root);
+}
+function decodeState(data) {
+  const refs = [];
+  const fill = (v, into) => {
+    if (Array.isArray(v)) { for (const x of v) into.push(dec(x)); return into; }
+    if (v.__map) { for (const [k, x] of v.__map) into.set(dec(k), dec(x)); return into; }
+    if (v.__set) { for (const x of v.__set) into.add(dec(x)); return into; }
+    if (v.__ta) { const T = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array }[v.__ta] || Float64Array; return T.from(v.d); }
+    for (const k in v) into[k] = dec(v[k]); return into;
+  };
+  const blank = v => Array.isArray(v) ? [] : v.__map ? new Map() : v.__set ? new Set() : {};
+  const dec = v => {
+    if (v === null || typeof v !== 'object') return v;
+    if ('__n' in v && Object.keys(v).length === 1) return Number(v.__n);
+    if ('__r' in v && Object.keys(v).length === 1) return refs[v.__r];
+    if ('__o' in v && 'v' in v && Object.keys(v).length === 2) { const o = blank(v.v); refs[v.__o] = o; const r = fill(v.v, o); refs[v.__o] = r; return r; }
+    return fill(v, blank(v));
+  };
+  return dec(data);
+}
+const rle = a => { const out = []; let cur = 0, run = 0; for (let i = 0; i < a.length; i++) { const b = a[i] ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; };
+const unrle = (runs, a) => { let i = 0, cur = 0; for (const r of runs) { a.fill(cur, i, i + r); i += r; cur = 1 - cur; } };
+const saveable = () => !!game && game.started && !game.over && game.time > 1;
+function saveGameNow() {
+  if (!saveable()) return;
+  try {
+    const keep = { ...game, effects: [], selected: new Set(), placing: null };
+    const data = { version: PATCH_NOTES[0].version, savedAt: Date.now(), campaignId, mapChoice, randomSize, mapNumber, difficulty,
+      specSpeed, cam: { x: cam.x, y: cam.y, zoom: cam.zoom }, burnt: burnt.map(b => b.i), fog: fog.map(f => rle(f.exp)), game: encodeState(keep) };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (err) {}
+}
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.game ? d : null; } catch (err) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (err) {} }
+function saveLabel(d) {
+  const t = Math.floor((d.game.time || 0) / 60) + ':' + String(Math.floor((d.game.time || 0) % 60)).padStart(2, '0');
+  const what = d.campaignId && MISSIONS[d.campaignId] ? 'Mission ' + MISSIONS[d.campaignId].num + ': ' + MISSIONS[d.campaignId].title : (d.game.spectate ? 'Spectating, ' : '') + (d.mapChoice === 'random' ? 'Random ' + d.randomSize + ' #' + d.mapNumber : d.mapChoice[0].toUpperCase() + d.mapChoice.slice(1) + ' map');
+  return what + ' · ' + t;
+}
+function restoreGame(d) {
+  newGame();
+  const g = decodeState(d.game);
+  game = g; game.selected = new Set(); game.effects = []; game.placing = null; game.paused = false;
+  if (!campaignId && DIFFICULTY[d.difficulty]) difficulty = d.difficulty;
+  for (const i of d.burnt || []) if (terrain[i] === T.FOREST) { terrain[i] = T.GRASS; scorch((i % TCOLS) * TC + TC / 2, Math.floor(i / TCOLS) * TC + TC / 2, i); }
+  (d.fog || []).forEach((runs, t) => { if (fog[t]) unrle(runs, fog[t].exp); });
+  bldDirty = true; mmHad = null; optsKnown = null; optsCheckAt = 0;
+  applyFactionColours();
+  cam.x = d.cam.x; cam.y = d.cam.y; setZoom(d.cam.zoom); clampCam();
+  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none';
+  specSpeed = game.spectate ? (d.specSpeed || 1) : 1; $('btnSpeed').textContent = 'Speed ' + specSpeed + '×';
+  updateFog();
+  $('ovReport').style.display = 'none';
+  setPaused(false); ui.overlay.style.display = 'none';
+  showObjectives();
+}
+function continueGame() {
+  const d = loadSave(); if (!d) return;
+  const here = (d.campaignId || null) === (campaignId || null) && (campaignId || (d.mapChoice === mapChoice && (mapChoice !== 'random' || (d.randomSize === randomSize && d.mapNumber === mapNumber))));
+  if (here) { try { restoreGame(d); } catch (err) { console.error(err); clearSave(); showMenu(); } return; }
+  try {   // another map or mission: the page reloads with that one, then picks the game up
+    if (d.campaignId) localStorage.setItem('mini-rts-campaign', d.campaignId); else localStorage.removeItem('mini-rts-campaign');
+    if (!d.campaignId) { localStorage.setItem('mini-rts-map', d.mapChoice); localStorage.setItem('mini-rts-rsize', d.randomSize); localStorage.setItem('mini-rts-seed', d.mapNumber); }
+    sessionStorage.setItem('mini-rts-resume', '1');
+  } catch (err) {}
+  location.reload();
+}
+function showContinue() {
+  const d = loadSave(), on = !!d && (menuScreen === 'main' || (menuScreen === 'briefing' && d.campaignId === campaignId));
+  for (const id of ['menuContinue', 'ovContinue']) { const el = $(id); if (el) el.style.display = 'none'; }
+  const el = $(menuScreen === 'main' ? 'menuContinue' : 'ovContinue');
+  if (on && el) { el.style.display = ''; el.innerHTML = 'Continue<br><small>' + esc(saveLabel(d)) + '</small>'; }
+}
+$('menuContinue').addEventListener('click', continueGame);
+$('ovContinue').addEventListener('click', continueGame);
+setInterval(saveGameNow, 10000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGameNow(); });
+window.addEventListener('pagehide', saveGameNow);
+
 showMenu();
+let resumeNow = false; try { resumeNow = sessionStorage.getItem('mini-rts-resume') === '1'; sessionStorage.removeItem('mini-rts-resume'); } catch (err) {}
+if (resumeNow) continueGame();
 requestAnimationFrame(frame);
 
 window.gameLoaded = true;   // (index.html shows a map picker instead if loading ever fails)

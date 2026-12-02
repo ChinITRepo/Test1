@@ -2,9 +2,11 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '5.96', date: '2 Dec 2026', title: 'Fewer early Engineers',
+    version: '5.96', date: '2 Dec 2026', title: 'Continue, Watch again, fewer early Engineers',
     changes: [
-      'The computer trains no more than 3 Engineers in the first 6 minutes, including any it loses. The Ashen were spending $1,800 on 9 Engineers early to take ruins and Oil Derricks, and fell well behind on Extractors.',
+      'Continue: your game is saved on your phone every 10 seconds, when you switch away or close the app, and when you exit to the menu. The main menu (and a mission\'s briefing) then shows Continue, which picks it up where you left off: skirmish, campaign or spectating. A finished game isn\'t kept.',
+      'After a spectated game, the button reads Watch again and starts another spectated game. It used to start one for you to play.',
+      'The computer trains no more than 4 Engineers in the first 6 minutes, including any it loses: 3 for buildings (capturing ruins, Oil Derricks and your buildings, and building turrets) and 1 for repairs. The Ashen were spending $1,800 on 9 Engineers early and fell well behind on Extractors.',
     ],
   },
   {
