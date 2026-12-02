@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.92', date: '2 Dec 2026', title: 'Legion 3: bigger ore fields',
+    changes: [
+      'Legion 3: every ore field has 2 more crystals, so each holds about a third more and spreads a little wider.',
+    ],
+  },
+  {
     version: '5.91', date: '1 Dec 2026', title: 'Legion 3: guards, guns and oil',
     changes: [
       'Legion 3: 2 Rocket Bikes and 5 infantry lie in wait in the wood at the tip of the mountain.',

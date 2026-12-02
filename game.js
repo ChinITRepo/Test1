@@ -31,9 +31,9 @@ const MAPS = {
   legion3: {
     label: 'Legion 3', W: 3000, H: 2120, start: { x: 2721, y: 1833 }, solo: true, noSea: true,   // (no sea on this one: your call)
     fields: [   // your pink specks
-      { x: 238, y: 194, nodes: 6, amount: 500, spread: 80 }, { x: 1339, y: 384, nodes: 5, amount: 500, spread: 70 },
-      { x: 1879, y: 151, nodes: 5, amount: 500, spread: 70 }, { x: 1836, y: 1111, nodes: 7, amount: 500, spread: 80 },
-      { x: 2786, y: 1402, nodes: 6, amount: 500, spread: 80 }, { x: 1728, y: 1833, nodes: 6, amount: 500, spread: 80 },
+      { x: 238, y: 194, nodes: 8, amount: 500, spread: 90 }, { x: 1339, y: 384, nodes: 7, amount: 500, spread: 80 },
+      { x: 1879, y: 151, nodes: 7, amount: 500, spread: 80 }, { x: 1836, y: 1111, nodes: 9, amount: 500, spread: 90 },
+      { x: 2786, y: 1402, nodes: 8, amount: 500, spread: 90 }, { x: 1728, y: 1833, nodes: 8, amount: 500, spread: 90 },   // (v5.92: 2 more crystals a field and a little more spread, your call; were 6/5/5/7/6/6)
     ],
     island: { r: 0, nodes: 0, amount: 0, spread: 0 },
     ridges: [   // the mountain: narrow in the middle, broad where it meets the right edge

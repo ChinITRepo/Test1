@@ -36,7 +36,7 @@ BOT = """(()=>{ const SPEED=%d; window.realUpdate=update; window.update=()=>{}; 
     const refDone=game.ents.some(e=>e.team===0&&e.type==='refinery'&&e.built);
     const saving=bot.b<5 && game.credits[0]<COST[ORDER[bot.b]];   // (troops wait while it saves for its second Refinery and War Factory)
     for(const br of game.ents.filter(e=>e.team===0&&e.type==='barracks'&&e.built)) if(br.queue<2 && game.credits[0]>=60 && refDone && (!saving || army0()<10)){ const u=bot.grenNext&&unlocked(0,'grenadier')?'grenadier':'soldier'; if(produce(br,u)) bot.grenNext=!bot.grenNext; }
-    for(const f of game.ents.filter(e=>e.team===0&&e.type==='factory'&&e.built)) if(f.queue<1 && game.credits[0]>=300 && refDone && !saving) produce(f,'buggy');
+    for(const f of game.ents.filter(e=>e.team===0&&e.type==='factory'&&e.built)) if(f.queue<1 && refDone && !saving && game.ents.filter(e=>e.team===0&&e.type==='buggy').length < Math.max(2, army0()*0.35)) produce(f,'buggy');   // (about a third of the army)   // (Buggies whenever the War Factory is free, up to about a third of the army: it used to wait for $300 spare, which the Barracks never left)
     for(const x of game.ents.filter(e=>e.team===0&&e.type==='extractor'&&!e.order)){ const o=findOre(x.x,x.y,Infinity,0,false); if(o) startHarvest(x,o); }   // (as a player tapping ore: even ore not yet seen)
     const army=game.ents.filter(e=>e.team===0&&isCombat(e)&&e.hp>0&&e.type!=='engineer');
     const foes=game.ents.filter(e=>e.team===1&&e.hp>0&&(isUnit(e)||isBuilding(e))&&!isWallType(e.type));
