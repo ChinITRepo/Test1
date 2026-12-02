@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.95', date: '2 Dec 2026', title: 'A tougher Headquarters',
+    changes: [
+      'The Headquarters has 2,000 health (was 900), so an early tank rush can\'t end a game in a few minutes. This goes for the campaign too.',
+    ],
+  },
+  {
     version: '5.94', date: '2 Dec 2026', title: 'Veils, Extractors and tanks',
     changes: [
       'The Veil hits vehicles a little less hard: 1.4 times damage instead of 1.6. It was the strongest unit in the game, and the quickest Extractor-killer.',
