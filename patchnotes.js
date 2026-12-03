@@ -5,6 +5,7 @@ const PATCH_NOTES = [
     version: '5.97', date: '2 Dec 2026', title: 'The computer keeps attacking',
     changes: [
       'When a wave is due but too few units are free, the computer takes units off its standing jobs, least important first: outposts, forest posts, hills, Oil Derrick guards, Extractor field guards, then entrance guards (2 always stay, and the HQ guards never go). These jobs used to soak up its whole army, so on Hard the Legion stopped attacking after its first few waves.',
+      'Legion 1: the Ashen Barracks trains a Soldier every 30 seconds instead of every 4, so what you kill stays dead while you find your feet.',
       'After the first 6 minutes, the computer\'s Engineers only go out to capture ruins and Oil Derricks with at least 2 escorts close by. Without them, they wait back at base instead of walking out alone.',
     ],
   },

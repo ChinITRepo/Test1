@@ -8259,6 +8259,7 @@ const L1_CANNONS = [[347, 409], [480, 1852]];
 const L1_SAMS = [[200, 1018], [1202, 1211], [561, 1788]];   // (v5.87, your squares: 3 Ashen SAM Sites to destroy, so our Skylift can fly in for Legion 2)
 // Ashen Buggies (your call): one beside the beach Cannon, one with the pair on the right of the corridor, one kept at home
 const L1_BUGGIES = [[410, 1800, true], [1595, 1490, true], [1150, 790, false]];   // Cannon Turrets (your turquoise marks): outside the cup's western way in, and at the gap out of the landing
+const L1_TRAIN_EVERY = 30;   // Legion 1: seconds between the Ashen Barracks' Soldiers
 const L1_ASHEN = { hq: [1150, 660], buildings: [['power', 1330, 560], ['power', 1330, 720], ['barracks', 930, 640], ['refinery', 1080, 880]], army: 8 };
 function missionSpot(x, y, size) {   // the nearest place a building of this size could stand
   if (siteIsFree(x, y, size)) return { x, y };
@@ -8506,7 +8507,8 @@ function missionAshen() {   // the Ashen base: no building, only Soldiers from t
   const mine = game.ents.filter(e => e.team === 1 && e.hp > 0);
   const army = mine.filter(e => isCombat(e) && !e.mission).length + mine.filter(e => e.type === 'barracks').reduce((n, b) => n + b.queue, 0);   // (the posted Soldiers don't count)
   const bar = mine.find(e => e.type === 'barracks' && e.built);
-  if (bar && army < L1_ASHEN.army) produce(bar, 'soldier');
+  // (v5.97, your call: it was 'shitting out units' while a new player found their feet) one Soldier every 30 s, not one every 4 s
+  if (bar && army < L1_ASHEN.army && !bar.queue && game.time - (game.mission.lastTrain ?? -L1_TRAIN_EVERY) >= L1_TRAIN_EVERY && produce(bar, 'soldier')) game.mission.lastTrain = game.time;
   for (const x of mine) if (x.type === 'extractor' && !x.order) autoHarvest(x);
 }
 function missionUpdate(dt) {

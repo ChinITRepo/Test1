@@ -90,7 +90,7 @@ with sync_playwright() as p:
     check(pa['arrived'] and pa['walked'] > pa['straight'] * 1.8, 'there is a way to the entrance of the Ashen cup, and it winds round the mountains: walked %d vs %d straight (%d s)' % (pa['walked'], pa['straight'], pa['secs']))
     check(r['engineers'] == 2 and r['engRadio'], 'a minute in, a boat brings 2 Engineers, with a radio message to capture the HQ')
     check(r['money']['mine'] == 0 and r['money']['chipHidden'], 'no income in the mission, and no money counter (%s)' % r['money'])
-    check(r['ashenBuilt'] == 5 and set(r['ashenMade']) <= {'soldier', 'extractor'} and r['ashenMade'].get('soldier', 0) >= 5, 'the Ashen build nothing new and only train Soldiers: %s, army %s' % (r['ashenMade'], r['ashenArmy']))
+    check(r['ashenBuilt'] == 5 and set(r['ashenMade']) <= {'soldier', 'extractor'} and 1 <= r['ashenMade'].get('soldier', 0) <= 4, 'the Ashen build nothing new and only train Soldiers, one every 30 s (v5.97): %s, army %s' % (r['ashenMade'], r['ashenArmy']))
     if pics:
         pg.evaluate("(()=>{ const h=hqOf(1); game.sandbox=true; for(let i=0;i<3;i++) update(0.05); cam.x=h.x; cam.y=h.y+60; setZoom(1.1); clampCam(); game.paused=true; })()")
         pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/campaign_ashen.png')
