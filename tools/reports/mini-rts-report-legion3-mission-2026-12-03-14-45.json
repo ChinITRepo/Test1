@@ -1,0 +1,279 @@
+{
+ "game": "Mini RTS",
+ "version": "5.94",
+ "saved": "2026-12-03T14:45:56.919Z",
+ "map": "legion3",
+ "mission": "legion3",
+ "difficulty": "mission",
+ "factions": {
+  "you": "legion",
+  "enemy": "ashen"
+ },
+ "sandbox": false,
+ "secondsPlayed": 69,
+ "result": "in progress",
+ "stats": {
+  "you": {
+   "units": 1,
+   "buildings": 2,
+   "walls": 0,
+   "kills": 3,
+   "destroyed": 0,
+   "unitsLost": 10,
+   "buildingsLost": 0,
+   "earned": 0,
+   "spent": 700.000000000004,
+   "captured": 0
+  },
+  "enemy": {
+   "units": 1,
+   "buildings": 0,
+   "walls": 0,
+   "kills": 10,
+   "destroyed": 0,
+   "unitsLost": 3,
+   "buildingsLost": 0,
+   "earned": 322,
+   "spent": 0,
+   "captured": 0
+  }
+ },
+ "made": {
+  "you": {
+   "extractor": 1
+  },
+  "enemy": {
+   "extractor": 1
+  }
+ },
+ "built": {
+  "you": {
+   "refinery": 1,
+   "power": 1
+  },
+  "enemy": {}
+ },
+ "lost": {
+  "you": {
+   "grenadier": 5,
+   "soldier": 5
+  },
+  "enemy": {
+   "soldier": 3
+  }
+ },
+ "byUnit": {
+  "you": {
+   "grenadier": {
+    "kills": 2,
+    "killValue": 200,
+    "damageValue": 641
+   },
+   "soldier": {
+    "kills": 1,
+    "killValue": 100,
+    "damageValue": 294
+   }
+  },
+  "enemy": {
+   "soldier": {
+    "kills": 0,
+    "killValue": 0,
+    "damageValue": 204
+   },
+   "rocket": {
+    "kills": 6,
+    "killValue": 900,
+    "damageValue": 472
+   },
+   "buggy": {
+    "kills": 4,
+    "killValue": 400,
+    "damageValue": 624
+   }
+  }
+ },
+ "whoKilled": {
+  "you": {
+   "grenadier": {
+    "soldier": 2
+   },
+   "soldier": {
+    "soldier": 1
+   }
+  },
+  "enemy": {
+   "rocket": {
+    "grenadier": 5,
+    "soldier": 1
+   },
+   "buggy": {
+    "soldier": 4
+   }
+  }
+ },
+ "now": {
+  "t": 69,
+  "you": {
+   "money": 800,
+   "earned": 0,
+   "spent": 700,
+   "army": 0,
+   "armyByType": {},
+   "buildings": 3,
+   "walls": 0,
+   "extractors": 1,
+   "derricks": 0,
+   "ruinsWorking": 0,
+   "ruinsBroken": 0,
+   "turrets": 0
+  },
+  "enemy": {
+   "money": 2029,
+   "earned": 322,
+   "spent": 0,
+   "army": 38,
+   "armyByType": {
+    "buggy": 5,
+    "soldier": 16,
+    "bike": 4,
+    "rocket": 13
+   },
+   "buildings": 16,
+   "walls": 20,
+   "extractors": 1,
+   "derricks": 1,
+   "ruinsWorking": 0,
+   "ruinsBroken": 0,
+   "turrets": 5
+  },
+  "enemyWavesSent": 0
+ },
+ "enemyAI": {
+  "wavesSent": 0,
+  "nextWaveSize": 0,
+  "turretsBuilt": 0
+ },
+ "timeline": [
+  {
+   "t": 0,
+   "you": {
+    "money": 1500,
+    "earned": 0,
+    "spent": 0,
+    "army": 10,
+    "armyByType": {
+     "soldier": 5,
+     "grenadier": 5
+    },
+    "buildings": 0,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1500,
+    "earned": 0,
+    "spent": 0,
+    "army": 41,
+    "armyByType": {
+     "buggy": 5,
+     "soldier": 19,
+     "bike": 4,
+     "rocket": 13
+    },
+    "buildings": 16,
+    "walls": 20,
+    "extractors": 1,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 30,
+   "you": {
+    "money": 1500,
+    "earned": 0,
+    "spent": 0,
+    "army": 10,
+    "armyByType": {
+     "soldier": 5,
+     "grenadier": 5
+    },
+    "buildings": 1,
+    "walls": 0,
+    "extractors": 0,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1729,
+    "earned": 139,
+    "spent": 0,
+    "army": 41,
+    "armyByType": {
+     "buggy": 5,
+     "soldier": 19,
+     "bike": 4,
+     "rocket": 13
+    },
+    "buildings": 16,
+    "walls": 20,
+    "extractors": 1,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 0
+  },
+  {
+   "t": 60,
+   "you": {
+    "money": 825,
+    "earned": 0,
+    "spent": 675,
+    "army": 3,
+    "armyByType": {
+     "soldier": 2,
+     "grenadier": 1
+    },
+    "buildings": 3,
+    "walls": 0,
+    "extractors": 1,
+    "derricks": 0,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 0
+   },
+   "enemy": {
+    "money": 1959,
+    "earned": 279,
+    "spent": 0,
+    "army": 38,
+    "armyByType": {
+     "buggy": 5,
+     "soldier": 16,
+     "bike": 4,
+     "rocket": 13
+    },
+    "buildings": 16,
+    "walls": 20,
+    "extractors": 1,
+    "derricks": 1,
+    "ruinsWorking": 0,
+    "ruinsBroken": 0,
+    "turrets": 5
+   },
+   "enemyWavesSent": 0
+  }
+ ]
+}
