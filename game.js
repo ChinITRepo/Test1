@@ -7926,7 +7926,7 @@ ui.ovBtn.addEventListener('click', () => {
     const s0 = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s0) { s0.boarded = false; s0.landing = false; s0.x = START[0].x; s0.y = START[0].y; }
     game.landing = null; game.aiDeployAt = 0; game.selected = new Set();
   }
-  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none'; specSpeed = 1; $('btnSpeed').textContent = 'Speed 1×';
+  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.mission ? 'none' : ''; specSpeed = 1; $('btnSpeed').textContent = 'Speed 1×';
   if (game.time < 1) { game.factions = rollFactions(); applyFactionColours(); }   // (the faction picker as it is when you press Start, v5.74)
   if (!sandbox && game.time < 1) game.credits[0] = Math.min(game.credits[0], START_CREDITS);
   updateFog();
@@ -8657,7 +8657,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  for (let k = 0; k < (game.spectate ? specSpeed : 1); k++) update(dt);   // (spectating can run at 2x or 4x)
+  for (let k = 0; k < (game.mission ? 1 : specSpeed); k++) update(dt);   // (spectating can run at 2x or 4x)
   withSpectatorView(draw);
   updateHUD();
   requestAnimationFrame(frame);
@@ -8749,8 +8749,8 @@ function restoreGame(d) {
   bldDirty = true; mmHad = null; optsKnown = null; optsCheckAt = 0;
   applyFactionColours();
   cam.x = d.cam.x; cam.y = d.cam.y; setZoom(d.cam.zoom); clampCam();
-  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none';
-  specSpeed = game.spectate ? (d.specSpeed || 1) : 1; $('btnSpeed').textContent = 'Speed ' + specSpeed + '×';
+  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.mission ? 'none' : '';
+  specSpeed = !game.mission && [1, 2, 4].includes(d.specSpeed) ? d.specSpeed : 1; $('btnSpeed').textContent = 'Speed ' + specSpeed + '×';
   updateFog();
   $('ovReport').style.display = 'none';
   setPaused(false); ui.overlay.style.display = 'none';
