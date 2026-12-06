@@ -14,8 +14,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #e8efe2;
-    user-select: none; -webkit-user-select: none; touch-action: none; }
-  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+    user-select: none; -webkit-user-select: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
   .bar { position: fixed; left: 0; right: 0; display: flex; align-items: center; gap: 6px;
     padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
     pointer-events: none; white-space: nowrap; }
@@ -109,6 +109,22 @@
   #notesBody h3 small { color: #e8efe2; opacity: .6; font-weight: 500; margin-left: 6px; }
   #notesBody ul { margin: 0; padding-left: 20px; line-height: 1.45; font-size: 14px; }
   #notesBody li { margin: 3px 0; }
+
+  /* Presentation preferences; never change simulation timing. */
+  #settingsDialog { color: #e8efe2; background: #1b2a16; border: 1px solid #607653; border-radius: 14px; padding: 20px; width: min(420px, 90vw); max-height: 85vh; overflow: auto; touch-action: pan-y; }
+  #settingsDialog::backdrop { background: rgba(0,0,0,.75); }
+  #settingsDialog label { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0; }
+  #settingsDialog select { font: inherit; max-width: 50%; }
+  #mainMenu button, #pauseMenu button, #settingsDialog button { min-height: 44px; }
+  #mainMenu, #campMenu { max-width: 100%; }
+  #mainMenu button { transition: transform .15s ease, filter .15s ease; }
+  #mainMenu button:active { transform: scale(.97); }
+  #mainMenu { animation: menu-enter .22s ease-out; }
+  @keyframes menu-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  html[data-ui-motion="off"] #mainMenu, html[data-ui-motion="off"] #mainMenu button { animation: none; transition: none; }
+  html[data-ui-motion="off"] #mainMenu button:active { transform: none; }
+  html[data-ui-size="large"] #mainMenu button, html[data-ui-size="large"] #pauseMenu button { font-size: 1.2rem; min-height: 52px; }
+  @media (prefers-reduced-motion: reduce) { #mainMenu, #mainMenu button { animation: none; transition: none; } #mainMenu button:active { transform: none; } }
 </style>
 </head>
 <body>
@@ -175,6 +191,7 @@
     <button id="menuContinue" class="big" style="display:none">Continue</button>
     <button id="menuCampaign" class="big">Campaign</button>
     <button id="menuSkirmish" class="big">Skirmish</button>
+    <button id="menuSettings" class="big ghost">Settings</button>
     <button id="ovNotes" class="big ghost">Patch notes</button>
   </div>
   <!-- Campaign: pick a side, then a mission -->
@@ -232,11 +249,18 @@
     <button id="pmResume">Resume</button>
     <button id="pmRestart" class="ghost">Restart</button>
     <button id="pmMenu" class="ghost">Exit Game</button>
+    <button id="pauseSettings" class="ghost">Settings</button>
     <button id="pmNotes" class="ghost">Patch notes</button>
     <button id="pmReport" class="ghost">Save game report</button>
   </div>
 </div>
 
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Settings</h2>
+  <label for="uiSize">Menu size <select id="uiSize"><option value="normal">Standard</option><option value="large">Large</option></select></label>
+  <label for="uiMotion">Menu animations <select id="uiMotion"><option value="on">On</option><option value="off">Off</option></select></label>
+  <form method="dialog"><button>Done</button></form>
+</dialog>
 <div id="notes">
   <div id="notesBox">
     <div id="notesHead"><h2>Patch notes</h2><button id="notesClose" class="ghost">Close</button></div>
@@ -254,6 +278,23 @@
     for (const b of document.querySelectorAll('#mapRow button'))
       b.onclick = () => { try { localStorage.setItem('mini-rts-map', b.dataset.m); } catch (e) {} location.reload(); };
   });
+</script>
+<script>
+  (() => {
+    const dialog = document.getElementById('settingsDialog');
+    for (const [id, key, values] of [['uiSize','uiSize',['normal','large']],['uiMotion','uiMotion',['on','off']]]) {
+      const control = document.getElementById(id);
+      let value = values[0];
+      try { const saved = localStorage.getItem('mini-rts-' + key); if (values.includes(saved)) value = saved; } catch (_) {}
+      control.value = value;
+      document.documentElement.dataset[key] = value;
+      control.addEventListener('change', () => {
+        document.documentElement.dataset[key] = control.value;
+        try { localStorage.setItem('mini-rts-' + key, control.value); } catch (_) {}
+      });
+    }
+    for (const id of ['menuSettings','pauseSettings']) document.getElementById(id).addEventListener('click', () => { if (!dialog.open) dialog.showModal(); });
+  })();
 </script>
 <script src="patchnotes.js"></script>
 <script src="game.js"></script>
