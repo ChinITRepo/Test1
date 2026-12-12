@@ -5,8 +5,8 @@
 # Also (your call): over the bridge they post 5 Rocket Soldiers on the edge nearest its end and 3 Artillery a tile behind, which
 # shell the bridge itself; checked by letting the mission run 5 minutes, then driving a Light Tank of yours across.
 # Also (your call): units posted on the plateau stay up there when an Ashen building is shot from below; they don't chase the shooter.
-# Also (your call): the computer's turrets and SAM Sites don't count as its base: a unit of yours by one doesn't call its army out,
-# while one by its Barracks still does.
+# Also (your calls): only the computer's base area counts as its base (buildings within 900 of its HQ, never turrets or SAM Sites):
+# a unit of yours by a Cannon, the SAM Site or a Power Plant out by the west ore field doesn't call its army out; one by its Barracks still does.
 # Usage: python3 tools/tests/test_v614.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -84,10 +84,12 @@ with sync_playwright() as p:
       const base=game.ents.filter(e=>e.team===1&&isBuilding(e)&&!isWallType(e.type)&&!isTurretType(e.type)&&e.type!=='sam');
       const nearBase=(x,y)=>Math.round(Math.min(...base.map(b=>Math.hypot(b.x-x,b.y-y))));
       const cn=game.ents.find(e=>e.team===1&&e.type==='cannon'&&Math.hypot(e.x-1450,e.y-1680)<60), sam=byId(game.mission.sam), bk=game.ents.find(e=>e.team===1&&e.type==='barracks');
-      const cx=cn.x, cy=cn.y-150, sx=sam.x+120, sy=sam.y+60;
-      return JSON.stringify({army:army().length, cannon:{...trial(cx,cy), base:nearBase(cx,cy)}, sam:{...trial(sx,sy), base:nearBase(sx,sy)}, barracks:trial(bk.x-150,bk.y)}); })()"""))
+      const cx=cn.x, cy=cn.y-150, sx=sam.x+120, sy=sam.y+60, hq=hqOf(1);
+      const far=spawn('power',1,900,2100); far.built=true; far.progress=1; far.hp=far.maxHp; bldDirty=true; const farD=Math.round(Math.hypot(far.x-hq.x,far.y-hq.y));
+      return JSON.stringify({army:army().length, cannon:{...trial(cx,cy), base:nearBase(cx,cy)}, sam:{...trial(sx,sy), base:nearBase(sx,sy)}, far:{...trial(far.x+70,far.y), d:farD}, barracks:trial(bk.x-150,bk.y)}); })()"""))
     check(r['cannon']['seen'] and r['cannon']['came'] == 0, f"a unit of yours by the Cannon at the bridge's end (seen: {r['cannon']['seen']}, {r['cannon']['base']} from their nearest real building) calls none of their army out ({r['cannon']['came']} of {r['army']} came)")
     check(r['sam']['seen'] and r['sam']['came'] == 0, f"nor one by the SAM Site (seen: {r['sam']['seen']}) ({r['sam']['came']} came)")
+    check(r['far']['seen'] and r['far']['came'] == 0, f"nor one by a Power Plant of theirs out by the west ore field, {r['far']['d']} from their Headquarters ({r['far']['came']} came)")
     check(r['barracks']['came'] >= 3, f"but one by their Barracks still does ({r['barracks']['came']} came)")
     check(not errs, f'no page errors {errs[:2]}')
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
