@@ -1561,7 +1561,8 @@ function creditKill(e, extra) {   // e has just died: its killer's unit type get
   row[e.type] = (row[e.type] || 0) + 1;
   if (extra && e.crew) row[e.crew.type] = (row[e.crew.type] || 0) + extra;
 }
-const isSolid = e => isBuilding(e) && !STATS[e.type].walkOn;   // the Medbay is a pad units walk onto, so it doesn't block movement
+const isSolid = e => isBuilding(e) && !STATS[e.type].walkOn;
+const countsAsBase = t => !isWallType(t) && !isTurretType(t) && t !== 'sam';   // what the computer defends as its base (v6.14, your call: SAM Sites and turrets don't count)   // the Medbay is a pad units walk onto, so it doesn't block movement
 const byId = id => game.ents.find(e => e.id === id);
 const oreById = id => game.ore.find(o => o.id === id);
 const hqOf = team => game.ents.find(e => e.team === team && e.type === 'hq');
@@ -3741,6 +3742,7 @@ function defendBuildings() {
   const alarms = [];
   for (const b of game.ents) {
     if (!isBuilding(b) || b.team === NEUTRAL || !b.hitAt || game.time - b.hitAt > 2) continue;
+    if (aiSide(b.team) && !countsAsBase(b.type)) continue;   // (the computer's turrets and SAM Sites fend for themselves, v6.14)
     const foe = byId(b.hitBy);
     if (foe && foe.hp > 0 && foe.team !== b.team) alarms.push({ b, foe, hit: true });
   }
@@ -3753,7 +3755,7 @@ function defendBuildings() {
   // enemy fighters walking into your base (close to one of your buildings) raise the alarm too, before they start shooting
   for (const foe of game.ents) {
     if (!isCombat(foe) || alarms.some(a => a.foe === foe)) continue;
-    const b = game.ents.find(b => isBuilding(b) && b.team !== foe.team && b.team !== NEUTRAL && !isWallType(b.type) && b.built && Math.hypot(b.x - foe.x, b.y - foe.y) < 250);
+    const b = game.ents.find(b => isBuilding(b) && b.team !== foe.team && b.team !== NEUTRAL && !isWallType(b.type) && (!aiSide(b.team) || countsAsBase(b.type)) && b.built && Math.hypot(b.x - foe.x, b.y - foe.y) < 250);
     if (b && visibleAt(foe.x, foe.y, b.team) && !hiddenFrom(foe, b.team) && clearShot(b.x, b.y, foe.x, foe.y)) alarms.push({ b, foe });   // (not from behind a mountain or cliff, v5.93: your report, Legion 2)
   }
   for (const { b, foe, hit, field } of alarms) {
@@ -4259,7 +4261,7 @@ function runAIInner(dt) {
   aiBulwarks(army, rally);   // the Legion carry infantry in their Bulwarks (v5.78)
 
   // defend: if your units come near its base, the guards and everyone gathering (and any wave close to home) fight back
-  const base = mine.filter(e => isBuilding(e) && !isWallType(e.type));
+  const base = mine.filter(e => isBuilding(e) && countsAsBase(e.type));   // (v6.14, your call: not its turrets or SAM Sites, out on their own; walls never)
   const intruders = game.ents.filter(e => e.team === 0 && isUnit(e) && visibleAt(e.x, e.y, 1) && !hiddenFrom(e, 1) &&
     base.some(b => Math.hypot(b.x - e.x, b.y - e.y) < 450));
   const hqThreat = (hq.hitAt && game.time - hq.hitAt < 4) || intruders.some(e => Math.hypot(e.x - hq.x, e.y - hq.y) < 450);
