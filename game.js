@@ -4271,6 +4271,7 @@ function runAIInner(dt) {
   const intruders = game.ents.filter(e => e.team === 0 && isUnit(e) && visibleAt(e.x, e.y, 1) && !hiddenFrom(e, 1) &&
     base.some(b => Math.hypot(b.x - e.x, b.y - e.y) < 450));
   const hqThreat = (hq.hitAt && game.time - hq.hitAt < 4) || intruders.some(e => Math.hypot(e.x - hq.x, e.y - hq.y) < 450);
+  if (!intruders.length) aiOutlyingSquads(army);   // (v6.14, your call) trouble at a building out past its base area: a small squad goes, not everyone
   if (intruders.length) {
     for (const u of army) {
       if (u.role === 'scout' || AI_ERRANDS.includes(u.role)) continue;   // (scouts and units on an errand, v5.66, carry on)
@@ -4635,6 +4636,29 @@ function aiNapalm() {
 // Plus the retreat: a wave of 7+ that's losing and down to its last 2 runs home (infantry; a vehicle runs when it's the last of 4+).
 // (Tanks running over infantry and infantry dodging tanks happen unit by unit: updateSoldier.)
 const AI_ERRANDS = ['patrol', 'harass', 'xraid', 'retreat'];
+// (v6.14, your call) a building of its outside its base area (or a turret or SAM Site anywhere) under fire, or with your units by it:
+// a fifth of its army (at least 2) goes from home to deal with it; inside its base area everyone comes (the intruder rule).
+// One squad a building at a time; another only once that one is gone or after 30 s.
+const OUTLYING_SHARE = 5, OUTLYING_MIN = 2, OUTLYING_NEAR = 250, OUTLYING_AGAIN = 30;
+function aiOutlyingSquads(army) {
+  const ai = game.ai; ai.outSquads = ai.outSquads || {};
+  const fighters = army.filter(u => u.type !== 'engineer');
+  for (const b of game.ents) {
+    if (b.team !== 1 || !isBuilding(b) || isWallType(b.type) || b.hp <= 0 || inBaseArea(b)) continue;
+    let foe = b.hitAt && game.time - b.hitAt < 2 ? byId(b.hitBy) : null;
+    if (!foe || foe.hp <= 0 || foe.team === 1 || foe.team === NEUTRAL) foe = null;
+    if (!foe) { let bd = OUTLYING_NEAR; for (const e of game.ents) { if (e.team !== 0 || !isUnit(e) || e.hp <= 0) continue; const d = Math.hypot(e.x - b.x, e.y - b.y); if (d < bd && visibleAt(e.x, e.y, 1) && !hiddenFrom(e, 1)) { bd = d; foe = e; } } }
+    if (!foe) continue;
+    const sq = ai.outSquads[b.id];
+    if (sq && game.time - sq.at < OUTLYING_AGAIN && sq.ids.some(id => { const u = byId(id); return u && u.hp > 0 && u.team === 1; })) continue;   // its squad is on the way
+    const want = Math.max(OUTLYING_MIN, Math.round(fighters.length / OUTLYING_SHARE));
+    const free = fighters.filter(u => (!u.role || u.role === 'guard') && !(u.order && u.order.type === 'attack' && byId(u.order.target)) && canHit(u, foe))
+      .sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, want);
+    if (!free.length) continue;
+    for (const u of free) { u.order = visibleAt(foe.x, foe.y, 1) ? { type: 'attack', target: foe.id, defend: true } : { type: 'attackmove', x: foe.x, y: foe.y }; u.passive = false; }
+    ai.outSquads[b.id] = { ids: free.map(u => u.id), at: game.time };
+  }
+}
 const PATROL_CLEAR = 700;   // how far its scouting loop keeps from any base
 const PATROL_EVERY = 180, HARASS_EVERY = 420, XRAID_EVERY = 240, HARASS_TIME = 150, XRAID_TIME = 90;
 // a spot near (x, y) that a unit can stand on (nudged toward the middle of the map if it's water or rock)

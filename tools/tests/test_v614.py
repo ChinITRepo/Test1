@@ -6,7 +6,8 @@
 # shell the bridge itself; checked by letting the mission run 5 minutes, then driving a Light Tank of yours across.
 # Also (your call): units posted on the plateau stay up there when an Ashen building is shot from below; they don't chase the shooter.
 # Also (your calls): only the computer's base area counts as its base (buildings within 900 of its HQ, never turrets or SAM Sites):
-# a unit of yours by a Cannon, the SAM Site or a Power Plant out by the west ore field doesn't call its army out; one by its Barracks still does.
+# a unit of yours by a Cannon, the SAM Site or a Power Plant out by the west ore field brings a small squad (a fifth of its army, at least 2);
+# one by its Barracks brings everyone.
 # Usage: python3 tools/tests/test_v614.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -77,7 +78,7 @@ with sync_playwright() as p:
       for(let i=0;i<200*20;i++){ update(0.05); if(game.over) game.over=false; }
       const army=()=>game.ents.filter(e=>e.team===1&&e.hp>0&&isCombat(e)&&!e.air&&!e.mission&&!e.cliffAt);
       const trial=(x,y)=>{ for(const u of army()) if(u.order&&(u.order.type==='attack'||u.order.type==='attackmove')) u.order=null;
-        const t=spawn('light',0,x,y); t.maxHp=t.hp=1e6; t.passive=true; const out=new Set();
+        game.ai.outSquads={}; const t=spawn('light',0,x,y); t.maxHp=t.hp=1e6; t.passive=true; const out=new Set();
         for(let i=0;i<8*20;i++){ update(0.05); if(game.over) game.over=false; t.x=x; t.y=y;
           for(const u of army()) if(u.order&&((u.order.type==='attack'&&u.order.target===t.id)||(u.order.type==='attackmove'&&Math.hypot(u.order.x-x,u.order.y-y)<150))) out.add(u.id); }
         const seen=visibleAt(x,y,1); t.hp=0; game.ents=game.ents.filter(e=>e.hp>0); return {came:out.size, seen}; };
@@ -86,10 +87,18 @@ with sync_playwright() as p:
       const cn=game.ents.find(e=>e.team===1&&e.type==='cannon'&&Math.hypot(e.x-1450,e.y-1680)<60), sam=byId(game.mission.sam), bk=game.ents.find(e=>e.team===1&&e.type==='barracks');
       const cx=cn.x, cy=cn.y-150, sx=sam.x+120, sy=sam.y+60, hq=hqOf(1);
       const far=spawn('power',1,900,2100); far.built=true; far.progress=1; far.hp=far.maxHp; bldDirty=true; const farD=Math.round(Math.hypot(far.x-hq.x,far.y-hq.y));
-      return JSON.stringify({army:army().length, cannon:{...trial(cx,cy), base:nearBase(cx,cy)}, sam:{...trial(sx,sy), base:nearBase(sx,sy)}, far:{...trial(far.x+70,far.y), d:farD}, barracks:trial(bk.x-150,bk.y)}); })()"""))
-    check(r['cannon']['seen'] and r['cannon']['came'] == 0, f"a unit of yours by the Cannon at the bridge's end (seen: {r['cannon']['seen']}, {r['cannon']['base']} from their nearest real building) calls none of their army out ({r['cannon']['came']} of {r['army']} came)")
-    check(r['sam']['seen'] and r['sam']['came'] == 0, f"nor one by the SAM Site (seen: {r['sam']['seen']}) ({r['sam']['came']} came)")
-    check(r['far']['seen'] and r['far']['came'] == 0, f"nor one by a Power Plant of theirs out by the west ore field, {r['far']['d']} from their Headquarters ({r['far']['came']} came)")
-    check(r['barracks']['came'] >= 3, f"but one by their Barracks still does ({r['barracks']['came']} came)")
+      const want=Math.max(2,Math.round(army().filter(u=>u.type!=='engineer').length/5));
+      const army0=army().length; const res1={cannon:{...trial(cx,cy), base:nearBase(cx,cy)}, sam:{...trial(sx,sy), base:nearBase(sx,sy)}, far:{...trial(far.x+70,far.y), d:farD}, barracks:trial(bk.x-150,bk.y)};
+      // 20 fighters at home: 4 go
+      const hq2=hqOf(1); for(let k=0;army().filter(u=>u.type!=='engineer').length<20&&k<40;k++){ const u=spawn('soldier',1,hq2.x-120+(k%6)*25,hq2.y-160-Math.floor(k/6)*25); }
+      for(const u of army()) if(u.order&&(u.order.type==='attack'||u.order.type==='attackmove')) u.order=null;
+      for(let i=0;i<40;i++){ update(0.05); if(game.over) game.over=false; }
+      const n20=army().filter(u=>u.type!=='engineer').length, big=trial(cx,cy);
+      return JSON.stringify({want, army:army0, ...res1, n20, big}); })()"""))
+    check(r['cannon']['seen'] and r['cannon']['came'] == r['want'], f"a unit of yours by the Cannon at the bridge's end (seen: {r['cannon']['seen']}, {r['cannon']['base']} from their nearest real building) brings a squad of a fifth of their army ({r['cannon']['came']} of {r['army']} came; a fifth, at least 2: {r['want']})")
+    check(r['sam']['seen'] and r['sam']['came'] == r['want'], f"and one by the SAM Site the same ({r['sam']['came']} came)")
+    check(r['far']['seen'] and r['far']['came'] == r['want'], f"and one by a Power Plant of theirs out by the west ore field, {r['far']['d']} from their Headquarters, the same ({r['far']['came']} came)")
+    check(r['big']['came'] == 4, f"with {r['n20']} fighters at home, 4 go to the Cannon ({r['big']['came']} came)")
+    check(r['barracks']['came'] > r['want'] and r['barracks']['came'] >= r['army'] - 2, f"but one by their Barracks, in their base area, brings everyone ({r['barracks']['came']} of {r['army']} came)")
     check(not errs, f'no page errors {errs[:2]}')
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
