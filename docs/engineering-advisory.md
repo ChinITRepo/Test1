@@ -1,0 +1,78 @@
+# Independent engineering advisory
+
+Status: proposals for owner review, not approved implementation instructions.
+Reviewed upstream: Deadwork1/Test1@914575de4be0228d7a5849e241446b132207c327 (v6.14 development), 14 December 2026.
+Owner: Deadwork1 decides gameplay, balance, presentation and release timing. This branch changes documentation only.
+
+## Review register
+
+| ID | Priority | Evidence | State |
+|---|---|---|---|
+| ENG-001 | Medium | Paused match can reload on service-worker controller change | Static logic defect; open |
+| ENG-002 | Medium | Release assets can mix in network-first cache | Static architectural risk; open |
+| ENG-003 | Medium | Global keyboard handling and cancelled box gestures | Static logic findings; open |
+| ENG-004 | Medium | Outlying squads can compete with other AI assignments | Static hypothesis; open |
+| ENG-005 | Medium | Repeated entity scans and frame-dependent simulation | Static evidence; profile before optimization |
+| ENG-006 | High dependency | Multiplayer protocol is not wired into gameplay | Confirmed architectural gap |
+| ENG-007 | Proposal | Shared input actions, controllers and device profiles | Owner-led QoL proposal |
+| ENG-008 | Proposal | Settings, save diagnostics and recovery | Owner-led QoL proposal |
+
+All references below are to the reviewed upstream revision; re-check against the active branch before acting. No runtime tests or benchmarks were run by this review.
+
+## ENG-001 — Preserve active paused games during updates
+
+Evidence: [index.html L179–191](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/index.html#L179-L191). The controllerchange handler uses game.paused as a reason to reload; an active game can be paused or have settings open.
+Proposed minimal fix: define active match using actual lifecycle state (game.started && !game.over, with any existing menu/spectator semantics checked); defer reload for a paused or running match and retain the update toast. Do not change autosave or release policy unnecessarily.
+Acceptance: first visit, main menu, running match, paused match, settings opened from pause, completed match, and update activation while offline. Preserve the save and UI state. Extend tools/tests/test_sw.py.
+
+## ENG-002 — Release-consistent offline assets
+
+Evidence: [sw.js L7–21](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/sw.js#L7-L21). Network-first writes into the active release cache, while installation/activation replace caches. This creates a possible mixed-version asset window; not reproduced.
+Proposal: stage a complete release with explicit versioned asset identities or a validated manifest; keep the previous complete release usable until a safe activation point. Retain offline behavior and only manage this game's caches. Avoid a large service-worker rewrite without first reproducing partial-deployment and reconnect scenarios.
+Acceptance: partial deployment, failed precache, simultaneous old/new tabs, offline launch and old saves. No mismatched JS/CSS or interrupted match.
+
+## ENG-003 — Input contexts and gesture cancellation
+
+Evidence: [game.js L7885–7939](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L7885-L7939). endPointer can commit box selection even when cancelled; global keydown filters form controls but not all menu/dialog contexts.
+Proposal: separate cancellation from completion, and gate gameplay actions to active gameplay context; clear held actions on blur, modal transition and visibility loss. Preserve menu keyboard navigation and current touch behavior.
+Acceptance: pointercancel while box-selecting does not select; pinch, orientation, focus loss, pause/settings and keyboard navigation do not issue gameplay actions; existing A/B/arrow and double-tap behavior still works. Extend test_v611.py and layout tests.
+
+## ENG-004 — Outlying defensive squad lifecycle
+
+Evidence: [game.js L4640–4661](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L4640-L4661) and [L4327–4360](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L4327-L4360). Squad IDs are tracked, but unit orders and roles can be reassigned by other AI paths. Attack-move orders are not excluded by the new squad selection predicate. Confirm behavior before changing it.
+Proposal: explicit squad assignment/reservation and release on target resolution, death, capture, expiry or higher-priority defense; respect owner-selected squad size and balance. Clean stale squad records when buildings disappear.
+Acceptance: simultaneous outlying threats, hidden target/attackmove, wave due, core HQ threat, capture/destroy, save/continue and no available units. Do not change AI balance as part of a technical correction.
+
+## ENG-005 — Performance foundations
+
+Evidence: [game.js L1567–1573](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L1567-L1573) (HQ and ID array searches), [L4643–4660](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L4643-L4660) (nested scans), [L9410–9419](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9410-L9419) (frame-dependent simulation).
+Proposal: instrument simulation, AI, pathfinding, render and HUD separately; report p50/p95 frame and tick time and entity counts at 1x/4x on representative phones and desktops. Start with local per-pass HQ/entity queries; only introduce durable indexes if lifecycle invalidation (spawn, destroy, capture, restore, new game) is proven. Preserve stable iteration order. Separate structural changes from gameplay changes.
+Acceptance: same gameplay results on fixtures, indexed queries equivalent to reference searches, bounded frame time on larger maps, no stale IDs after restore. No measured regression claimed.
+
+## ENG-006 — Multiplayer sequencing
+
+Existing foundation: [multiplayer/README.md](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/multiplayer/README.md), [protocol.js](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/multiplayer/protocol.js). Move/attack/stop envelope validation only; no live transport. Reuse the documented integration sequence, not a parallel implementation.
+1. Extract shared command dispatcher while preserving existing local play. Check actual unit ID representation; map other actions incrementally.
+2. Establish fixed simulation ticks and separate gameplay from visual RNG. A fully deterministic lockstep model is optional if authoritative state snapshots are used; choose based on performance and threat model.
+3. Introduce authenticated authoritative sessions, server-derived team/ownership, legal targets, visibility, tick/sequence windows and rate limits.
+4. Add WebSocket transport, lobby, reconnect/resync and visibility-filtered state; keep offline single-player independent. Expose multiplayer UI only once functional.
+Acceptance: two independent browser clients can finish a match, illegal commands rejected, reconnect correct, no hidden state disclosure, campaign and offline skirmish unchanged. Do not introduce backend costs or dependencies without owner review.
+
+## ENG-007 — Controls and device support
+
+Proposal: map keyboard, pointer/touch and Gamepad API input into named actions (camera pan/zoom, select, confirm, cancel, command, menu navigation). Add context-aware dispatch, controller hotplug/disconnect, dead zones, edge-triggered buttons, adjustable camera speed and persistent remapping. Preserve existing controls; introduce controller support incrementally and test real devices. Avoid guessing mappings for nonstandard gamepads.
+Acceptance: keyboard, mouse, touch, supported gamepad; hotplug/disconnect and background/resume; no stuck inputs; portrait/landscape, safe areas, 360px phones and desktop. Controller menus usable without mouse if enabled.
+
+## ENG-008 — Settings and recovery
+
+Evidence: [src/ui/settings.js](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/src/ui/settings.js), [game.js L9482–9528](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9482-L9528). Existing settings work; unreadable save JSON is retained but loadSave returns null, so the normal save UI cannot expose it.
+Proposal: group controls/graphics/accessibility/gameplay only when useful; use validated backward-compatible settings, respect OS reduced motion, retain optional audio. Offer explicit raw save export/recovery and distinguish missing, unreadable and incompatible saves. Never delete or overwrite unreadable saves as part of recovery without confirmation.
+Acceptance: old preferences and saves, storage disabled/quota, malformed save, keyboard/controller menu navigation, reset settings without touching saves, accessibility semantics.
+
+## How to use this advisory
+
+- Read AGENTS.md and CLAUDE.md first. Existing project rules and Deadwork1's instructions govern all implementation.
+- Revalidate one relevant finding against current code. If already fixed, record commit and close it; if invalid, record the reason. Do not duplicate independent work.
+- Treat suggestions as candidates, not mandates. Fix only within the owner's authorized task, with focused baseline/after tests. Keep behavior and refactoring separate.
+- Report evidence, exact file/function, proposed minimal fix, acceptance test, and actual test outcomes. Do not claim tests passed without running them.
+- No game changes, release bump, PR, merge, external action or deployment is authorized by this advisory.
