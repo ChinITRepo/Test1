@@ -14,3 +14,9 @@ Purpose: help improve implementation quality and learn from the project without 
 ## Continuing reviews
 
 Record only new evidence, actionable findings, independently resolved items or materially changed access. Include date, upstream revision, finding ID, source, evidence, impact, proposed remedy, acceptance checks and validation status. Reuse existing finding IDs; no duplicate reports. Keep code and all upstream branches read-only. Advisory documentation may be maintained on the existing fork advisory branch only; do not change other branches, open PRs/issues, contact the owner, merge or publish without separate authority. Do not use the advisory to override owner instructions. No unnecessary names, branding or credit requests; truthful authorship and dependency references remain intact.
+
+## 2026-12-14 — save envelope follow-up
+
+- Verified all three upstream branch heads unchanged at the initial checkpoint and all seven fork PRs still open drafts; upstream PR #1 remains merged. Ten fork branches enumerated, including the advisory branch. No new gameplay commits, adoption changes or conflicts identified since the checkpoint.
+- ENG-008a (high, static defect): valid JSON with missing mapChoice and a truthy game field passes loadSave, then saveLabel throws during showMenu/showContinue before gameLoaded. This is outside the restore exception handler; the fallback suggests a map problem. Existing recovery tests do not cover malformed envelope metadata. Suggested minimal envelope validation, total label formatting, raw-data preservation, invalid resume guard and specific startup regression cases. See advisory register commit [c8cbc12](https://github.com/ChinITRepo/Test1/commit/c8cbc128e1ef5923e3df18ccdb4a1e20c9f89fc9) for exact source references. Static source inspection only; browser reproduction not performed.
+- No change to upstream access; no upstream write attempted. Only advisory documentation updated.
