@@ -15,7 +15,7 @@ Owner: Deadwork1 decides gameplay, balance, presentation and release timing. Thi
 | ENG-005 | Medium | Repeated entity scans and frame-dependent simulation | Static evidence; profile before optimization |
 | ENG-006 | High dependency | Multiplayer protocol is not wired into gameplay | Confirmed architectural gap |
 | ENG-007 | Proposal | Shared input actions, controllers and device profiles | Owner-led QoL proposal |
-| ENG-008 | Proposal | Settings, save diagnostics and recovery | Owner-led QoL proposal |
+| ENG-008 | High (008a) | Settings, save diagnostics and malformed metadata startup failure | Static defect plus QoL proposal; open |
 
 All references below are to the reviewed upstream revision; re-check against the active branch before acting. No runtime tests or benchmarks were run by this review.
 
@@ -68,6 +68,16 @@ Acceptance: keyboard, mouse, touch, supported gamepad; hotplug/disconnect and ba
 Evidence: [src/ui/settings.js](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/src/ui/settings.js), [game.js L9482–9528](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9482-L9528). Existing settings work; unreadable save JSON is retained but loadSave returns null, so the normal save UI cannot expose it.
 Proposal: group controls/graphics/accessibility/gameplay only when useful; use validated backward-compatible settings, respect OS reduced motion, retain optional audio. Offer explicit raw save export/recovery and distinguish missing, unreadable and incompatible saves. Never delete or overwrite unreadable saves as part of recovery without confirmation.
 Acceptance: old preferences and saves, storage disabled/quota, malformed save, keyboard/controller menu navigation, reset settings without touching saves, accessibility semantics.
+
+### ENG-008a — Malformed save metadata can prevent application startup (high severity, static defect)
+
+New evidence at the same upstream revision, 14 December 2026: [game.js L9491–9496](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9491-L9496) accepts any parsed object with a truthy game field, then saveLabel unconditionally indexes d.mapChoice[0] for a non-campaign, non-random save. [showScreen L9379–9380](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9379-L9380) invokes showContinue, which calls saveLabel outside the restore exception handler ([L9525–9542](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/game.js#L9525-L9542)). Therefore a malformed but valid JSON envelope can throw before the first animation frame and gameLoaded marker. The [load-error fallback](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/index.html#L164-L175) incorrectly suggests a map/device problem and does not remove the offending save. This is distinct from failure inside restoreGame.
+
+Reproduction candidate in an isolated browser profile: on the skirmish/main-menu configuration, set localStorage mini-rts-save to JSON.stringify({game:{time:65}}), then reload. Expected from source: TypeError in saveLabel, startup incomplete. No browser reproduction performed. Existing [test_save_recovery.py](https://github.com/Deadwork1/Test1/blob/914575de4be0228d7a5849e241446b132207c327/tools/tests/test_save_recovery.py) covers invalid JSON and a structurally damaged game with complete label metadata, not missing mapChoice.
+
+Minimal fix: classify the save envelope before presenting Continue, validate map/mission identifiers against known choices, and make label formatting total (never throw; use a generic damaged-save label). Keep raw bytes available for export and explicit recovery/deletion. Do not automatically clear the save; reject unknown map or campaign identifiers before setting resume storage/reloading to avoid repeated invalid resume attempts. A failed restore must not block a new session.
+
+Acceptance: add cases for missing/null/empty/non-string mapChoice, unknown campaign/map, malformed JSON, valid older save without optional fields, and broken inner state. Assert gameLoaded true, responsive menus, no uncaught page error or reload loop, raw invalid data retained, and a valid old save resumes. Verify both initial startup and Settings. No gameplay or save-format redesign required.
 
 ## How to use this advisory
 
