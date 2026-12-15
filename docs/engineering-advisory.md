@@ -14,6 +14,7 @@ Owner: Deadwork1 decides gameplay, balance, presentation and release timing. Thi
 | ENG-004 | Medium | Outlying squads can compete with other AI assignments | Static hypothesis; open |
 | ENG-005 | Medium | Repeated entity scans and frame-dependent simulation | Static evidence; profile before optimization |
 | ENG-006 | High dependency | Multiplayer protocol is not wired into gameplay | Confirmed architectural gap |
+| ENG-006a | Foundation | Formation-preserving command boundary and match-local IDs | Static integration constraint; proposed |
 | ENG-007 | Proposal | Shared input actions, controllers and device profiles | Owner-led QoL proposal |
 | ENG-008 | High (008a) | Settings, save diagnostics and malformed metadata startup failure | Static defect plus QoL proposal; open |
 | ENG-009 | Medium | Bridge artillery regression test does not assert crossing coverage | Static test coverage gap; open |
@@ -67,6 +68,17 @@ Existing foundation: [multiplayer/README.md](https://github.com/Deadwork1/Test1/
 3. Introduce authenticated authoritative sessions, server-derived team/ownership, legal targets, visibility, tick/sequence windows and rate limits.
 4. Add WebSocket transport, lobby, reconnect/resync and visibility-filtered state; keep offline single-player independent. Expose multiplayer UI only once functional.
 Acceptance: two independent browser clients can finish a match, illegal commands rejected, reconnect correct, no hidden state disclosure, campaign and offline skirmish unchanged. Do not introduce backend costs or dependencies without owner review.
+
+### ENG-006a — Preserve formation semantics at the command boundary (foundation, verified static integration constraint)
+
+15 December 2026, upstream [2529c91](https://github.com/Deadwork1/Test1/commit/2529c916fca32f43fe8af0bd943b742331d03e42). The open ID question in multiplayer/README.md can be resolved: [game.js L1512–1514](https://github.com/Deadwork1/Test1/blob/2529c916fca32f43fe8af0bd943b742331d03e42/game.js#L1512-L1514) allocates numeric match-local IDs using game.nextId++ (initial value 1 at L1272; ore also consumes IDs at L1304–1321); byId uses strict equality (L1572). Do not introduce a second entity-ID scheme for the initial dispatcher. Match/session identity must be separate.
+
+The existing [protocol validator L6–16](https://github.com/Deadwork1/Test1/blob/2529c916fca32f43fe8af0bd943b742331d03e42/multiplayer/protocol.js#L6-L16) accepts at most 256 unit IDs per command. [Army selection L8310–8314](https://github.com/Deadwork1/Test1/blob/2529c916fca32f43fe8af0bd943b742331d03e42/game.js#L8310-L8314) selects combat units without such a limit; [groupMove L8154–8180](https://github.com/Deadwork1/Test1/blob/2529c916fca32f43fe8af0bd943b742331d03e42/game.js#L8154-L8180) computes a single centroid, sorted lateral order, shared formation dimensions and per-unit destinations. Simply truncating or dispatching independent 256-unit chunks would change formations and possibly overlap destinations. This is not a currently reachable multiplayer defect: the protocol is not wired to gameplay, and an actual >256-unit match has not been measured.
+
+First modularisation slice: isolate formation planning as a pure function taking resolved unit records and destination, returning per-unit orders; keep order assignment, extractor outOfOre reset, and visual marker emission in an adapter. Preserve the existing stable ordering for equal lateral projections (input order currently matters). Then introduce a move command dispatcher with explicit actor/team, living-unit and command eligibility validation; local adapter supplies existing selected IDs in order, authoritative remote adapter resolves and validates IDs in match scope. Keep repair, capture, boarding, medbay, harvest and burn in the existing tap-routing branches (L8022–8152), not flattened into generic move/attack. Treat the wire cap as a negotiated transport constraint; if larger formations are supported, accept a bounded atomic batch and plan once, or choose a documented game limit with owner approval. Never silently truncate, or permit unbounded client allocations.
+
+Acceptance: compare original and extracted per-unit order fields/marker count for mixed infantry, vehicles, artillery, engineers and extractors, zero-distance destination and tied lateral projections; preserve selection order and extractor reset. Add a synthetic 257-unit case to check explicit rejection or atomic planning without affecting current local play. Check unknown, dead, ore and foreign-team IDs rejected by the dispatcher; match-local IDs cannot be replayed in another match. Run existing selection, move, campaign and save regressions before/after. No code changed or tests executed by this review.
+
 
 ## ENG-007 — Controls and device support
 
