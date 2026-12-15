@@ -16,6 +16,7 @@ Owner: Deadwork1 decides gameplay, balance, presentation and release timing. Thi
 | ENG-006 | High dependency | Multiplayer protocol is not wired into gameplay | Confirmed architectural gap |
 | ENG-007 | Proposal | Shared input actions, controllers and device profiles | Owner-led QoL proposal |
 | ENG-008 | High (008a) | Settings, save diagnostics and malformed metadata startup failure | Static defect plus QoL proposal; open |
+| ENG-009 | Medium | Bridge artillery regression test does not assert crossing coverage | Static test coverage gap; open |
 
 All references below are to the reviewed upstream revision; re-check against the active branch before acting. No runtime tests or benchmarks were run by this review.
 
@@ -87,6 +88,12 @@ Reproduction candidate in an isolated browser profile: on the skirmish/main-menu
 Minimal fix: classify the save envelope before presenting Continue, validate map/mission identifiers against known choices, and make label formatting total (never throw; use a generic damaged-save label). Keep raw bytes available for export and explicit recovery/deletion. Do not automatically clear the save; reject unknown map or campaign identifiers before setting resume storage/reloading to avoid repeated invalid resume attempts. A failed restore must not block a new session.
 
 Acceptance: add cases for missing/null/empty/non-string mapChoice, unknown campaign/map, malformed JSON, valid older save without optional fields, and broken inner state. Assert gameLoaded true, responsive menus, no uncaught page error or reload loop, raw invalid data retained, and a valid old save resumes. Verify both initial startup and Settings. No gameplay or save-format redesign required.
+
+## ENG-009 — Bridge-defense regression assertion is weaker than its stated intent (medium, test coverage)
+
+15 December 2026: main and development are now both [2529c91](https://github.com/Deadwork1/Test1/commit/2529c916fca32f43fe8af0bd943b742331d03e42), v6.14. The two commits since the previous development checkpoint change only tools/tests/test_v614.py. The owner/agent reports 14 checks passing on three runs; not independently executed. The relaxed rocket distance (225, previously 200) accommodates the existing post tolerance of 40 and is reasonable. The artillery observation window increased from 12 to 20 simulated seconds. [test_v614.py L46–60](https://github.com/Deadwork1/Test1/blob/2529c916fca32f43fe8af0bd943b742331d03e42/tools/tests/test_v614.py#L46-L60) places a tank at y=1300 with destination y=1600; the bridge spans y=1352–1560. The test logs firstAt but asserts only positive damage attributed to any artillery over the entire window, not whether the tank crossed the bridge or the posted artillery hit it during the crossing. This is a coverage gap, not evidence of a gameplay regression.
+
+Proposal: retain reasonable timing tolerance; record actual bridge entry/exit, target progress, and hits attributable to the designated post units during the crossing (or define explicitly whether approach/exit coverage is acceptable). Add a focused negative control: artillery fires only after exit, tank stalls before bridge, or unrelated artillery damages tank; these must not satisfy a strict crossing-coverage assertion. For reliable reproduction isolate the fixture, capture a test-only seed or controlled RNG and report it on failure; avoid changing gameplay RNG or balancing as part of test repair. Preserve the existing campaign smoke test and run the focused fixture repeatedly. No runtime tests performed by this review.
 
 ## How to use this advisory
 
